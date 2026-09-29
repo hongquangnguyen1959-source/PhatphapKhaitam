@@ -107,9 +107,9 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         }),
       });
 
-      if (!response.ok) {
-        const errJson = await response.json().catch(() => ({}));
-        throw new Error(errJson.error || `Lỗi máy chủ (${response.status})`);
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('text/event-stream')) {
+        throw new Error('Static host or unsupported stream');
       }
 
       if (!response.body) {
