@@ -431,10 +431,25 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                     </div>
                   </div>
 
-                  {/* Render Full-Width Markdown Content with Refined Soft Typography */}
+                  {/* Render Full-Width Markdown Content with Refined Typography */}
                   <div className="space-y-2.5 leading-relaxed text-[13.5px] sm:text-[14.5px] font-normal font-serif text-[#2C241D]">
                     {message.content ? (
                       message.content.split('\n\n').map((paragraph, pIdx) => {
+                        const trimmedP = paragraph.trim();
+
+                        // 1. Dòng xưng niệm Nam Mô A Di Đà Phật -> In đậm trang trọng
+                        if (/^(\*\*|\*|)?Nam\s+Mô\s+A\s+Di\s+Đà\s+Phật[\.\!\*]*$/i.test(trimmedP)) {
+                          return (
+                            <div
+                              key={pIdx}
+                              className="font-bold text-[#8C6D37] text-[15px] sm:text-[16px] tracking-wide py-0.5"
+                            >
+                              Nam Mô A Di Đà Phật.
+                            </div>
+                          );
+                        }
+
+                        // 2. Trích dẫn Blockquote
                         if (paragraph.startsWith('>')) {
                           return (
                             <blockquote
@@ -445,32 +460,71 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                             </blockquote>
                           );
                         }
+
+                        // 3. Tiêu đề Markdown ### hoặc ##
                         if (paragraph.startsWith('###') || paragraph.startsWith('##')) {
                           return (
                             <h4
                               key={pIdx}
-                              className="font-medium text-[#3E2723] pt-2 pb-0.5 text-[13.5px] sm:text-sm font-sans tracking-wide border-b border-[#F0E9DF]/60"
+                              className="font-bold text-[#3E2723] pt-2 pb-0.5 text-[14px] sm:text-[15px] font-serif tracking-wide border-b border-[#F0E9DF]/60"
                             >
                               {paragraph.replace(/^#+\s*/, '')}
                             </h4>
                           );
                         }
+
+                        // 4. Đoạn văn thông thường hoặc các dòng mục số 1, 2, 3...
+                        const lines = paragraph.split('\n');
                         return (
-                          <p key={pIdx} className="whitespace-pre-line">
-                            {paragraph.split(/(\*\*.*?\*\*)/g).map((part, i) => {
-                              if (part.startsWith('**') && part.endsWith('**')) {
+                          <div key={pIdx} className="space-y-1">
+                            {lines.map((line, lIdx) => {
+                              const trimmedLine = line.trim();
+
+                              // Kiểm tra dòng chào Nam Mô A Di Đà Phật
+                              if (/^(\*\*|\*|)?Nam\s+Mô\s+A\s+Di\s+Đà\s+Phật[\.\!\*]*$/i.test(trimmedLine)) {
                                 return (
-                                  <span
-                                    key={i}
-                                    className="font-medium text-[#2C241D]"
+                                  <div
+                                    key={lIdx}
+                                    className="font-bold text-[#8C6D37] text-[15px] sm:text-[16px] tracking-wide py-0.5"
                                   >
-                                    {part.slice(2, -2)}
-                                  </span>
+                                    Nam Mô A Di Đà Phật.
+                                  </div>
                                 );
                               }
-                              return part;
+
+                              // Kiểm tra dòng mục số 1, 2, 3, 4, 5... -> In đậm
+                              const numberedMatch = trimmedLine.match(/^(\*\*|\*|)?(\d+[\.\)]\s+.*?)([\*]{0,2})$/);
+                              if (numberedMatch && numberedMatch[2].length < 130 && !trimmedLine.includes('hộc') && !trimmedLine.includes('đổi thành')) {
+                                return (
+                                  <div
+                                    key={lIdx}
+                                    className="font-bold text-[#3E2723] pt-2.5 pb-0.5 text-[14px] sm:text-[15px] tracking-wide"
+                                  >
+                                    {numberedMatch[2].replace(/[\*]/g, '')}
+                                  </div>
+                                );
+                              }
+
+                              // Dòng nội dung bình thường, hỗ trợ thẻ **...** in đậm
+                              return (
+                                <p key={lIdx} className="leading-relaxed">
+                                  {line.split(/(\*\*.*?\*\*)/g).map((part, i) => {
+                                    if (part.startsWith('**') && part.endsWith('**')) {
+                                      return (
+                                        <strong
+                                          key={i}
+                                          className="font-bold text-[#2C241D]"
+                                        >
+                                          {part.slice(2, -2)}
+                                        </strong>
+                                      );
+                                    }
+                                    return part;
+                                  })}
+                                </p>
+                              );
                             })}
-                          </p>
+                          </div>
                         );
                       })
                     ) : (
