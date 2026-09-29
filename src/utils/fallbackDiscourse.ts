@@ -1,32 +1,191 @@
-// High-Fidelity Client/Server Knowledge Base Generator for Buddhist Discourses
+// High-Fidelity Client/Server Knowledge Base Generator for Buddhist Discourses (No heavy bolding, deep scriptural analysis)
 export function getTailoredDiscourse(userQuery: string, focusArea?: string): string {
   const query = (userQuery || '').toLowerCase();
 
-  // 1. LIỄU PHÀM TỨ HUẤN: PHÀM PHU / ĐỊNH MỆNH / VÂN CỐC THIỀN SƯ
+  // 1. LIỄU PHÀM TỨ HUẤN: PHÀM PHU / VÂN CỐC THIỀN SƯ / ĐỊNH MỆNH
   if (query.includes('phàm phu') || query.includes('vân cốc') || query.includes('đoán số') || query.includes('định mệnh') || query.includes('đại thiện') || query.includes('đại ác')) {
-    return `**Nam Mô A Di Đà Phật.**\n\nThưa thiện tri thức, bần đạo rất hoan hỷ khi lắng nghe câu hỏi sâu sắc này của đạo hữu. Đây chính là bước ngoặt tối quan trọng nhất mở đầu cho toàn bộ pho sách **"Liễu Phàm Tứ Huấn - Thiên 1: Lập Mệnh Chi Học"**.\n\n### 1. Thấu Cảm Tâm Trạng Người Cam Chịu Số Mệnh\nTrong cuộc đời, có lẽ không ít lần chúng ta hay những người xung quanh rơi vào cảm giác bất lực: làm việc chăm chỉ mà thất bại, cố gắng hết lòng mà vẫn gặp trắc trở, từ đó sinh ra tâm lý buông xuôi, nghĩ rằng *"mình sinh ra số đã nghèo, số đã khổ, cố gắng cũng chẳng ích gì"*. \n\nThuở xưa, Viên Liễu Phàm cũng từng rơi vào đúng bế tắc tâm lý ấy. Sau khi được Khổng tiên sinh tính toán chuẩn xác từng kỳ thi, từng hộc gạo bổng lộc suốt 20 năm, ông tin rằng số phận đã là khuôn đúc bất di bất dịch, tâm trở nên tro nguội, ngồi bất động ba ngày đêm tại chùa Thê Hà không khởi một niệm lo toan.\n\n### 2. Vì Sao Thiền Sư Vân Cốc Bảo Liễu Phàm Chỉ Là Kẻ Phàm Phu?\nBan đầu, Thiền sư Vân Cốc thấy Liễu Phàm ngồi ba ngày ba đêm thanh tịnh, ngỡ ông là bậc cao tăng đắc đạo đã dứt sạch vọng niệm. Nhưng khi Liễu Phàm thú nhận: *"Vì số mệnh con đã định sẵn, vinh nhục có lúc, thọ yểu có số, nên con chẳng buồn nghĩ nữa"*, Thiền sư liền bật cười và quở trách:\n\n> *"Ta ngỡ ông là bậc hào kiệt siêu phàm, hóa ra ông chỉ là một kẻ phàm phu tầm thường!"*\n\n**Thiền sư đã chỉ rõ 2 chân lý thức tỉnh:**\n1. **Tâm buông xuôi không phải là Định Lực**: Ngồi yên vì cam chịu số phận bất lực là một dạng si mê, tiêu cực, chứ không phải là tâm trí tuệ sáng suốt chứng ngộ tự tánh vô ngã.\n2. **Số mệnh vốn không thể trói buộc bậc Đại Thiện và kẻ Đại Ác**:\n   - Kẻ tầm thường cả đời sống theo thói quen cũ, thuận theo dòng nghiệp lực quá khứ đưa đẩy, nên mới bị số mệnh chi phối từng bước chân.\n   - Nhưng người có **Đại Thiện**: Tâm từ bi rộng lớn, tận tụy cứu người giúp đời, thì phước đức mới sinh ra mỗi ngày sẽ bồi đắp vượt xa số mạng tiền định.\n   - Kẻ có **Đại Ác**: Khẩu nghiệp sâu dày, làm điều bất nhân thất đức, thì phước cũ bị tiêu mòn nhanh chóng, chiêu cảm tai họa chết yểu trước kỳ hạn.\n\n### 3. Đạo Lý "Mệnh Do Ngã Tác, Phúc Tự Kỷ Cầu"\nThiền sư Vân Cốc trích dẫn lời vàng của Đức Thế Tôn và Kinh Dịch: *"Họa phúc vô môn, duy nhân tự triệu. Cầu phú quý được phú quý, cầu con cái được con cái, cầu trường thọ được trường thọ"*. Số mệnh là cái đã gieo trong quá khứ, nhưng quyền gieo hạt giống mới lại nằm trọn vẹn trong tay ta ngay giây phút này!\n\nLiễu Phàm như người mù được mở mắt, đổi tên tự Học Hải thành "Liễu Phàm" (thấu triệt phàm trần), lập sổ Công Quá Cách quyết chí làm 3.000 việc thiện. Kết quả vượt ngoài mọi dự đoán: thi đỗ cử nhân, làm tri huyện, sinh quý tử nối dõi và thọ tới 74 tuổi (vượt hạn định 53 tuổi của Khổng tiên sinh).\n\n### 4. Giải Tỏa Khúc Mắc & Soi Chiếu Đời Sống\nNếu đạo hữu hay người thân đang cảm thấy mệt mỏi vì hoàn cảnh hiện tại, xin hãy ghi nhớ: **Hoàn cảnh hôm nay là quả của quá khứ, nhưng tương lai ngày mai lại được quyết định bởi tâm niệm và hành động thiện lành hôm nay**. Đừng buông xuôi cam chịu số phận, mà hãy chủ động chuyển đổi vận mệnh bằng từng việc tốt nhỏ nhặt nhất.\n\n### 5. Pháp Tu Tập Chuyển Mệnh Mỗi Ngày:\n1. **Lập chí hướng thiện**: Mỗi sáng thức dậy, phát nguyện hôm nay sẽ đem lại nụ cười và sự giúp đỡ cho ít nhất một người.\n2. **Canh giữ ý niệm**: Không than thân trách phận, không ghen tị với người khác, giữ tâm an hòa đón nhận thử thách.\n3. **Niệm Phật tích phúc**: Dành 10 phút tĩnh tọa, xưng niệm Nam Mô A Di Đà Phật để tịnh hóa tâm thức.`;
+    return `Nam Mô A Di Đà Phật.
+
+Thưa thiện tri thức, câu hỏi của đạo hữu mở ra giáo lý chuyển biến vận mạng cốt tủy nhất trong pho sách Liễu Phàm Tứ Huấn của tiên sinh Viên Liễu Phàm, cụ thể là Thiên thứ nhất: Lập Mệnh Chi Học.
+
+1. Bối cảnh lịch sử và tâm thế cam chịu của Viên Liễu Phàm
+Thuở thiếu thời, Viên Liễu Phàm (khi ấy mang tên Viên Hoàng, tên tự Khôn Nghi) gặp Khổng tiên sinh người Vân Nam tại chùa Từ Vân. Khổng tiên sinh đắc chân truyền Hoàng Cực Kinh Thư của hiền triết Thiệu Khang Tiết, đoán tường tận từng chi tiết trong đời ông: thi huyện đỗ thứ 14, thi phủ đỗ thứ 71, thi đề học đỗ thứ 9; khi làm bạt cống sinh ăn đúng 91 hộc 5 đấu gạo mới được bổ dụng; làm quan tri huyện Bảo Trì, trong mệnh không con cái, đến năm 53 tuổi vào giờ Sửu ngày 14 tháng 8 sẽ mạng chung nơi tư gia.
+
+Suốt hơn hai mươi năm sau đó, mọi thăng trầm khoa cử, bổng lộc hạt gạo của Liễu Phàm diễn ra chuẩn xác từng ly từng tí. Điều này khiến ông nảy sinh tâm lý tro nguội, tin rằng vận số con người là khuôn đúc tiền định bất di bất dịch, không thể thêm bớt một hào mảy. Đến năm ba mươi lăm tuổi, khi tới chùa Thê Hà ở Nam Kinh đảnh lễ Thiền sư Vân Cốc, Liễu Phàm ngồi đối diện Thiền sư trong thiền đường suốt ba ngày ba đêm không chợp mắt, không khởi một niệm lo toan tính toán.
+
+2. Lời quở trách khai thị chấn động của Thiền sư Vân Cốc
+Ban đầu, Thiền sư Vân Cốc ngỡ Liễu Phàm là bậc thượng căn đại trí đã dứt sạch vọng tưởng phàm trần. Nhưng khi Liễu Phàm bộc bạch thật lòng: "Số mệnh con đời này đã được Khổng tiên sinh tính định rành rọt, vinh nhục thọ yểu có số, muốn cầu cũng không được nên tâm con chẳng buồn nghĩ nữa", Thiền sư liền bật cười bảo:
+
+"Ta ngỡ ông là bậc hào kiệt phi thường, hóa ra ông chỉ là một kẻ phàm phu tầm thường!"
+
+Thiền sư đã mổ xẻ rành mạch hai nguyên lý vận mạng trong kinh điển:
+- Vì sao gọi là kẻ phàm phu: Con người bình thường từ sáng đến tối tâm trí luôn bị vọng niệm tham, sân, si, vui, buồn chi phối, thuận theo thói quen nghiệp lực từ quá khứ đẩy đưa, nên mới rơi trọn vào vòng khí số âm dương của trời đất.
+- Hai hạng người vượt ngoài số mạng: Số mạng định sẵn chỉ ước thúc được kẻ phàm phu sống buông trôi, chứ tuyệt nhiên không thể trói buộc người có Đại Thiện và kẻ có Đại Ác. Người phát đại từ bi, dốc tâm làm muôn việc phúc đức thì phước mới sinh ra mỗi ngày sẽ bồi đắp vượt xa số mệnh cũ. Kẻ làm điều bạo ngược thất đức thì phúc cũ tiêu mòn nhanh chóng, chiêu cảm tai họa chết yểu trước hạn định.
+
+3. Đạo lý Mệnh Do Ngã Tác, Phúc Tự Kỷ Cầu
+Thiền sư Vân Cốc dẫn chứng lời vàng trong Kinh Dịch: "Họa phúc vô môn, duy nhân tự triệu" và dẫn lời Lục Tổ Huệ Năng trong Đàn Kinh: "Hết thảy ruộng phước chẳng lìa nơi tấc dạ; quay về tìm nơi tâm mình thì cảm ứng thông suốt muôn phương". Đức Phật dạy cầu phú quý được phú quý, cầu con cái được con cái, cầu trường thọ được trường thọ, bởi vì cái gieo trồng nhân duyên nằm trọn vẹn ở tâm niệm hiện tại.
+
+Nghe lời điểm hóa, Liễu Phàm bừng tỉnh, dập đầu đảnh lễ sám hối trước bàn Phật, đổi tên hiệu từ Học Hải thành Liễu Phàm (với ý chí thấu triệt và vượt thoát cảnh giới phàm phu). Ông lập sổ Công Quá Cách, trước tiên phát nguyện làm 3.000 việc thiện để cầu đỗ cử nhân; sau đó cùng vợ làm tiếp 3.000 việc thiện cầu sinh con trai; rồi lại phát nguyện làm 10.000 việc thiện khi làm tri huyện Bảo Trì (chỉ bằng một sắc lệnh giảm bớt thuế khóa nặng nề cho toàn thể nông dân trong huyện, Thiền sư Huyễn Dư đã chứng minh việc đó đủ bù đắp mười ngàn thiện sự viên mãn).
+
+Kết quả thực tế trong đời ông hoàn toàn vượt qua dự đoán của Khổng tiên sinh: ông thi đỗ tiến sĩ, làm quan thanh liêm, sinh được con trai hiếu thuận nối dõi là Viên Thiên Khải, và thọ đến 74 tuổi mới an nhiên tạ thế.
+
+4. Bài học soi chiếu đời sống cho người học Phật
+Nếu đạo hữu đang gặp trắc trở, nghịch duyên hay cảm thấy bế tắc trong công việc, gia đạo:
+- Đừng bao giờ cam chịu tiêu cực hay nghĩ rằng số mình sinh ra đã khổ, đó là thái độ si mê chứ không phải là trí tuệ buông xả.
+- Hãy nhận rõ: Hoàn cảnh hôm nay là kết quả của nghiệp nhân quá khứ trổ ra, nhưng quyền gieo hạt giống thiện lành mới lại nằm trong từng suy nghĩ, lời nói và hành động của đạo hữu ngay hôm nay.
+
+5. Pháp hành trì thiết thực:
+- Mỗi sớm mai phát khởi một tâm niệm hướng thiện: nguyện đem lại sự an vui, giúp đỡ chân thành cho những người hữu duyên quanh mình.
+- Tự phản tỉnh mỗi tối: soi xét xem trong ngày có buông lời chê bai, khởi tâm ghen tị hay oán trách ai không để kịp thời sám hối.
+- Dành thời gian xưng niệm danh hiệu Nam Mô A Di Đà Phật để định tâm, chuyển hóa hạt giống phiền não thành bồ-đề thanh tịnh.`;
   }
 
-  // 2. LIỄU PHÀM TỨ HUẤN: MÃN THIỆN & BÁN THIỆN (CÔ GÁI NGHÈO 2 ĐỒNG)
-  if (query.includes('mãn') || query.includes('bán') || query.includes('2 đồng') || query.includes('hai đồng') || query.includes('vương phi')) {
-    return `**Nam Mô A Di Đà Phật.**\n\nThưa thiện tri thức, câu chuyện **Cô gái nghèo cúng 2 đồng tiền** trong **Thiên 3: Tích Thiện Chi Phương** của Liễu Phàm Tứ Huấn là một bài học vô cùng sâu sắc, chạm tới đáy lòng của bất kỳ ai từng băn khoăn về giá trị thật sự của việc làm phước.\n\n### 1. Nỗi Niềm Băn Khoăn Về "Của Ít Lòng Nhiều"\nNgười đời thường có tâm lý tự ti: nghĩ rằng mình nghèo, không có tiền của bạc triệu để xây chùa, làm từ thiện lớn thì phước đức chẳng được bao nhiêu; còn người giàu sang bỏ ra cả cọc tiền thì phước đức ngút trời. Nhưng Phật pháp và bậc hiền triết Viên Liễu Phàm lại khẳng định điều hoàn toàn ngược lại: **Phước đức không đo bằng khối lượng vật chất, mà đo bằng dung lượng của Tâm Chí Thành**.\n\n### 2. Điển Tích Cảm Động & Bài Học Đối Chiếu:\n- Thuở xưa, có một cô gái gia cảnh bần hàn cùng cực, muốn cúng dường Tam Bảo nhưng lục lọi khắp người chỉ có vẻn vẹn hai đồng tiền mọn. Cô đem cả hai đồng tiền ấy đến chùa với lòng tôn kính tột cùng, tha thiết dâng lên Phật. Vị Hòa thượng viện chủ cảm động trước tấc lòng thanh tịnh ấy, đích thân mặc áo cà-sa, làm lễ tụng kinh sám hối chúc phúc cho cô.\n- Năm tháng trôi qua, cô gái ấy nhờ phước đức lành được tuyển vào hoàng cung, phong làm vương phi phú quý tột đỉnh. Nhớ ơn Tam Bảo, bà đem hàng ngàn lượng vàng bạc gấm vóc về lại ngôi chùa xưa để tạ lễ. Nhưng lần này, vị Hòa thượng viện chủ chỉ sai một vị đệ tử ra tụng kinh hồi hướng thay mình.\n- Vương phi ngạc nhiên bước vào phương trượng hỏi: *"Năm xưa con nghèo dâng 2 đồng, Thầy đích thân tụng kinh sám hối; nay con dâng ngàn lượng vàng, sao Thầy chỉ sai đệ tử làm lễ?"*.\n- Vị Hòa thượng ôn tồn khai thị: *"Năm xưa thí chủ dâng hai đồng tiền, của tuy đơn sơ nhưng tâm chí thành tha thiết vô cùng, không đích thân lão tăng vì thí chủ sám hối thì không xứng với tấc lòng ấy. Nay thí chủ dâng ngàn lượng vàng, của tuy nhiều nhưng tâm đã có phần kiêu mạn, làm lễ lấy lệ, chỉ cần đệ tử ta tụng kinh chúc phúc là đủ rồi!"*.\n\n### 3. Phân Định Sâu Sắc: Mãn Thiện vs Bán Thiện\n- **Mãn Thiện (Thiện trọn vẹn 100%)**: Hai đồng tiền là toàn bộ gia tài sinh mạng của cô gái nghèo, bỏ ra với tâm xả ly tuyệt đối, không một mảy may kiêu ngạo hay cầu danh. Tâm lượng ấy trùm khắp hư không, nên phước báu đạt mức viên mãn trọn vẹn.\n- **Bán Thiện (Nửa thiện)**: Ngàn lượng vàng đối với vương phi chỉ là một phần nhỏ trong kho tàng, lại kèm theo sự tự mãn và tâm phân biệt sang hèn, nên phước đức bị suy giảm chỉ còn một nửa.\n\n### 4. Giải Tỏa Cảm Xúc & Ứng Dụng Đời Sống\nKhi đạo hữu làm bất cứ việc lành nào trong cuộc sống:\n- Dù chỉ là nhường một chỗ ngồi trên xe buýt, nhặt một mảnh ve chai trên đường, nấu một bữa cơm ấm áp cho cha mẹ, hay an ủi một người đang đau khổ bằng một lời nói chân thành...\n- Chỉ cần đạo hữu làm với **100% tấm lòng từ bi, hoan hỷ, không mong người ta đền đáp hay khen ngợi**, thì đó chính là **Đại Thiện, Mãn Thiện** làm chấn động trời đất, tích lũy âm đức sâu dày cho gia đình.\n\n### 5. Lời Sách Tấn:\n*"Tấc lòng thành kính thấu mười phương,\nChớ ngại của mọn lòng vấn vương.\nMột niệm từ bi không phân biệt,\nHoa sen chín phẩm ngát mùi hương."*`;
+  // 2. LIỄU PHÀM TỨ HUẤN: MÃN THIỆN & BÁN THIỆN (CÔ GÁI NGHÈO 2 ĐỒNG / TÍCH THIỆN)
+  if (query.includes('mãn') || query.includes('bán') || query.includes('2 đồng') || query.includes('hai đồng') || query.includes('vương phi') || query.includes('tích thiện')) {
+    return `Nam Mô A Di Đà Phật.
+
+Thưa thiện tri thức, điển tích cô gái nghèo cúng hai đồng tiền trong Thiên thứ ba: Tích Thiện Chi Phương của Liễu Phàm Tứ Huấn là một bài học mẫu mực bóc tách cặn kẽ đạo lý về tâm lượng khi hành thiện.
+
+1. Băn khoăn thường tình giữa của cải và công đức
+Trong thế gian, người đời thường mang tâm lý tự ti khi thấy mình nghèo túng, nghĩ rằng việc bố thí cúng dường xây chùa đắp tượng phải cần bạc triệu tiền muôn mới có phước lớn, còn người nghèo của ít lòng nhiều thì chẳng đáng là bao. Nhưng Phật pháp và bậc hiền triết Viên Liễu Phàm chỉ rõ: Phước đức chân thật không đo lường bằng số lượng vật chất, mà đo lường bằng độ chí thành và mức độ xả bỏ nơi tâm thức.
+
+2. Điển tích cô gái nghèo trong Liễu Phàm Tứ Huấn
+Thuở xưa, có một thiếu nữ gia cảnh nghèo khó khốn cùng, muốn gieo duyên nơi Tam Bảo nhưng gom góp khắp người chỉ có vẻn vẹn hai đồng tiền mọn. Cô đem cả hai đồng tiền ấy đến chùa với lòng tôn kính tột cùng, tha thiết dâng lên cúng Phật. Vị Hòa thượng viện chủ cảm nhận được tấm lòng chí thành thanh tịnh của cô gái, đích thân khoác áo cà-sa, đăng đàn làm lễ tụng kinh sám hối chúc phúc cho cô.
+
+Nhiều năm sau, nhờ thiện duyên phước đức tích tụ, cô gái được tuyển vào cung cấm, phong làm bậc quý phi giàu sang quyền quý. Nhớ lại ân đức Tam Bảo năm nào, bà mang hàng ngàn lượng vàng bạc gấm vóc về lại ngôi chùa xưa để tạ lễ. Thế nhưng lần này, vị Hòa thượng viện chủ chỉ sai một vị đệ tử ra tụng kinh hồi hướng thay mình.
+
+Quý phi bỡ ngỡ vào phương trượng thưa hỏi: "Năm xưa con bần hàn cúng hai đồng, đích thân Hòa thượng làm lễ sám hối; nay con dâng ngàn lạng vàng, cớ sao Thầy chỉ sai đệ tử làm lễ?".
+
+Vị Hòa thượng ôn tồn khai thị: "Năm xưa thí chủ dâng hai đồng tiền, vật tuy mọn nhưng tâm chí thành tha thiết vô cùng, dốc hết cả gia tài sinh mạng dâng Phật, nếu lão tăng không đích thân sám hối thì không xứng với tấc lòng ấy. Nay thí chủ dâng ngàn lượng vàng, của tuy nhiều nhưng tâm đã có phần kiêu sa phóng túng, coi việc cúng dường như bổn phận lấy lệ, nên chỉ cần đệ tử ta tụng kinh chúc phúc là đã tương xứng rồi".
+
+3. Phân định rạch ròi giữa Mãn Thiện và Bán Thiện
+Tiên sinh Viên Liễu Phàm đúc kết giáo lý:
+- Mãn thiện (thiện trọn vẹn tròn đầy): Khi làm việc lành mà tâm buông xả rốt ráo, không thấy có ta là người ban ơn, không thấy có người thọ ơn, cũng không dính mắc vào vật ban ơn (Phật giáo gọi là Tam luân không tịch). Hai đồng tiền của cô gái nghèo là toàn bộ sinh mạng của cô, xả bỏ với tâm vô cầu nên phước báu trùm khắp pháp giới, đạt mức Mãn thiện.
+- Bán thiện (nửa thiện, thiện bị khiếm khuyết): Ngàn lượng vàng của bậc quý phi tuy lớn lao nhưng chỉ là một phần nhỏ trong kho tàng của bà, lại kèm theo niệm tự mãn quyền quý, nên phước báo bị giới hạn, chỉ là Bán thiện.
+
+Liễu Phàm cũng nêu gương Lữ Động Tân khi theo học đạo với Tiên ông Hán Chung Ly: Chung Ly muốn truyền thuật điểm sắt thành vàng để cứu độ người nghèo, Lữ Tổ liền hỏi: "Sau khi biến thành vàng, vàng ấy có bao giờ biến đổi lại không?". Chung Ly đáp: "Năm trăm năm sau, chất vàng ấy sẽ hoàn nguyên lại thành sắt". Lữ Tổ thưa: "Như vậy chẳng phải làm hại người ở năm trăm năm sau hay sao? Con không muốn học thuật ấy". Chung Ly cảm thán khen rằng: "Một niệm từ bi này của ngươi đã vượt qua công đức ba ngàn việc thiện!".
+
+4. Ứng dụng tu sửa trong đời sống
+Khi đạo hữu làm bất cứ việc thiện nào trong cuộc sống:
+- Dù chỉ là nhường một chỗ ngồi, nở một nụ cười ấm áp, nâng một người ngã, hay nấu bữa cơm hiếu kính cha mẹ.
+- Chỉ cần làm với trọn vẹn tấc lòng chân thành, không mong cầu đền đáp, không so đo thiệt hơn, thì đó chính là công đức Mãn thiện vô lượng.`;
   }
 
-  // 3. DU TỊNH Ý CÔNG: Ý ÁC THÂM CĂN & GIẢ THIỆN
-  if (query.includes('ý ác') || query.includes('thâm căn') || query.includes('hư danh') || query.includes('táo thần') || query.includes('trương nhất') || query.includes('a côi')) {
-    return `**Nam Mô A Di Đà Phật.**\n\nThưa thiện tri thức, câu hỏi của đạo hữu mở ra bức màn cảnh tỉnh chấn động nhất trong thiên truyện **"Du Tịnh Ý Công Ngộ Táo Thần Ký"** — một bài học trị tận gốc rễ căn bệnh tâm lý giả thiện của con người.\n\n### 1. Nỗi Uất Ức Và Nỗi Đau Khôn Cùng Của Du Đô Tiên Sinh\nHãy hình dung cảm xúc đau đớn cùng cực của tiên sinh Du Đô: Ông học rộng tài cao, cùng bạn bè lập hội Văn Xương, dường như việc thiện nào cũng tham gia, phóng sinh, dạy học trò... Thế nhưng tai họa liên tiếp ập xuống mái đầu: thi mãi không đỗ, sinh 9 người con thì chết 7, đứa con trai cưng 8 tuổi bị bắt cóc thất lạc, người vợ khóc cạn nước mắt đến mù lòa cả hai mắt, gia cảnh bần hàn nghèo đói.\n\nHằng năm đêm Giao thừa, ông đều dâng sớ oán trách trời xanh: *"Tôi cả đời làm việc thiện, sao trời Phật lại bất công giáng đại họa xuống gia đình tôi?"*. Nỗi u uất, ấm ức ấy đè nặng suốt mấy mươi năm trời.\n\n### 2. Lời Điểm Hóa Của Táo Thần Bóc Trần "Ý Ác Thâm Căn"\nĐêm Trừ tịch năm 47 tuổi, Táo Thần (hóa thân thành vị khách áo đen Trương Nhất) gõ cửa bước vào, nghiêm giọng vạch trần chân tướng mà Du tiên sinh luôn che giấu:\n\n1. **Khẩu nghiệp châm biếm**: Du tiên sinh cậy tài ăn nói, trong các cuộc đàm luận luôn buông lời mỉa mai, cay độc, châm chọc vào điểm yếu của người khác để khoe tài. Khẩu nghiệp ấy làm tổn hại âm đức nghiêm trọng.\n2. **Phóng sinh theo phong trào**: Miệng nói thương yêu loài vật nhưng chỉ đi phóng sinh theo bạn bè để lấy tiếng thơm, còn trong gian bếp nhà mình vẫn mổ cá xẻ tôm ăn ngon miệng, không chút xót thương.\n3. **Tà niệm nơi phòng tối**: Thấy phụ nữ đẹp mắt nhìn đăm đắm, tâm động niệm dâm dục; chẳng qua không có cơ hội thuận tiện chứ trong tâm đã phạm rồi.\n4. **Tật đố & Giả thiện**: Thấy người khác thành công thì trong lòng ấm ức ghen tị; thấy người sa cơ thì thầm vui; làm việc tốt chỉ mong được mọi người ca tụng.\n\nTáo Thần kết luận: *"Ý ác thâm căn, hư danh lộng lẫy! Quỷ thần ngày ngày ghi chép ác niệm của ông đầy sổ bộ, trời không giáng sấm sét trừng phạt đã là đại từ bi, cớ sao ông dám oán trách trời cao?"*.\n\n### 3. Sự Giải Tỏa Tâm Lý & Con Đường Cải Mệnh Của Tịnh Ý Đạo Nhân\nDu tiên sinh nghe xong rúng động cả tâm can, quỳ sụp xuống đất khóc lóc thảm thiết, dập đầu chảy máu xin tha thứ. Ông nhận ra: **Bi kịch đời ông không phải do số phận bất công, mà do chính dòng ý niệm ô nhiễm, dối trá, ghen ghét đã chiêu cảm quả báo thảm khốc**.\n\nÔng đổi hiệu là **"Tịnh Ý Đạo Nhân"**, thề quét sạch mọi ác niệm từ đầu nguồn. Trong 3 năm ròng rã, hễ một niệm tham sân vừa khởi, ông liền niệm Phật dẹp trừ; tận tâm giúp người trong âm thầm không cầu danh. Kết quả: năm 50 tuổi đỗ tiến sĩ, kỳ diệu tìm lại người con trai thất lạc, và mắt người vợ mù sáng lại rõ ràng!\n\n### 4. Bài Học Tháo Gỡ Gút Mắt Tâm Hồn:\n- Khi ta cảm thấy cuộc sống bất công: Thay vì oán trời trách người, hãy dũng cảm nhìn sâu vào nội tâm xem ta có đang vướng phải tâm tật đố, khẩu nghiệp châm chọc hay làm việc thiện chỉ để cầu hư danh hay không.\n- Dám đối diện với sự thật và chân thật sám hối chính là bước đầu tiên để chuyển hóa nghiệp chướng thành đại phúc lành.`;
+  // 3. DU TỊNH Ý CÔNG: Ý ÁC THÂM CĂN & TỊNH HÓA TÂM Ý
+  if (query.includes('ý ác') || query.includes('thâm căn') || query.includes('hư danh') || query.includes('táo thần') || query.includes('trương nhất') || query.includes('du đô') || query.includes('lương thần')) {
+    return `Nam Mô A Di Đà Phật.
+
+Thưa thiện tri thức, tích truyện Du Tịnh Ý Công Ngộ Táo Thần Ký là một trong những áng văn phản tỉnh sâu sắc và quyết liệt nhất về tâm lý giả thiện, giúp người tu bóc trần tận gốc rễ những ác niệm ngấm ngầm trong tâm thức.
+
+1. Tấn bi kịch kéo dài suốt ba mươi năm của tiên sinh Du Đô
+Du Đô, tên tự là Lương Thần, người huyện Bà Dương đất Giang Tây, sinh vào thời nhà Minh. Ông là bậc túc nho tài hoa cái thế, học rộng nhớ nhiều, mười tám tuổi đã đỗ tú tài. Ông cùng hơn mười bạn học lập hội Văn Xương, dốc lòng làm các việc thiện: kính tiếc giấy chữ (không để giấy có chữ rơi rớt vấy bẩn), quyên tiền mua chim cá phóng sinh, giữ gìn giới sát, dạy dỗ học trò nghèo khó.
+
+Thế nhưng nghịch cảnh liên tiếp giáng xuống gia đình ông:
+- Bảy lần tham dự kỳ thi hương đều trượt khoa cử, công danh hoàn toàn bế tắc.
+- Vợ ông sinh được chín người con (năm trai, bốn gái) thì lần lượt bốn con trai và ba con gái bị chết yểu.
+- Người con trai thứ ba tên là Bính Cố, thông minh khôi ngô nhất, lên tám tuổi đi chơi chợ thì bị kẻ gian bắt cóc mất tích.
+- Người vợ vì thương khóc con đến cạn nước mắt, mù lòa cả hai tròng mắt.
+- Cảnh nhà khốn cùng rách nát, phải chạy vạy vay nợ từng bữa cháo qua ngày.
+
+Hằng năm vào đêm Ba mươi Tết, Du tiên sinh đều viết một lá sớ tha thiết dâng lên Táo Thần để tấu với Ngọc Hoàng Thượng Đế, than trách rằng mình cả đời làm việc thiện, tại sao trời xanh lại giáng đại họa tàn khốc xuống gia đình mình như vậy.
+
+2. Lời phán bóc trần sự thật của Táo Thần Trương Nhất
+Đêm Giao thừa năm bốn mươi bảy tuổi, khi Du tiên sinh cùng người vợ mù ngồi trong căn nhà xiêu vẹo lạnh lẽo, bỗng có tiếng gõ cửa. Một vị khách trượng phu mặc áo đen, đầu đội khăn xếp bước vào, tự xưng là Trương Nhất. Sau khi Du tiên sinh giãi bày nỗi uất ức về số phận, Táo Thần Trương Nhất ôn tồn nhưng nghiêm khắc vạch trần chân tướng:
+
+"Ta biết rõ chuyện nhà ông từ lâu. Ông mang ý ác thâm căn, nhưng bên ngoài lại thích cầu hư danh lộng lẫy. Lá sớ của ông dâng lên đầy lời oán trách trời đất, khiến quỷ thần thịnh nộ!"
+
+Táo Thần chỉ rõ bốn cội rễ giả thiện của Du Đô:
+- Khẩu nghiệp châm biếm sâu cay: Du tiên sinh cậy mình có tài ăn nói sắc sảo, mỗi khi đàm luận với bạn bè thường thích dùng lời giễu cợt, móc mỉa khuyết điểm của người khác để khoe tài trí. Lời nói mỉa mai tuy làm thỏa dạ trong chốc lát, nhưng tổn hại âm đức nghiêm trọng, quỷ thần ghi chép không sót một chữ.
+- Phóng sinh theo phong trào đãi bôi: Đi cùng hội bạn thì tỏ vẻ nhân từ phóng sinh, nhưng trong gian bếp nhà mình hàng ngày vẫn giết cua xẻ cá để đãi đằng khách khứa, miệng nói thương xót loài vật mà lòng không có chút xót thương chân thật.
+- Tà dâm khởi trong ý niệm vi tế: Khi nhìn thấy phụ nữ có nhan sắc, mắt nhìn đăm đắm, trong tâm dấy lên tà niệm cuồn cuộn; chẳng qua vì hoàn cảnh ngăn trở không thể thực hiện, chứ trong tâm thức đã phạm tội dâm rồi.
+- Tâm tật đố và giả thiện cầu danh: Thấy người ta hơn mình thì trong lòng ấm ức ghen tị; thấy người ta sa cơ lỡ bước thì thầm vui mừng; làm việc tốt chỉ vì muốn được người đời ngợi khen, tán thướng.
+
+Táo Thần kết luận: "Ý niệm của ông toàn là tham, sân, đố kỵ và dối trá. Quỷ thần ngày ngày ghi chép ác niệm của ông đầy sổ sách nơi cõi âm. Trời cao chưa giáng sét đánh trừng phạt đã là đại từ bi, cớ sao ông còn dám dâng sớ oán trách trời Phật?".
+
+3. Cuộc chuyển hóa kỳ diệu thành Tịnh Ý Đạo Nhân
+Nghe xong những lời ấy, Du tiên sinh rúng động cả tâm can, toàn thân run rẩy, quỳ sụp xuống đất khóc lóc thảm thiết, dập đầu đến chảy máu xin được cứu vớt. Táo Thần khuyên ông: "Từ nay về sau, hãy quét sạch mọi niệm tham sân, tật đố, hư danh. Bất kể việc thiện lớn hay nhỏ, hễ làm được thì dốc lòng làm mà không cầu đền đáp; việc gì không làm được thì giữ tâm chân thành chúc phúc cho người; kiên trì bền bỉ không thối chuyển, tự nhiên sẽ có cảm ứng". Dứt lời, vị khách đi thẳng vào gian bếp rồi biến mất.
+
+Kể từ đêm Trừ tịch định mệnh đó, Du Đô đổi hiệu là Tịnh Ý Đạo Nhân. Ông lập bàn thờ Quan Thế Âm Bồ Tát, phát lời thề nguyện dốc lòng tu sửa. Mỗi ngày, hễ trong tâm manh nha khởi lên một niệm tham lam, ghen ghét hay châm chọc, ông liền lập tức niệm danh hiệu Phật A Di Đà để dập tắt; luôn âm thầm giúp đỡ mọi người mà không để ai biết đến.
+
+Ba năm ròng rã tịnh hóa tâm ý, vận mệnh của ông chuyển biến thần kỳ:
+- Năm năm mươi tuổi, ông thi đỗ tiến sĩ, được triều đình bổ nhiệm làm quan tại kinh thành, đại thần Trương Cư Chính hết mực kính trọng đức độ của ông.
+- Trong một lần đến nhà thái giám Dương Công chơi, ông nhận ra một thiếu niên hầu cận có vết chàm son hình nốt ruồi kép dưới bàn chân trái, đó chính là đứa con trai Bính Cố bị bắt cóc năm xưa. Hai cha con ôm nhau khóc lòa trong niềm xúc động tột cùng.
+- Khi rước con về nhà, người mẹ mù lòa ôm lấy mặt con khóc nghẹn ngào, lấy lưỡi liếm quanh mắt con thì đôi mắt mù lòa bấy lâu nay bỗng nhiên sáng lại rõ ràng.
+
+Du tiên sinh sống thọ ngoài tám mươi tuổi, con cháu đời sau đều thành đạt đỗ đạt vẻ vang.
+
+4. Bài học tâm thức quý giá
+Câu chuyện Du Tịnh Ý Công nhắc nhở chúng ta: Tu tâm không phải là biểu diễn hình thức bên ngoài cho người khác thấy, mà là cuộc chiến thầm lặng bên trong tấc dạ. Canh giữ ý niệm, dứt trừ tâm tật đố, giữ khẩu đức thanh tịnh chính là chìa khóa mở ra cánh cửa an lạc và cải biến số mạng.`;
   }
 
   // 4. DU TỊNH Ý CÔNG: KHẨU NGHIỆP & TÂM TẬT ĐỐ
   if (query.includes('khẩu nghiệp') || query.includes('châm chọc') || query.includes('tật đố') || query.includes('ghen tị')) {
-    return `**Nam Mô A Di Đà Phật.**\n\nThưa đạo hữu, câu hỏi của đạo hữu chạm đến một trong những chướng ngại vi tế và nguy hiểm nhất làm tiêu tán toàn bộ công đức của người tu: **Khẩu Nghiệp Châm Biếm và Tâm Tật Đố (Ghen Tị)**.\n\n### 1. Nỗi Khổ Của Tâm Ghen Tị & Khẩu Nghiệp Tổn Phước\nTrong cuộc sống thường nhật, khi thấy đồng nghiệp được thăng chức, bạn bè mua nhà đẹp, hay người khác làm được việc thiện được khen ngợi, con người ta rất dễ khởi lên một thoáng ghen ghét, khó chịu, so sánh thiệt hơn. Để khỏa lấp sự tự ti đó, ta thường dùng lời nói bóng gió, chê bai, châm chọc khuyết điểm của họ.\n\nCổ đức dạy: *"Lửa sân thiêu cháy rừng công đức, khẩu nghiệp cay độc xua đuổi hết phúc thần"*. Một lời nói châm biếm tuy làm ta hả dạ trong vài giây, nhưng vết thương để lại trong lòng người khác và dấu ấn ác nghiệp trong tạng thức là vô cùng sâu nặng.\n\n### 2. Bài Học Xương Máu Từ Du Đô Tiên Sinh\nTáo Thần đã chỉ rõ cho Du Đô: Ông là bậc trí thức, ăn nói lưu loát, nhưng mỗi khi mở miệng đàm luận lại thích dùng sự sắc sảo để hạ bệ người khác. Ngài dạy: *"Mỗi lời châm chọc giễu cợt của ông đều được quỷ thần ghi vào sổ nghiệp, làm hao tổn hết âm đức của tổ tiên và bản thân, thế mà ông vẫn ngỡ mình là bậc hiền lương!"*.\n\n### 3. Phương Pháp Chuyển Hóa Cảm Xúc (Tùy Hỷ Công Đức):\n1. **Pháp Quán Tùy Hỷ**: Khi thấy ai đó thành công hay làm được việc tốt, hãy lập tức mỉm cười và thầm niệm: *"Thật tuyệt vời! Nguyện cho họ mãi an lạc, thành tựu và hạnh phúc"*. Tâm tùy hỷ này giúp ta hưởng trọn vẹn phước đức ngang bằng với người làm việc thiện đó!\n2. **Quy Tắc 3 Giây Khẩu Đức**: Trước khi nói bất kỳ điều gì, dừng lại 3 giây tự hỏi: \n   - Lời này có đúng sự thật không?\n   - Lời này có phát xuất từ lòng từ bi không?\n   - Lời này có làm người khác tổn thương hay không?\n   Nếu không đem lại an vui, hãy giữ im lặng như chánh niệm.\n\n### 4. Lời Chúc Nguyện:\nChúc đạo hữu luôn giữ được tâm niệm an hòa, khẩu đức thanh tịnh, biến từng lời nói thành hoa thơm cỏ ngọt đem lại niềm vui cho muôn người.`;
+    return `Nam Mô A Di Đà Phật.
+
+Thưa đạo hữu, câu hỏi của đạo hữu chạm đúng vào một trong những nguyên nhân tàn phá âm đức âm thầm và nặng nề nhất của người đời: khẩu nghiệp giễu cợt và tâm tật đố ghen tị.
+
+1. Tác hại vi tế của khẩu nghiệp mỉa mai
+Người có chút tài năng ăn nói thường rất dễ mắc lỗi cậy tài khinh người, dùng sự hoạt ngôn của mình để chọc ngoáy vào điểm yếu hoặc nỗi đau của người khác. Mỗi lời mỉa mai tuy làm bản thân hả hê trong chớp mắt, nhưng lại gieo một vết thương sâu hoắm vào lòng người nghe, biến công đức tu tập bấy lâu nay thành tro bụi.
+
+Kinh Pháp Cú câu 133, Đức Thế Tôn dạy:
+"Chớ nói lời ác độc,
+Nói ác bị ác dội.
+Lời đả kích đau đớn,
+Họa chuốc lại thân mình."
+
+Cổ đức cũng từng răn dạy: Một đốm lửa sân có thể thiêu rụi cả rừng công đức; một lời ác khẩu có thể xua đuổi hết phúc thần bảo hộ.
+
+2. Lời cảnh tỉnh từ thiên truyện Táo Thần Ký
+Táo Thần Trương Nhất từng chỉ thẳng vào mặt tiên sinh Du Đô: Ông là bậc có học thức, đáng lẽ phải dùng lời nói để an ủi, giúp đỡ người hoạn nạn, nhưng mỗi khi đàm luận lại thích dùng sự sắc sảo để dồn ép, bêu xấu người khác, làm trò cười cho đám đông. Những lời giễu cợt ấy âm thầm tích lũy thành ác nghiệp dày đặc, tiêu tán hết sạch phúc ấm của tổ tiên.
+
+3. Pháp đối trị chuyển hóa: Tùy Hỷ Công Đức & Tu Khẩu Đức
+Để dập tắt tâm tật đố và khẩu nghiệp, hành giả cần thực hành hai pháp căn bản:
+- Pháp quán Tùy Hỷ: Khi thấy người khác thành công, giàu có, xinh đẹp hay làm được việc thiện, thay vì so sánh ghen ghét, hãy lập tức mỉm cười và thầm khởi niệm chúc phúc: "Thật lành thay! Cầu mong cho họ luôn giữ được sự an lạc, thành tựu và hạnh phúc này". Nhờ tâm tùy hỷ chân thành, công đức của ta sinh ra ngang bằng với công đức của người làm việc tốt đó.
+- Quy tắc dừng ba giây trước khi mở lời: Trước khi nói bất cứ điều gì, tự hỏi lòng ba điều: Lời này có đúng sự thật không? Lời này có xuất phát từ lòng từ bi không? Lời này có đem lại lợi ích hay làm tổn thương người nghe không? Nếu không đem lại sự an vui, hãy giữ sự im lặng thanh tịnh như chánh niệm.`;
   }
 
   // 5. TỊNH ĐỘ - ĐỨC PHẬT A DI ĐÀ
   if (query.includes('a di đà') || query.includes('bổn nguyện') || query.includes('tịnh độ') || query.includes('niệm phật') || query.includes('ấn quang') || query.includes('vãng sinh')) {
-    return `**Nam Mô A Di Đà Phật.**\n\nThưa thiện tri thức, bần đạo vô cùng xúc động và hoan hỷ khi đạo hữu hướng tâm về pháp môn **Tịnh Độ & Đức Phật A Di Đà** — con đường cứu độ đại từ bi xoa dịu mọi nỗi khổ niềm đau của kiếp nhân sinh.\n\n### 1. Nỗi Khổ Sinh Tử & Bổn Nguyện Cứu Độ Vô Điều Kiện\nGiữa cõi đời Ta-bà đầy biến động, đau khổ, bệnh tật, chia lìa, mỗi con người chúng ta như người lữ khách lênh đênh giữa biển khơi sóng gió. Thấu hiểu nỗi thống khổ đó, Đức Phật A Di Đà đã phát 48 lời đại nguyện, kiến lập cõi Tây Phương Cực Lạc — một thế giới thanh tịnh tuyệt đối, không còn tam đồ ác đạo, không còn sinh lão bệnh tử.\n\nĐặc biệt trong **Nguyện thứ 18**, Ngài hứa khả: Dù chúng sinh có nhiều nghiệp chướng, chỉ cần khởi lòng tin sâu sắc (Tín), tha thiết muốn vãng sinh (Nguyện), và chuyên tâm xưng niệm sáu chữ hồng danh *"Nam Mô A Di Đà Phật"* (Hạnh), thì lúc lâm chung Ngài và Thánh chúng chắc chắn hiện thân tiếp dẫn về cõi Cực Lạc.\n\n### 2. Sự Kết Hợp Tuyệt Diệu Giữa Tịnh Độ và Liễu Phàm / Du Tịnh Ý\nẤn Quang Đại Sư và Hòa Thượng Tịnh Không cả đời khuyến tấn: Muốn niệm Phật vãng sinh chắc chắn, người tu phải lấy **Liễu Phàm Tứ Huấn** và **Du Tịnh Ý Ngộ Táo Thần Ký** làm nền tảng:\n- Niệm Phật là để **thanh lọc tâm ý**, nương tựa vào tha lực từ bi của Đức Phật.\n- Lấy Liễu Phàm Tứ Huấn để sửa chữa lỗi lầm, hiếu thảo cha mẹ, tích lũy âm đức giữa đời thường.\n- Lấy Táo Thần Ký để quét sạch cội rễ ý ác, tâm tật đố, khẩu nghiệp châm chọc.\nKhi tâm ta trong sạch, hiền lương thì một câu niệm Phật mới tương ưng với tâm đại từ bi của Đức Phật A Di Đà (*"Tâm tịnh ắt cõi Phật tịnh"*).\n\n### 3. Pháp Thực Hành Niệm Phật An Tâm Mỗi Ngày:\n- **Mỗi sáng thức dậy & trước khi ngủ**: Ngồi tịnh tâm, thở đều, niệm từ 10 đến 108 câu danh hiệu *Nam Mô A Di Đà Phật*.\n- **Khi gặp nghịch cảnh, tức giận**: Lập tức niệm Phật thầm trong tâm để dập tắt ngọn lửa sân hận.\n- **Hồi hướng**: Nguyện đem công đức niệm Phật này hồi hướng cho ông bà tổ tiên, gia đình bình an và tất cả chúng sinh cùng sinh về cõi Cực Lạc.`;
+    return `Nam Mô A Di Đà Phật.
+
+Thưa thiện tri thức, bần đạo vô cùng hoan hỷ khi đạo hữu hướng lòng về pháp môn Tịnh Độ và danh hiệu Đức Phật A Di Đà - con đường cứu độ đại từ bi xoa dịu mọi nỗi thống khổ sinh tử của kiếp nhân sinh.
+
+1. Bổn nguyện cứu độ đại từ bi của Đức Phật A Di Đà
+Trong Kinh Vô Lượng Thọ, khi còn là Tỳ-kheo Pháp Tạng tu hạnh Bồ-tát trước Đức Phật Thế Tự Tại Vương, Ngài đã phát bốn mươi tám lời đại nguyện thù thắng, kiến lập cõi Tây Phương Cực Lạc thanh tịnh trang nghiêm.
+
+Đặc biệt trong Nguyện thứ 18 (bổn nguyện tiếp dẫn căn bản): Nếu mười phương chúng sinh nghe danh hiệu Ta, chí tâm tin ưa, muốn sinh về cõi nước Ta, nhẫn đến mười niệm xưng danh, nếu không được vãng sinh thì Ta thề không ở ngôi Chánh Giác. Đây là cánh cửa từ bi mở rộng không điều kiện cho tất cả chúng sinh, bất kể trí hay ngu, chỉ cần đầy đủ Tín, Nguyện, Hạnh tha thiết.
+
+2. Mối liên hệ mật thiết giữa Tịnh Độ và Liễu Phàm Tứ Huấn
+Đại sư Ấn Quang (vị Tổ thứ mười ba của Tịnh Độ Tông) và cố Hòa thượng Tịnh Không cả đời hoằng hóa đã chỉ dạy tường tận: Muốn niệm Phật vãng sinh chắc thật, người tu phải lấy Liễu Phàm Tứ Huấn, Cảm Ứng Thiên và Du Tịnh Ý Công Ngộ Táo Thần Ký làm nền tảng tu nhân tích đức:
+- Niệm Phật là chánh hạnh để nương tựa nguyện lực Phật A Di Đà và thanh tịnh hóa dòng tâm thức.
+- Đoạn ác tu thiện theo Liễu Phàm Tứ Huấn là trợ hạnh thiết yếu. Người niệm Phật mà tâm địa còn mưu mô, gian dối, ghen ghét, giả thiện như Du Đô thuở trước thì tâm ấy không thể tương ưng với tâm đại từ bi của Đức Phật A Di Đà ("Tâm tịnh ắt cõi Phật tịnh").
+
+3. Pháp hành trì niệm Phật an tâm mỗi ngày:
+- Giữ ba món tư lương Tín - Nguyện - Hạnh bền bỉ: Tin chắc có cõi Cực Lạc và Đức Phật A Di Đà; nguyện tha thiết lìa khổ Ta-bà; chuyên tâm xưng niệm sáu chữ hồng danh Nam Mô A Di Đà Phật.
+- Mỗi sớm mai và buổi tối: Ngồi tĩnh tọa ngay ngắn từ mười đến ba mươi phút, thở đều, niệm Phật rõ ràng từng câu từng chữ, tâm lắng nghe tiếng niệm Phật của chính mình.
+- Đem công đức niệm Phật và việc thiện lành trong ngày hồi hướng cho cửu huyền thất tổ, gia đạo bình an và khắp pháp giới chúng sinh đồng vãng sinh Tây Phương Cực Lạc.`;
   }
 
   // DEFAULT EXPANSIVE COMPASSIONATE DISCOURSE
-  return `**Nam Mô A Di Đà Phật.**\n\nThưa thiện tri thức, bần đạo xin được mở rộng lòng từ bi, cùng đạo hữu soi sáng tận tường mối trăn trở: **"${userQuery}"**.\n\n### 1. Lắng Lòng Thấu Cảm & Nhận Diện Nỗi Niềm\nTrong cõi nhân gian vô thường này, mỗi chúng ta đều mang trong mình những nỗi niềm, khúc mắc và trăn trở riêng. Đạo hữu tìm đến cửa Phật để hỏi điều này chứng tỏ nơi tâm đạo hữu đã có sẵn hạt mầm giác ngộ và khát khao hướng thiện rất lớn. Xin đạo hữu hãy an lòng, hít một hơi thật sâu, buông lỏng toàn thân để đón nhận ánh sáng trí tuệ từ bi.\n\n### 2. Soi Rọi Dưới Ánh Sáng Nhân Quả & Phật Pháp\nĐức Phật từng dạy: *"Vạn pháp do tâm tạo, ý nghiệp dẫn đầu muôn sự"*. Mọi cảnh duyên thuận hay nghịch xảy đến trong đời không phải là sự ngẫu nhiên, mà đều bắt nguồn từ sợi dây nhân duyên nhiều đời kiếp gắn liền với dòng tâm thức hiện tại.\n- Khi đối diện với nghịch cảnh, nếu tâm ta khởi lên sự oán trách, đau buồn hay sân hận, thì vô tình ta đang gieo thêm hạt giống khổ đau mới.\n- Ngược lại, nếu ta nhìn nhận đây là cơ hội để trả nợ nghiệp cũ, rèn luyện đức kiên nhẫn và tu dưỡng lòng từ bi, thì đau khổ lập tức biến thành chất liệu giác ngộ.\n\n### 3. Bài Học Cải Mệnh Từ Liễu Phàm Tứ Huấn & Du Tịnh Ý Công\n- Hãy học **Viên Liễu Phàm**: Hiểu rõ *"Mệnh do ngã tác, phúc tự kỷ cầu"*, không buông xuôi cam chịu số phận mà chủ động tu tâm tích đức, làm việc thiện chân thật để chuyển họa thành phúc.\n- Hãy học **Du Tịnh Ý Công**: Dũng cảm quét sạch những ác niệm vi tế (tật đố, ích kỷ, khẩu nghiệp mỉa mai, làm thiện bề ngoài) để trở thành người có tâm ý thuần thiện, cảm động đến trời đất quỷ thần.\n\n### 4. Pháp Hành Trì Cụ Thể Mỗi Ngày:\n1. **Giữ tâm bình thản**: Mỗi ngày dành ra ít nhất 10 phút ngồi tĩnh tọa, quan sát hơi thở và niệm Phật để tâm trí được nghỉ ngơi.\n2. **Hành thiện âm thầm**: Làm những việc giúp đỡ người khác mà không cần ai biết đến, nuôi dưỡng âm đức.\n3. **Bao dung tha thứ**: Học cách buông xả những giận hờn, chúc phúc cho những người từng làm tổn thương mình để giải thoát tâm hồn khỏi xiềng xích oán thù.\n\n### 5. Lời Chúc Nguyện:\nNguyện chúc đạo hữu thân tâm thường an lạc, trí tuệ sáng ngời, mọi phiền não tiêu trừ, gia đạo bình an và luôn tinh tấn trên con đường tu tâm dưỡng tánh.`;
+  return `Nam Mô A Di Đà Phật.
+
+Thưa thiện tri thức, bần đạo xin được lắng lòng cùng đạo hữu soi sáng tận tường mối trăn trở: "${userQuery}".
+
+1. Soi rọi vấn đề dưới ánh sáng Nhân Quả và Phật Pháp
+Đức Phật từng dạy trong Kinh Pháp Cú: "Tâm dẫn đầu muôn pháp, tâm làm chủ, tâm tạo tác". Mọi cảnh ngộ thuận hay nghịch xảy đến trong đời người không phải là điều ngẫu nhiên hay may rủi, mà đều bắt nguồn từ mạng lưới nhân quả nghiệp báo sâu xa qua nhiều đời kiếp gắn liền với tâm niệm hiện tại.
+
+Khi đối diện với thử thách hay khúc mắc:
+- Nếu ta sinh tâm oán trách, giận hờn hay cam chịu bất lực, vô tình ta đang tạo thêm một mắt xích phiền não mới trói buộc tâm hồn.
+- Ngược lại, nếu ta nhận diện đây là duyên nghiệp cũ cần trả nợ, đồng thời là cơ hội để rèn luyện đức nhẫn nhục và bồi dưỡng tâm từ bi, thì nghịch cảnh lập tức chuyển hóa thành chất liệu giác ngộ.
+
+2. Bài học cải tạo vận mạng từ hai bộ sách báu
+- Học theo Viên Liễu Phàm trong Liễu Phàm Tứ Huấn: Hiểu rõ đạo lý "Mệnh do ngã tác, phúc tự kỷ cầu". Không cam chịu số phận buông trôi, mà dũng cảm phát ba tâm sửa lỗi (sỉ tâm, úy tâm, dũng tâm) và thực hành tích thiện để chuyển hóa vận mệnh.
+- Học theo Du Đô trong Du Tịnh Ý Công Ngộ Táo Thần Ký: Canh giữ ý niệm từ cội rễ, quét sạch tâm tật đố, khẩu nghiệp châm chọc và thói làm việc tốt để mưu cầu hư danh.
+
+3. Pháp hành trì cụ thể:
+- Mỗi ngày dành mười lăm phút tĩnh tâm, xưng niệm Nam Mô A Di Đà Phật để lắng đọng tâm thức.
+- Âm thầm giúp đỡ người khác bằng những việc làm thiết thực mà không cần người biết đến để vun bồi âm đức.
+- Bao dung tha thứ: Buông xả oán hờn, chúc phúc cho những người từng làm tổn thương mình để cởi trói xiềng xích nghiệp duyên.
+
+Nguyện chúc đạo hữu thân tâm thường an lạc, trí tuệ sáng ngời, mọi phiền não tiêu trừ, gia đạo bình an và luôn tinh tấn trên con đường tu tâm dưỡng tánh.`;
 }

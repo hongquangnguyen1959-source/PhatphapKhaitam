@@ -37,7 +37,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
     {
       id: 'welcome',
       role: 'assistant',
-      content: `**Nam Mô A Di Đà Phật.**\n\nChào mừng thiện tri thức đã hữu duyên ghé bước đến không gian vấn đạo **Khai Tâm**.\n\nĐức Phật từng dạy trong Kinh Pháp Cú:\n> *"Ý dẫn đầu các pháp, ý làm chủ, ý tạo. Với ý niệm thanh tịnh, an lạc bước theo sau như bóng không rời hình."*\n\nVà nơi các pháp bảo thù thắng:\n- **Liễu Phàm Tứ Huấn**: Khai thị cho chúng ta đạo lý *"Mệnh do ngã tác, phúc tự kỷ cầu"*, 3 tâm sửa lỗi, 3 bậc cải quá và 10 phương tích thiện chuyển hóa vận mạng.\n- **Du Tịnh Ý Công Ngộ Táo Thần Ký**: Bóc trần cội rễ của *"Ý ác thâm căn"* và thói giả thiện cầu danh bề ngoài, chỉ lối trở về với Tịnh Ý chí thành.\n- **Tịnh Độ & Đức Phật A Di Đà**: Bổn nguyện tiếp dẫn vãng sinh Tây Phương Cực Lạc, lấy việc đoạn ác tu thiện của Liễu Phàm và Táo Thần Ký làm nền tảng tịnh nghiệp trang nghiêm.\n\nHôm nay nơi tâm đạo hữu đang có điều trăn trở về cuộc sống, nhân duyên, hay mối nghi nào về kinh điển giáo lý cần bần đạo cùng chia sẻ, đàm đạo?`,
+      content: `Nam Mô A Di Đà Phật.\n\nChào mừng thiện tri thức đã hữu duyên ghé bước đến không gian vấn đạo Khai Tâm.\n\nĐức Phật từng dạy trong Kinh Pháp Cú:\n> *"Ý dẫn đầu các pháp, ý làm chủ, ý tạo. Với ý niệm thanh tịnh, an lạc bước theo sau như bóng không rời hình."*\n\nVà nơi các pháp bảo thù thắng:\n- Liễu Phàm Tứ Huấn: Khai thị đạo lý "Mệnh do ngã tác, phúc tự kỷ cầu", ba tâm sửa lỗi, ba bậc cải quá và mười phương tích thiện chuyển hóa vận mạng.\n- Du Tịnh Ý Công Ngộ Táo Thần Ký: Bóc trần cội rễ của "ý ác thâm căn" và thói giả thiện cầu danh bề ngoài, chỉ lối trở về với Tịnh Ý chí thành thuần khiết.\n- Tịnh Độ & Đức Phật A Di Đà: Bổn nguyện tiếp dẫn vãng sinh Tây Phương Cực Lạc, lấy việc đoạn ác tu thiện làm nền tảng tịnh nghiệp trang nghiêm.\n\nHôm nay nơi tâm đạo hữu đang có điều trăn trở về cuộc sống, nhân duyên, hay mối nghi nào về kinh điển giáo lý cần bần đạo cùng chia sẻ, đàm đạo?`,
       timestamp: Date.now(),
     },
   ]);
@@ -431,15 +431,15 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                     </div>
                   </div>
 
-                  {/* Render Full-Width Markdown Content */}
-                  <div className="space-y-2.5 leading-relaxed text-[13.5px] sm:text-base font-normal font-serif text-[#2C241D]">
+                  {/* Render Full-Width Markdown Content with Refined Soft Typography */}
+                  <div className="space-y-2.5 leading-relaxed text-[13.5px] sm:text-[14.5px] font-normal font-serif text-[#2C241D]">
                     {message.content ? (
                       message.content.split('\n\n').map((paragraph, pIdx) => {
                         if (paragraph.startsWith('>')) {
                           return (
                             <blockquote
                               key={pIdx}
-                              className="pl-3 py-1.5 border-l-3 border-[#C5A059] italic text-[#4A3B32] bg-[#FAF8F5] my-1.5 text-xs sm:text-sm rounded-r-md"
+                              className="pl-3 py-1.5 border-l-2 border-[#C5A059] italic text-[#4A3B32] bg-[#FAF8F5] my-1 text-xs sm:text-[13.5px] rounded-r-md"
                             >
                               {paragraph.replace(/^>\s*/, '')}
                             </blockquote>
@@ -449,7 +449,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                           return (
                             <h4
                               key={pIdx}
-                              className="font-bold text-[#3E2723] pt-1.5 text-sm sm:text-base font-sans"
+                              className="font-medium text-[#3E2723] pt-2 pb-0.5 text-[13.5px] sm:text-sm font-sans tracking-wide border-b border-[#F0E9DF]/60"
                             >
                               {paragraph.replace(/^#+\s*/, '')}
                             </h4>
@@ -460,12 +460,12 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                             {paragraph.split(/(\*\*.*?\*\*)/g).map((part, i) => {
                               if (part.startsWith('**') && part.endsWith('**')) {
                                 return (
-                                  <strong
+                                  <span
                                     key={i}
-                                    className="text-[#3E2723] font-semibold"
+                                    className="font-medium text-[#2C241D]"
                                   >
                                     {part.slice(2, -2)}
-                                  </strong>
+                                  </span>
                                 );
                               }
                               return part;
