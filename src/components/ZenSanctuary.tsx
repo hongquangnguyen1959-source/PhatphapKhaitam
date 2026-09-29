@@ -8,7 +8,20 @@ export const ZenSanctuary: React.FC = () => {
   const [seconds, setSeconds] = useState(4);
   const [isBreathingActive, setIsBreathingActive] = useState(false);
   const [woodenFishCount, setWoodenFishCount] = useState(0);
+  const [isAutoStrikingFish, setIsAutoStrikingFish] = useState(false);
   const [isPlayingDiscourse, setIsPlayingDiscourse] = useState(false);
+
+  // Auto wooden fish striker
+  useEffect(() => {
+    if (!isAutoStrikingFish) return;
+
+    const interval = setInterval(() => {
+      playWoodenFish();
+      setWoodenFishCount((c) => c + 1);
+    }, 1200);
+
+    return () => clearInterval(interval);
+  }, [isAutoStrikingFish]);
 
   const DISCOURSE_TRANSCRIPT = `Cái mà người thế gian mong cầu: cầu tiền bạc, cầu thông minh trí huệ, cầu khỏe mạnh sống lâu. Phật nói ba thứ này là quả báo. Quả thì có nhân, bạn tu nhân thì bạn mới có thể được quả. Tiền tài của bạn từ đâu đến? Tiền tài là trong đời quá khứ thích bố thí tài, đời này của bạn được giàu sang. Bạn thích bố thí pháp, bạn sẽ được thông minh trí huệ. Bạn thích bố thí vô úy, bạn sẽ được khỏe mạnh sống lâu. Vô úy là dạy người khác lìa khỏi sợ hãi, đạt được an ổn, loại này gọi là vô úy. Cho nên thuận tiện nhất trong bố thí vô úy, chính là không ăn thịt chúng sanh. Đối với hết thảy chúng sanh ta thí vô úy cho họ, không khiến họ vì ta mà cảm thấy sợ hãi nữa, đây chính là bố thí vô úy. Trong bố thí, bất luận là bố thí tài, bố thí pháp, hoan hỷ mà bố thí thì quả báo tương lai của bạn có được sẽ rất dễ dàng, rất dễ được phát tài. Trên kinh điển Phật nói rất rõ ràng: Chúng ta thật sự hiểu rõ, thật sự y giáo phụng hành, không những đời sau có quả báo tốt, mà ở ngay trong đời này có thể thay đổi. Đời sống vật chất, tinh thần của chúng ta ngay trong đời này cũng có thể thay đổi. Phật nói những gì bạn có được ngay trong đời này chính là Hoa Báo, đời sau có được chính là Quả Báo. Hoa báo tốt thì quả báo ắt định tốt, nhất định thù thắng!`;
 
@@ -128,12 +141,29 @@ export const ZenSanctuary: React.FC = () => {
             </span>
           </button>
 
-          <button
-            onClick={() => setWoodenFishCount(0)}
-            className="text-xs text-[#A09284] hover:text-[#5D4037] transition-colors"
-          >
-            Đặt lại bộ đếm
-          </button>
+          <div className="flex items-center justify-center gap-3 pt-1">
+            <button
+              onClick={() => setIsAutoStrikingFish(!isAutoStrikingFish)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                isAutoStrikingFish
+                  ? 'bg-[#8D6E63] text-white shadow-xs animate-pulse'
+                  : 'bg-[#FAF7F2] border border-[#D5C7B2] text-[#6A5A4B] hover:bg-[#EAE1D2]'
+              }`}
+            >
+              <RefreshCw className={`w-3 h-3 ${isAutoStrikingFish ? 'animate-spin' : ''}`} />
+              <span>{isAutoStrikingFish ? 'Đang tự động gõ' : 'Tự động gõ nhịp'}</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setWoodenFishCount(0);
+                setIsAutoStrikingFish(false);
+              }}
+              className="text-xs text-[#A09284] hover:text-[#5D4037] transition-colors cursor-pointer"
+            >
+              Đặt lại
+            </button>
+          </div>
         </div>
       </div>
 
