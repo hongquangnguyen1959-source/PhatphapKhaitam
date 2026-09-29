@@ -52,7 +52,76 @@ Nhiều người ngày nay làm việc thiện nhưng vẫn không đổi đư�
 - Bước 3: Dùng câu niệm Phật làm thanh kiếm bén: Mỗi khi ý niệm tật đố, chán nản hay tham lam manh nha xuất hiện, hãy dừng lại 3 giây và niệm thầm một câu "Nam Mô A Di Đà Phật" để dập tắt ngọn lửa phiền não ngay lập tức.`;
   }
 
-  // 2. LIỄU PHÀM TỨ HUẤN: MÃN THIỆN & BÁN THIỆN (CÔ GÁI NGHÈO 2 ĐỒNG / NGỤY TRỌNG ĐẠT / TÍCH THIỆN)
+  // 2. THIỀN ĐỊNH & NỖI KHỔ: THIỀN NHIỀU MÀ VẪN KHỔ / VỌNG TƯỞNG / CHẤP NGÃ
+  if (
+    query.includes('thiền') ||
+    query.includes('ngồi thiền') ||
+    query.includes('vẫn khổ') ||
+    query.includes('sao khổ') ||
+    query.includes('tại sao khổ') ||
+    query.includes('bế tắc')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Chào thiện tri thức, câu hỏi "Sao tôi thiền nhiều mà vẫn khổ?" của đạo hữu là nỗi niềm trăn trở rất chân thật của nhiều hành giả khi thực hành thiền định mà chưa chạm được vào cốt tủy giải thoát.
+
+**1. Cội Nguồn Vấn Đề Dưới Lăng Kính Kinh Điển & Nhân Quả**
+
+Trong "Kinh Bát-nhã" và "Kinh Lăng Nghiêm", Đức Phật chỉ rõ: Nguồn gốc của đau khổ không nằm ở việc ngồi thiền ít hay nhiều, mà nằm ở "Chấp ngã" và "Vọng tưởng". Khi ngồi thiền, nếu ta mang tâm lý "mong cầu được an lạc", "muốn trốn tránh hiện thực", hoặc "nghĩ rằng ta đang tu cao hơn người khác", thì vô tình chính cái bản ngã tu tập đó lại tạo ra một gông cùm vi tế mới. Thiền định chân thật không phải là ngồi đè nén vọng niệm như lấy đá đè cỏ, mà là sự tỉnh thức soi rọi và buông xả từng ý niệm dính mắc.
+
+**2. Đối Chiếu Điển Tích Sâu Sắc Từ Sách Báu**
+
+- Lời cảnh tỉnh từ Thiền sư Vân Cốc đối với Viên Liễu Phàm: Khi Liễu Phàm ngồi thiền 3 ngày 3 đêm bất động tại chùa Thê Hà, Thiền sư ngỡ ông đắc đạo, nhưng khi biết ông ngồi im chỉ vì nghĩ số mệnh đã an bài không thể thay đổi, Thiền sư liền mắng: "Đó chỉ là cái tâm tro nguội của kẻ phàm phu!". Ngồi thiền mà tâm không phát Bồ-đề, không đoạn ác tích thiện thì sự tĩnh lặng đó chỉ là tĩnh lặng giả tạm của si định.
+- Điển tích Du Tịnh Ý Công: Du Đô lập hội làm lành, đọc kinh tụng giới mấy chục năm mà khổ nạn triền miên. Táo Thần Trương Nhất chỉ thẳng: Miệng tụng kinh, thân làm thiện nhưng trong tâm chứa đầy "Ý ác thâm căn" (ghen ghét, kiêu mạn, tà niệm ngấm ngầm). Thiền mà không soi thấu những góc tối vi tế này trong tấc dạ thì ngọn lửa phiền não bên trong vẫn âm ỉ thiêu đốt.
+
+**3. Bóc Tách Vi Tế Tâm Thức & Những Ngộ Nhận Thường Gặp**
+
+- Ngộ nhận "Thiền là thuốc giảm đau tạm thời": Ngồi trên bồ đoàn thấy an lạc, nhưng khi đứng dậy bước vào đời, gặp người trái ý liền nổi sân hận. Đó là vì ta chưa mang thiền vào trong đời sống thường nhật (động trung thiền).
+- Tâm mong cầu kết quả: Ngồi thiền mà mong sớm hết khổ, mong đắc định, mong có thần thông. Càng mong cầu thì tâm càng dao động, càng đối kháng với nghịch cảnh hiện tại.
+- Quên tu "Phúc đức trợ duyên": Không tích lũy âm đức, không sám hối nghiệp cũ thì chướng ngại nội tâm rất nặng nề, khó lòng an định lâu dài.
+
+**4. Pháp Hành Trì Cụ Thể Từng Bước Trong Đời Sống Hàng Ngày**
+
+- Bước 1: Chuyển từ "Đè nén" sang "Nhận biết thuần khiết": Khi nỗi khổ hoặc cơn giận khởi lên trong lúc thiền hoặc lúc làm việc, chỉ cần nhẹ nhàng nhận biết: "Tâm đang có khổ, tâm đang có sân", không xua đuổi, không đồng hóa mình với nỗi khổ đó.
+- Bước 2: Kết hợp Thiền với "Sổ Công Quá Cách": Mỗi ngày kiểm tra xem lời nói, hành động của mình có làm tổn thương ai không. Quét sạch khẩu nghiệp và tâm tật đố như Tịnh Ý Đạo Nhân.
+- Bước 3: Nương tựa câu Phật hiệu "Nam Mô A Di Đà Phật": Mỗi khi tâm thức rơi vào bế tắc, hãy nhiếp tâm niệm Phật để lấy ánh sáng từ bi chuyển hóa những hạt giống u tối thành hoa sen thanh tịnh.`;
+  }
+
+  // 3. SÂN HẬN & NÓNG GIẬN: CHUYỂN HÓA CẢM XÚC TIÊU CỰC
+  if (
+    query.includes('giận') ||
+    query.includes('sân') ||
+    query.includes('nóng tính') ||
+    query.includes('bực tức') ||
+    query.includes('hận') ||
+    query.includes('oán')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Thưa đạo hữu, câu hỏi của đạo hữu chạm đúng vào một trong "Tam độc" nguy hiểm nhất phá hủy công đức tu tập: tâm sân hận và giận dữ.
+
+**1. Cội Nguồn Vấn Đề Dưới Lăng Kính Kinh Điển & Nhân Quả**
+
+Cổ đức dạy: "Nhất niệm sân tâm khởi, bách vạn chướng môn khai" (Một niệm sân hận dấy lên, trăm vạn cửa chướng ngại đồng mở) và "Một đốm lửa sân có thể thiêu rụi cả rừng công đức". Trong Kinh Pháp Cú câu 222, Đức Thế Tôn dạy: "Ai ngăn được cơn giận / Như dừng xe đang lăn / Ta gọi người đánh xe / Kẻ khác chỉ cầm cương". Cơn giận bắt nguồn từ tâm ái chấp tự ngã: khi cái "Ta" bị xúc phạm, quyền lợi hoặc ý muốn của "Ta" bị cản trở, ngọn lửa sân liền bùng cháy thiêu đốt chính thân tâm người giận trước khi làm hại người khác.
+
+**2. Đối Chiếu Điển Tích Sâu Sắc Từ Sách Báu**
+
+- Bài học từ Du Tịnh Ý Công: Tiên sinh Du Đô mang tâm oán hận trời đất suốt mấy chục năm, mỗi đêm giao thừa đều viết sớ than trách trời xanh bất công. Táo Thần vạch trần: Chính tâm oán hận và khẩu nghiệp châm chọc sắc nhọn đã khiến quỷ thần thịnh nộ, biến số mệnh của ông thành bi kịch. Khi ông dập đầu sám hối, chuyển sang tâm tri ân và tùy hỷ thì vận mệnh lập tức nở hoa.
+- Pháp "Cải từ tâm" của Liễu Phàm: Trong thiên thứ hai của Liễu Phàm Tứ Huấn, Tiên sinh dạy: Người sửa đổi từ sự việc thì cố gắng nén giận; người sửa đổi từ lý thì hiểu rằng người xúc phạm ta là đang trả nợ nghiệp cho ta; người sửa đổi từ tâm thì thấy tâm vốn rỗng lặng, cơn giận như mây nổi qua bầu trời, chẳng có gì để chấp trước.
+
+**3. Bóc Tách Vi Tế Tâm Thức & Những Ngộ Nhận Thường Gặp**
+
+- Lầm tưởng "phải xả giận ra ngoài mới thoải mái": Càng nuôi dưỡng thói quen trút giận thì rãnh nghiệp sân hận trong não bộ và tâm thức càng sâu dày, kiếp sau chiêu cảm quả báo dung mạo xấu xí, nhiều tật bệnh.
+- Đóng vai nạn nhân: Luôn đổ lỗi cho hoàn cảnh hoặc người khác làm mình giận mà không thấy rằng chính "hạt giống sân" có sẵn trong tâm mình mới là ngòi nổ.
+
+**4. Pháp Hành Trì Cụ Thể Từng Bước Trong Đời Sống Hàng Ngày**
+
+- Quy tắc 10 giây chánh niệm: Khi cơn giận bắt đầu bốc lên, lập tức khép miệng lại, không nói bất kỳ lời nào, hít một hơi thật sâu xuống bụng và niệm thầm: "Nam Mô A Di Đà Phật".
+- Quán chiếu từ bi: Thầm nghĩ người làm tổn thương mình cũng đang bị phiền não và vô minh dẫn dắt rất đáng thương, họ đang tự gieo ác nghiệp chịu khổ sau này.
+- Thực hành nhẫn nhục bồi dưỡng âm đức: Coi người gây chuyện là "vị thầy khảo nghiệm đạo lực" giúp ta rèn luyện đức tính kiên nhẫn.`;
+  }
+
+  // 4. LIỄU PHÀM TỨ HUẤN: MÃN THIỆN & BÁN THIỆN (CÔ GÁI NGHÈO 2 ĐỒNG / NGỤY TRỌNG ĐẠT / TÍCH THIỆN)
   if (
     query.includes('mãn') ||
     query.includes('bán') ||
@@ -92,7 +161,7 @@ Quý phi bỡ ngỡ vào thưa hỏi, Hòa thượng ôn tồn khai thị: "Năm
 - Giữ tâm vô cầu: Khi giúp đỡ ai, hãy quên ngay việc mình vừa giúp, xem đó là bổn phận tự nhiên của tình người.`;
   }
 
-  // 3. DU TỊNH Ý CÔNG: Ý ÁC THÂM CĂN / TÁO THẦN / CHUYỂN HÓA 3 NĂM
+  // 5. DU TỊNH Ý CÔNG: Ý ÁC THÂM CĂN / TÁO THẦN / CHUYỂN HÓA 3 NĂM
   if (
     query.includes('ý ác') ||
     query.includes('thâm căn') ||
@@ -133,7 +202,7 @@ Sau khi tỉnh ngộ, Du tiên sinh đổi hiệu là Tịnh Ý Đạo Nhân, d�
 - Dùng danh hiệu Phật A Di Đà để nhiếp tâm: Mỗi khi cơn nóng giận hoặc tà niệm manh nha, hãy khởi niệm Phật hiệu Nam Mô A Di Đà Phật liên tục cho đến khi tâm bình thản trở lại.`;
   }
 
-  // 4. DU TỊNH Ý CÔNG: KHẨU NGHIỆP & TÂM TẬT ĐỐ
+  // 6. DU TỊNH Ý CÔNG: KHẨU NGHIỆP & TÂM TẬT ĐỐ
   if (query.includes('khẩu nghiệp') || query.includes('châm chọc') || query.includes('tật đố') || query.includes('ghen tị')) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -159,7 +228,7 @@ Táo Thần Trương Nhất từng nghiêm khắc quở trách Du Đô: "Ông c�
 - Mỗi ngày niệm Phật định tâm: Dành 15 phút sớm tối xưng niệm Nam Mô A Di Đà Phật để rửa sạch những ô trược nơi khẩu nghiệp.`;
   }
 
-  // 5. TỊNH ĐỘ - ĐỨC PHẬT A DI ĐÀ
+  // 7. TỊNH ĐỘ - ĐỨC PHẬT A DI ĐÀ
   if (
     query.includes('a di đà') ||
     query.includes('bổn nguyện') ||
