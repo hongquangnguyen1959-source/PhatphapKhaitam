@@ -46,7 +46,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
-  const [showAllQuestions, setShowAllQuestions] = useState(false);
+  const [showAllQuestions, setShowAllQuestions] = useState(true); // Default to showing full rich list
   const [isQuestionsVisible, setIsQuestionsVisible] = useState(false); // Default clean view, expandable anytime
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -234,7 +234,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
   const displayedQuestions = showAllQuestions
     ? currentSuggestedQuestions
-    : currentSuggestedQuestions.slice(0, 4);
+    : currentSuggestedQuestions.slice(0, 6);
 
   return (
     <div className="flex flex-col h-full max-h-full w-full px-1.5 sm:px-4 py-1.5 overflow-hidden">
@@ -303,10 +303,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                 ? 'bg-[#FAF7F2] border-[#C5A059] text-[#8C6D37]'
                 : 'bg-[#EFE8DC] border-[#D5C7B2] text-[#5D4A3A] hover:bg-[#E2D6C5]'
             }`}
-            title="Xem gợi ý mối nghi thường gặp"
+            title="Xem toàn bộ gợi ý mối nghi thường gặp"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#8C6D37]" />
-            <span className="text-[11px] font-medium">Gợi ý</span>
+            <span className="text-[11px] font-medium">Gợi ý ({currentSuggestedQuestions.length})</span>
           </button>
 
           <button
@@ -319,31 +319,21 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         </div>
       </div>
 
-      {/* Suggested Inquiries (EXPANDABLE/COLLAPSIBLE DRAWER) */}
+      {/* Suggested Inquiries (EXPANDABLE/COLLAPSIBLE DRAWER - Displaying 5+ Questions at once) */}
       {isQuestionsVisible && (
-        <div className="py-2 px-2.5 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] my-1 shadow-2xs shrink-0 transition-all w-full">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-[#7A6B5C] mb-1.5">
-            <div className="flex items-center gap-1 font-medium text-[#3E2723]">
-              <Sparkles className="w-3 h-3 text-[#8C6D37]" />
+        <div className="py-2.5 px-2.5 sm:px-3 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] my-1 shadow-md shrink-0 transition-all w-full z-20">
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-[#7A6B5C] mb-2 pb-1 border-b border-[#F0E9DF]">
+            <div className="flex items-center gap-1.5 font-medium text-[#3E2723]">
+              <Sparkles className="w-3.5 h-3.5 text-[#8C6D37]" />
               <span className="truncate">
-                Mối nghi trong <strong className="text-[#8C6D37]">{getFocusAreaTitle(focusArea)}</strong>:
+                Danh sách mối nghi trong <strong className="text-[#8C6D37]">{getFocusAreaTitle(focusArea)}</strong> ({currentSuggestedQuestions.length} câu hỏi):
               </span>
             </div>
             
             <div className="flex items-center gap-1.5 shrink-0">
-              {currentSuggestedQuestions.length > 4 && (
-                <button
-                  onClick={() => setShowAllQuestions(!showAllQuestions)}
-                  className="text-[10px] text-[#8C6D37] hover:text-[#3E2723] font-medium flex items-center gap-0.5 cursor-pointer"
-                >
-                  <span>{showAllQuestions ? 'Thu gọn' : `Tất cả (${currentSuggestedQuestions.length})`}</span>
-                  <ChevronRight className={`w-3 h-3 transition-transform ${showAllQuestions ? 'rotate-90' : ''}`} />
-                </button>
-              )}
-              
               <button
                 onClick={() => setIsQuestionsVisible(false)}
-                className="text-[10px] text-[#A09284] hover:text-[#3E2723] p-0.5 rounded hover:bg-[#EFE6D8] transition-colors cursor-pointer flex items-center gap-0.5"
+                className="text-[11px] text-[#A09284] hover:text-[#3E2723] px-2 py-0.5 rounded hover:bg-[#EFE6D8] transition-colors cursor-pointer flex items-center gap-0.5 font-medium"
                 title="Đóng khung gợi ý"
               >
                 <ChevronDown className="w-3.5 h-3.5" />
@@ -352,23 +342,29 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-28 sm:max-h-32 overflow-y-auto pr-1">
-            {displayedQuestions.map((item) => (
+          {/* Expanded Scrollable Grid (High enough to show 5-6 questions comfortably) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[52vh] sm:max-h-80 overflow-y-auto pr-1">
+            {currentSuggestedQuestions.map((item, idx) => (
               <button
                 key={item.id}
                 onClick={() => {
                   handleSend(item.question);
                   setIsQuestionsVisible(false);
                 }}
-                className="text-left p-1.5 sm:p-2 rounded-lg border border-[#E7DFD5] bg-[#FFFFFF] hover:border-[#C5A059] hover:bg-[#FDFBF7] transition-all text-xs group cursor-pointer shadow-2xs"
+                className="text-left p-2.5 rounded-lg border border-[#E7DFD5] bg-[#FFFFFF] hover:border-[#C5A059] hover:bg-[#FDFBF7] transition-all text-xs group cursor-pointer shadow-2xs hover:shadow-xs flex flex-col justify-between gap-1"
               >
-                <div className="flex items-center justify-between text-[10px] text-[#8C6D37] font-semibold mb-0.5">
-                  <span className="truncate">{item.category}</span>
-                  <span className="text-[9px] px-1 py-0.2 rounded bg-[#FAF7F2] border border-[#E8DFC9] text-[#7A6B5C] shrink-0 ml-1">
+                <div className="flex items-center justify-between text-[10px] text-[#8C6D37] font-semibold">
+                  <span className="flex items-center gap-1">
+                    <span className="w-4 h-4 rounded-full bg-[#EFE8DC] text-[#3E2723] text-[9px] font-bold flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <span className="truncate">{item.category}</span>
+                  </span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#FAF7F2] border border-[#E8DFC9] text-[#7A6B5C] shrink-0 ml-1">
                     {item.badge}
                   </span>
                 </div>
-                <div className="text-[#3E2723] text-[11px] sm:text-xs line-clamp-2 leading-tight font-serif group-hover:text-[#1F1914]">
+                <div className="text-[#2C241D] text-xs font-serif leading-snug group-hover:text-[#1F1914] pt-0.5">
                   {item.question}
                 </div>
               </button>
@@ -535,7 +531,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           <span className="truncate">
             Chuyên đề: <strong>{getFocusAreaTitle(focusArea)}</strong>
           </span>
-          <span className="text-[10px] text-[#A09284]">
+          <span className="text-[10px] text-[#A09284] truncate">
             Khai Tâm AI · Thấu suốt vạn pháp
           </span>
         </div>

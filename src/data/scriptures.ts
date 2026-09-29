@@ -176,9 +176,11 @@ export const SCRIPTURES_DATA: ScriptureChapter[] = [
   }
 ];
 
-// Comprehensive Suggested Questions categorized by FocusArea for deep exploration
+// Comprehensive Expanded Suggested Questions categorized by FocusArea for deep exploration
 export const ALL_SUGGESTED_QUESTIONS: SuggestedQuestionItem[] = [
-  // ========== LIỄU PHÀM TỨ HUẤN (Deep Questions) ==========
+  // ==========================================
+  // 1. LIỄU PHÀM TỨ HUẤN (15 câu hỏi chuyên sâu khai thác trọn vẹn 4 thiên)
+  // ==========================================
   {
     id: 'lp-1',
     category: 'Liễu Phàm Tứ Huấn',
@@ -197,131 +199,219 @@ export const ALL_SUGGESTED_QUESTIONS: SuggestedQuestionItem[] = [
     id: 'lp-3',
     category: 'Liễu Phàm Tứ Huấn',
     focusArea: 'lieu_pham',
+    badge: 'Cầu Con & Đỗ Đạt',
+    question: 'Viên Liễu Phàm đã áp dụng phương pháp lập nguyện 3.000 việc thiện như thế nào để cầu thi đỗ Cử nhân và sinh con trai nối dõi?'
+  },
+  {
+    id: 'lp-4',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
+    badge: '1 Việc Đổi Vạn Việc',
+    question: 'Vì sao một chính sách giảm thuế cứu nông dân đói khổ khi làm Tri huyện Bảo Đì của Liễu Phàm lại được tính bằng 10.000 việc thiện?'
+  },
+  {
+    id: 'lp-5',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
     badge: '3 Tâm Sửa Lỗi',
     question: 'Trong Thiên 2: Cải Quá Chi Pháp, ba tâm: Sỉ tâm (hổ thẹn), Úy tâm (sợ hãi) và Dũng tâm (dũng mãnh) có ý nghĩa và vai trò gì?'
   },
   {
-    id: 'lp-4',
+    id: 'lp-6',
     category: 'Liễu Phàm Tứ Huấn',
     focusArea: 'lieu_pham',
     badge: '3 Bậc Sửa Lỗi',
     question: 'Tại sao "Tùy tâm nhi cải" (sửa ngay nơi tâm niệm) lại là pháp môn tối thượng thừa so với sửa trên sự việc hay sửa theo lý lẽ?'
   },
   {
-    id: 'lp-5',
+    id: 'lp-7',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
+    badge: 'Điềm Lành Trừ Tội',
+    question: 'Theo Liễu Phàm tiên sinh, khi tội chướng nghiệp cũ sắp tiêu trừ thì trong tâm trí và mộng cảnh thường xuất hiện những điềm lành gì?'
+  },
+  {
+    id: 'lp-8',
     category: 'Liễu Phàm Tứ Huấn',
     focusArea: 'lieu_pham',
     badge: 'Chân - Giả Thiện',
     question: 'Làm sao phân biệt giữa Chân thiện & Giả thiện, Đoan & Khúc theo lời giảng của Viên Liễu Phàm tiên sinh?'
   },
   {
-    id: 'lp-6',
-    category: 'Liễu Phàm Tứ Huấn',
-    focusArea: 'lieu_pham',
-    badge: 'Âm Đức',
-    question: 'Tại sao làm thiện mà để người đời ca tụng (Dương thiện) lại tiêu mòn phước, còn làm thiện kín đáo (Âm đức) lại lưu truyền nhiều đời?'
-  },
-  {
-    id: 'lp-7',
-    category: 'Liễu Phàm Tứ Huấn',
-    focusArea: 'lieu_pham',
-    badge: 'Mãn & Bán Thiện',
-    question: 'Tại sao cô gái nghèo cúng dường 2 đồng tiền là Mãn thiện (trọn vẹn), còn phú ông cúng ngàn lượng vàng chỉ là Bán thiện (nửa thiện)?'
-  },
-  {
-    id: 'lp-8',
-    category: 'Liễu Phàm Tứ Huấn',
-    focusArea: 'lieu_pham',
-    badge: 'Khiêm Đức',
-    question: 'Vì sao trong 64 quẻ Kinh Dịch, chỉ duy nhất quẻ Khiêm là "Lục hào giai cát" (6 hào đều tốt lành)? Đức khiêm nhường chiêu cảm phúc đức ra sao?'
-  },
-  {
     id: 'lp-9',
     category: 'Liễu Phàm Tứ Huấn',
     focusArea: 'lieu_pham',
+    badge: 'Âm Đức vs Dương Thiện',
+    question: 'Tại sao làm thiện mà để người đời ca tụng (Dương thiện) lại tiêu mòn phước, còn làm thiện kín đáo (Âm đức) lại lưu truyền phúc trạch nhiều đời?'
+  },
+  {
+    id: 'lp-10',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
+    badge: 'Mãn & Bán Thiện',
+    question: 'Tại sao cô gái nghèo cúng dường 2 đồng tiền là Mãn thiện (trọn vẹn), còn vương phi cúng ngàn lượng vàng chỉ là Bán thiện (nửa thiện)?'
+  },
+  {
+    id: 'lp-11',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
+    badge: 'Đại - Tiểu Thiện',
+    question: 'Viên Liễu Phàm phân biệt Đại thiện (việc thiện lớn) và Tiểu thiện (việc thiện nhỏ) dựa trên tâm lượng của người làm ra sao?'
+  },
+  {
+    id: 'lp-12',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
+    badge: 'Nan & Dịch Thiện',
+    question: 'Thế nào là "Nan thiện" (việc thiện khó làm) và tại sao xả bỏ được của cải lúc nguy khốn lại tích tụ phước đức thù thắng nhất?'
+  },
+  {
+    id: 'lp-13',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
     badge: '10 Phương Pháp',
-    question: 'Xin Thầy giảng giải 10 phương pháp hành thiện tiêu biểu trong Liễu Phàm Tứ Huấn để áp dụng trong công sở và gia đình hiện đại?'
+    question: 'Xin Thầy giảng giải chi tiết 10 phương pháp hành thiện tiêu biểu trong Liễu Phàm Tứ Huấn để áp dụng trong công sở và gia đình hiện đại?'
+  },
+  {
+    id: 'lp-14',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
+    badge: 'Quẻ Khiêm Lục Hào',
+    question: 'Vì sao trong 64 quẻ Kinh Dịch, chỉ duy nhất quẻ Khiêm là "Lục hào giai cát" (6 hào đều tốt lành)? Đức khiêm nhường chiêu cảm phúc đức ra sao?'
+  },
+  {
+    id: 'lp-15',
+    category: 'Liễu Phàm Tứ Huấn',
+    focusArea: 'lieu_pham',
+    badge: 'Công Quá Cách',
+    question: 'Làm thế nào để người bận rộn hiện đại có thể áp dụng sổ "Công Quá Cách" của Liễu Phàm để tự kiểm điểm lỗi lầm mỗi tối trước khi đi ngủ?'
   },
 
-  // ========== DU TỊNH Ý CÔNG NGỘ TÁO THẦN KÝ (Deep Questions) ==========
+  // ==========================================
+  // 2. DU TỊNH Ý CÔNG NGỘ TÁO THẦN KÝ (14 câu hỏi chuyên sâu bóc trần cội rễ ý niệm)
+  // ==========================================
   {
     id: 'dy-1',
     category: 'Du Tịnh Ý Công',
     focusArea: 'du_tinh_y',
-    badge: 'Ý Ác Thâm Căn',
-    question: 'Thế nào là "Ý ác thâm căn, hư danh lộng lẫy" mà Táo Thần đã nghiêm khắc bóc trần nơi Du Đô tiên sinh?'
+    badge: 'Thảm Cảnh Bi Đát',
+    question: 'Du Đô tiên sinh tài hoa, tích thiện cả đời tại sao lại gặp cảnh 9 người con chết 7, con trai thất lạc, vợ mù lòa và gia cảnh bần hàn?'
   },
   {
     id: 'dy-2',
+    category: 'Du Tịnh Ý Công',
+    focusArea: 'du_tinh_y',
+    badge: 'Ý Ác Thâm Căn',
+    question: 'Thế nào là "Ý ác thâm căn, hư danh lộng lẫy" mà Táo Thần đã nghiêm khắc bóc trần nơi Du Đô tiên sinh đêm Giao Thừa?'
+  },
+  {
+    id: 'dy-3',
     category: 'Du Tịnh Ý Công',
     focusArea: 'du_tinh_y',
     badge: 'Khẩu Nghiệp',
     question: 'Du Đô tiên sinh tài hoa ăn nói, thích châm biếm giễu cợt người khác; khẩu nghiệp ấy đã âm thầm thiêu rụi phúc đức của ông thế nào?'
   },
   {
-    id: 'dy-3',
-    category: 'Du Tịnh Ý Công',
-    focusArea: 'du_tinh_y',
-    badge: 'Phóng Sinh Giả',
-    question: 'Tại sao Táo Thần lại quở trách việc tham gia hội phóng sinh của Du tiên sinh chỉ là làm theo phong trào cầu danh tiếng?'
-  },
-  {
     id: 'dy-4',
     category: 'Du Tịnh Ý Công',
     focusArea: 'du_tinh_y',
-    badge: 'Tà Niệm',
-    question: 'Táo Thần chỉ ra tội dâm tà nơi khởi tâm động niệm của Du tiên sinh dù ngoài thân chưa có cơ hội hành sự; điều này cảnh tỉnh chúng ta điều gì?'
+    badge: 'Phóng Sinh Giả Tạo',
+    question: 'Tại sao Táo Thần lại quở trách việc tham gia hội phóng sinh của Du tiên sinh chỉ là làm theo phong trào cầu danh tiếng?'
   },
   {
     id: 'dy-5',
     category: 'Du Tịnh Ý Công',
     focusArea: 'du_tinh_y',
-    badge: 'Tật Đố',
-    question: 'Tâm ganh ghét, ấm ức khi thấy người khác thành công đỗ đạt nguy hiểm thế nào đối với dòng nghiệp báo của người tu?'
+    badge: 'Tà Niệm Phòng Kín',
+    question: 'Táo Thần chỉ ra tội dâm tà nơi khởi tâm động niệm của Du tiên sinh dù ngoài thân chưa có cơ hội hành sự; điều này cảnh tỉnh chúng ta điều gì?'
   },
   {
     id: 'dy-6',
+    category: 'Du Tịnh Ý Công',
+    focusArea: 'du_tinh_y',
+    badge: 'Tâm Tật Đố Ghen Tị',
+    question: 'Tâm ganh ghét, ấm ức khi thấy người khác thành công đỗ đạt nguy hiểm thế nào đối với dòng nghiệp báo của người tu?'
+  },
+  {
+    id: 'dy-7',
+    category: 'Du Tịnh Ý Công',
+    focusArea: 'du_tinh_y',
+    badge: 'Làm Thiện Cầu Danh',
+    question: 'Sự khác biệt cốt tử giữa làm việc thiện vì danh tiếng bên ngoài và làm việc thiện xuất phát từ tâm từ bi vô điều kiện bên trong là gì?'
+  },
+  {
+    id: 'dy-8',
     category: 'Du Tịnh Ý Công',
     focusArea: 'du_tinh_y',
     badge: 'Tịnh Ý Đạo Nhân',
     question: 'Sau khi bừng tỉnh, Du tiên sinh đổi hiệu là "Tịnh Ý Đạo Nhân" và đã thực hành kiểm soát từng ý niệm như thế nào trong suốt 3 năm?'
   },
   {
-    id: 'dy-7',
+    id: 'dy-9',
     category: 'Du Tịnh Ý Công',
     focusArea: 'du_tinh_y',
-    badge: 'Kỳ Tích Đoàn Tụ',
+    badge: 'Niệm Phật Trừ Ác',
+    question: 'Du tiên sinh đã dùng danh hiệu Phật A Di Đà như thế nào để lập tức chặt đứt niệm tham, sân, đố kỵ ngay khi chúng vừa chớm nhú mầm?'
+  },
+  {
+    id: 'dy-10',
+    category: 'Du Tịnh Ý Công',
+    focusArea: 'du_tinh_y',
+    badge: 'Kỳ Tích A Côi',
     question: 'Kỳ tích tìm lại người con trai thất lạc A Côi và mắt người mẹ mù sáng lại minh chứng cho định luật "Tâm chuyển thì nghiệp chuyển" ra sao?'
   },
   {
-    id: 'dy-8',
+    id: 'dy-11',
     category: 'Du Tịnh Ý Công',
     focusArea: 'du_tinh_y',
-    badge: 'Nhận Diện Bản Thân',
+    badge: 'Tự Soi Chiếu Bản Thân',
     question: 'Làm thế nào để tự soi chiếu xem việc làm thiện, tu tập hiện tại của mình có đang rơi vào bẫy "làm thiện bề ngoài cầu danh" như Du Đô xưa kia không?'
   },
+  {
+    id: 'dy-12',
+    category: 'Du Tịnh Ý Công',
+    focusArea: 'du_tinh_y',
+    badge: 'Oán Hận Trời Phật',
+    question: 'Khi gặp nhiều nghịch cảnh dồn dập dù đã cố gắng sống lương thiện, làm sao để dứt trừ tâm lý oán trời trách đất, bất mãn cuộc đời?'
+  },
+  {
+    id: 'dy-13',
+    category: 'Du Tịnh Ý Công',
+    focusArea: 'du_tinh_y',
+    badge: 'Âm Đức Thầm Kín',
+    question: 'Tại sao Táo Thần dạy: "Bất kể việc lớn nhỏ, tiền nhiều hay ít, chỉ cần có lợi cho người thì phải âm thầm tận lực làm đến trọn đời"?'
+  },
+  {
+    id: 'dy-14',
+    category: 'Du Tịnh Ý Công',
+    focusArea: 'du_tinh_y',
+    badge: 'Cảnh Giới 88 Tuổi',
+    question: 'Cuối đời Du tiên sinh sống thọ 88 tuổi, an nhiên tự tại mất trong điềm lành; bài học viên mãn này để lại di huấn gì cho hậu thế?'
+  },
 
-  // ========== TỊNH ĐỘ - ĐỨC PHẬT A DI ĐÀ (Deep Questions) ==========
+  // ==========================================
+  // 3. TỊNH ĐỘ - ĐỨC PHẬT A DI ĐÀ (12 câu hỏi chuyên sâu Tín - Hạnh - Nguyện & Vãng Sinh)
+  // ==========================================
   {
     id: 'ad-1',
     category: 'Tịnh Độ - A Di Đà',
     focusArea: 'a_di_da',
-    badge: 'Bổn Nguyện',
-    question: 'Ý nghĩa của câu danh hiệu "Nam Mô A Di Đà Phật" và bổn nguyện thứ 18 tiếp dẫn chúng sinh của Đức Phật A Di Đà là gì?'
+    badge: 'Bổn Nguyện Thứ 18',
+    question: 'Ý nghĩa của câu danh hiệu "Nam Mô A Di Đà Phật" và đại nguyện thứ 18 tiếp dẫn chúng sinh trong 10 niệm của Đức Phật A Di Đà là gì?'
   },
   {
     id: 'ad-2',
     category: 'Tịnh Độ - A Di Đà',
     focusArea: 'a_di_da',
-    badge: 'Tổ Sư Khai Thị',
+    badge: 'Ấn Quang Tổ Sư',
     question: 'Tại sao Ấn Quang Đại Sư và HT Tịnh Không khuyên người tu Tịnh Độ phải lấy Liễu Phàm Tứ Huấn và Táo Thần Ký làm nền tảng tịnh nghiệp?'
   },
   {
     id: 'ad-3',
     category: 'Tịnh Độ - A Di Đà',
     focusArea: 'a_di_da',
-    badge: 'Tín Hạnh Nguyện',
-    question: 'Thế nào là ba món tư lương Tín - Hạnh - Nguyện trong pháp môn Tịnh Độ và làm sao để có Tín tâm kiên cố không thối chuyển?'
+    badge: 'Tín - Hạnh - Nguyện',
+    question: 'Thế nào là ba món tư lương Tín - Hạnh - Nguyện trong pháp môn Tịnh Độ và làm sao để có Tín tâm kiên cố không thối chuyển trước nghịch cảnh?'
   },
   {
     id: 'ad-4',
@@ -334,23 +424,67 @@ export const ALL_SUGGESTED_QUESTIONS: SuggestedQuestionItem[] = [
     id: 'ad-5',
     category: 'Tịnh Độ - A Di Đà',
     focusArea: 'a_di_da',
-    badge: 'Chánh Niệm Lâm Chung',
-    question: 'Làm sao để giữ chánh niệm niệm Phật lúc lâm chung, và việc tích lũy âm đức trong đời sống hàng ngày trợ duyên thế nào cho phút lâm chung an lành?'
+    badge: 'Tự Lực & Tha Lực',
+    question: 'Pháp môn Tịnh Độ kết hợp giữa Tự lực (đoạn ác tu thiện của bản thân) và Tha lực (đại nguyện cứu độ của Phật A Di Đà) như thế nào?'
   },
   {
     id: 'ad-6',
     category: 'Tịnh Độ - A Di Đà',
     focusArea: 'a_di_da',
-    badge: 'Cực Lạc Thanh Tịnh',
-    question: 'Cõi Tây Phương Cực Lạc của Đức Phật A Di Đà thù thắng hơn các cõi khác ở điểm nào mà chư Phật mười phương đều tán thán?'
+    badge: 'Chánh Niệm Lâm Chung',
+    question: 'Làm sao để giữ chánh niệm niệm Phật lúc lâm chung, và việc tích lũy âm đức trong đời sống hàng ngày trợ duyên thế nào cho phút lâm chung an lành?'
+  },
+  {
+    id: 'ad-7',
+    category: 'Tịnh Độ - A Di Đà',
+    focusArea: 'a_di_da',
+    badge: 'Niệm Phật Thập Niệm',
+    question: 'Phương pháp "Thập Niệm Ký Số" của Ấn Quang Đại Sư giúp người làm việc bận rộn nhiếp tâm và dẹp trừ tán loạn như thế nào?'
+  },
+  {
+    id: 'ad-8',
+    category: 'Tịnh Độ - A Di Đà',
+    focusArea: 'a_di_da',
+    badge: 'Tịnh Độ Hiện Tiền',
+    question: 'Câu nói "Tâm tịnh ắt cõi Phật tịnh" có ý nghĩa gì? Làm sao để sống an vui như ở Cực Lạc ngay giữa đời thường Ta-bà?'
+  },
+  {
+    id: 'ad-9',
+    category: 'Tịnh Độ - A Di Đà',
+    focusArea: 'a_di_da',
+    badge: 'Vượt Qua Hoài Nghi',
+    question: 'Nếu trong tâm còn khởi mối nghi ngờ về cõi Cực Lạc và sự tiếp dẫn của Phật A Di Đà thì người niệm Phật nên hóa giải bằng cách nào?'
+  },
+  {
+    id: 'ad-10',
+    category: 'Tịnh Độ - A Di Đà',
+    focusArea: 'a_di_da',
+    badge: 'Hồi Hướng Công Đức',
+    question: 'Cách hồi hướng công đức niệm Phật và công đức làm việc thiện cho cửu huyền thất tổ, oan gia trái chủ và khắp pháp giới chúng sinh?'
+  },
+  {
+    id: 'ad-11',
+    category: 'Tịnh Độ - A Di Đà',
+    focusArea: 'a_di_da',
+    badge: 'Đới Nghiệp Vãng Sinh',
+    question: 'Thế nào là "Đới nghiệp vãng sinh" (mang theo nghiệp cũ về Tây Phương) và điều kiện để được vãng sinh Cực Lạc là gì?'
+  },
+  {
+    id: 'ad-12',
+    category: 'Tịnh Độ - A Di Đà',
+    focusArea: 'a_di_da',
+    badge: 'Chín Phẩm Sen Vàng',
+    question: 'Ý nghĩa của Chín Phẩm Sen Vàng (Cửu phẩm liên hoa) và hành giả tu trì thế nào để đạt được Thượng phẩm vãng sinh?'
   },
 
-  // ========== KINH ĐIỂN CĂN BẢN (Deep Questions) ==========
+  // ==========================================
+  // 4. KINH ĐIỂN CĂN BẢN (12 câu hỏi Pháp Cú, Thập Thiện, Nghiệp Báo, Bát Chánh Đạo)
+  // ==========================================
   {
     id: 'kd-1',
     category: 'Kinh Điển Căn Bản',
     focusArea: 'kinh_dien',
-    badge: 'Kinh Pháp Cú',
+    badge: 'Kinh Pháp Cú Kệ 1 & 2',
     question: 'Đức Phật dạy "Ý dẫn đầu các pháp, ý làm chủ ý tạo" trong kệ 1 & 2 Kinh Pháp Cú liên hệ mật thiết thế nào với câu chuyện của Du Tịnh Ý Công?'
   },
   {
@@ -364,7 +498,7 @@ export const ALL_SUGGESTED_QUESTIONS: SuggestedQuestionItem[] = [
     id: 'kd-3',
     category: 'Kinh Điển Căn Bản',
     focusArea: 'kinh_dien',
-    badge: 'Nhân Quả 3 Đời',
+    badge: 'Nhân Quả Ba Đời',
     question: 'Tại sao có người kiếp này hiền lành mà gặp trắc trở, còn kẻ gian ác lại sống giàu sang? Quy luật nhân quả ba đời giải thích điều này ra sao?'
   },
   {
@@ -380,6 +514,55 @@ export const ALL_SUGGESTED_QUESTIONS: SuggestedQuestionItem[] = [
     focusArea: 'kinh_dien',
     badge: 'Buông Xả Sân Hận',
     question: 'Khi bị người khác vu khống, hiểu lầm hoặc đối xử bất công, người học Phật nên quán chiếu như thế nào để tâm không sinh oán hận?'
+  },
+  {
+    id: 'kd-6',
+    category: 'Kinh Điển Căn Bản',
+    focusArea: 'kinh_dien',
+    badge: 'Tứ Diệu Đế',
+    question: 'Làm thế nào để áp dụng Tứ Diệu Đế (Khổ, Tập, Diệt, Đạo) để tự chữa lành những nỗi đau mất mát, thất bại hay tổn thương tình cảm?'
+  },
+  {
+    id: 'kd-7',
+    category: 'Kinh Điển Căn Bản',
+    focusArea: 'kinh_dien',
+    badge: 'Nghiệp Báo & Chuyển Nghiệp',
+    question: 'Nghiệp (Karma) là gì? Liệu nghiệp chướng quá khứ có phải là bản án tử hình cố định hay hoàn toàn có thể chuyển hóa được?'
+  },
+  {
+    id: 'kd-8',
+    category: 'Kinh Điển Căn Bản',
+    focusArea: 'kinh_dien',
+    badge: 'Tứ Chánh Cần',
+    question: 'Ý nghĩa của Tứ Chánh Cần (Ngăn ác chưa sinh, Đoạn ác đã sinh, Khơi thiện chưa sinh, Nuôi dưỡng thiện đã sinh) trong việc canh chừng ý niệm?'
+  },
+  {
+    id: 'kd-9',
+    category: 'Kinh Điển Căn Bản',
+    focusArea: 'kinh_dien',
+    badge: 'Quán Vô Thường',
+    question: 'Quán chiếu Vô Thường (Anicca) giúp giải thoát con người khỏi tâm dính mắc, sợ hãi già chết và biến cố cuộc đời ra sao?'
+  },
+  {
+    id: 'kd-10',
+    category: 'Kinh Điển Căn Bản',
+    focusArea: 'kinh_dien',
+    badge: 'Lục Độ Ba La Mật',
+    question: 'Sáu pháp Ba-la-mật (Bố thí, Trì giới, Nhẫn nhục, Tinh tấn, Thiền định, Trí tuệ) áp dụng vào đời sống gia đình và công việc như thế nào?'
+  },
+  {
+    id: 'kd-11',
+    category: 'Kinh Điển Căn Bản',
+    focusArea: 'kinh_dien',
+    badge: 'Chánh Niệm Hiện Tại',
+    question: 'Đức Phật dạy trong Kinh Nhất Dạ Hiền Giả: "Quá khứ không truy tìm, tương lai không ước vọng"; làm sao an trú vững chãi trong giây phút hiện tại?'
+  },
+  {
+    id: 'kd-12',
+    category: 'Kinh Điển Căn Bản',
+    focusArea: 'kinh_dien',
+    badge: 'Hiếu Đạo Phật Giáo',
+    question: 'Kinh Báo Ân Cha Mẹ và lời dạy của Đức Phật về chữ Hiếu: Đâu là cách báo hiếu vĩ đại và rốt ráo nhất cho cha mẹ hiện tiền và quá vãng?'
   }
 ];
 
