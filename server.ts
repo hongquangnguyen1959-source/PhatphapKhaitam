@@ -227,6 +227,192 @@ Hãy trả về định dạng JSON thuần túy:
   });
 });
 
+import crypto from 'crypto';
+
+// High-Fidelity Edge TTS: Synthesize Genuine Vietnamese Male Voice (vi-VN-NamMinhNeural)
+async function synthesizeNamMinhNeuralVoice(text: string): Promise<Buffer | null> {
+  return new Promise((resolve) => {
+    try {
+      const connectionId = crypto.randomUUID().replace(/-/g, '');
+      const requestId = crypto.randomUUID().replace(/-/g, '');
+      const wsUrl = `wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EA654081836A88F84717BB52&ConnectionId=${connectionId}`;
+
+      const ws = new WebSocket(wsUrl);
+      const audioChunks: Buffer[] = [];
+      let isResolved = false;
+
+      const timeout = setTimeout(() => {
+        if (!isResolved) {
+          isResolved = true;
+          try { ws.close(); } catch {}
+          resolve(null);
+        }
+      }, 8000);
+
+      ws.onopen = () => {
+        // 1. Send speech config
+        const configMessage =
+          `Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
+          JSON.stringify({
+            context: {
+              synthesis: {
+                audio: {
+                  metadataoptions: {
+                    sentenceBoundaryEnabled: 'false',
+                    wordBoundaryEnabled: 'false',
+                  },
+                  outputFormat: 'audio-24khz-48kbitrate-mono-mp3',
+                },
+              },
+            },
+          });
+        ws.send(configMessage);
+
+        // 2. Send SSML with NamMinh Male Voice
+        const escaped = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        const ssml =
+          `X-RequestId:${requestId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n` +
+          `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='vi-VN'>` +
+          `<voice name='vi-VN-NamMinhNeural'>` +
+          `<prosody pitch='+0Hz' rate='+5%'>${escaped}</prosody>` +
+          `</voice>` +
+          `</speak>`;
+        ws.send(ssml);
+      };
+
+      ws.onmessage = async (event: MessageEvent) => {
+        try {
+          if (typeof event.data === 'string') {
+            if (event.data.includes('Path:turn.end')) {
+              if (!isResolved) {
+                isResolved = true;
+                clearTimeout(timeout);
+                ws.close();
+                resolve(audioChunks.length > 0 ? Buffer.concat(audioChunks) : null);
+              }
+            }
+          } else {
+            // Binary message: 2-byte header length + header + audio payload
+            const arrayBuffer = event.data instanceof ArrayBuffer
+              ? event.data
+              : await (event.data as Blob).arrayBuffer();
+            const buffer = Buffer.from(arrayBuffer);
+            if (buffer.length > 2) {
+              const headerLength = buffer.readUInt16BE(0);
+              const header = buffer.subarray(2, 2 + headerLength).toString('utf-8');
+              if (header.includes('Path:audio')) {
+                const audioData = buffer.subarray(2 + headerLength);
+                if (audioData.length > 0) {
+                  audioChunks.push(audioData);
+                }
+              }
+            }
+          }
+        } catch (e) {
+          console.error('Edge WS parse error:', e);
+        }
+      };
+
+      ws.onerror = () => {
+        if (!isResolved) {
+          isResolved = true;
+          clearTimeout(timeout);
+          resolve(null);
+        }
+      };
+
+      ws.onclose = () => {
+        if (!isResolved) {
+          isResolved = true;
+          clearTimeout(timeout);
+          resolve(audioChunks.length > 0 ? Buffer.concat(audioChunks) : null);
+        }
+      };
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+// API: Synthesize Authentic Buddhist Master Audio Stream
+app.post('/api/tts', async (req: Request, res: Response) => {
+  try {
+    const { text } = req.body;
+    if (!text || typeof text !== 'string') {
+      res.status(400).json({ error: 'Nội dung văn bản không hợp lệ.' });
+      return;
+    }
+
+    const cleanText = text
+      .replace(/[#*`_>~]/g, '')
+      .replace(/\[.*?\]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 800); // Clean speech slice
+
+    // 1. Try Neural Male Voice (NamMinh) First
+    const neuralMaleBuffer = await synthesizeNamMinhNeuralVoice(cleanText);
+    if (neuralMaleBuffer && neuralMaleBuffer.length > 0) {
+      const base64Mp3 = neuralMaleBuffer.toString('base64');
+      res.json({
+        audioUrl: `data:audio/mp3;base64,${base64Mp3}`,
+        format: 'audio/mp3',
+        voice: 'vi-VN-NamMinhNeural',
+      });
+      return;
+    }
+
+    // 2. Fallback chunked TTS
+    const sentences = cleanText.match(/[^.!?]+[.!?]+/g) || [cleanText];
+    const chunks: string[] = [];
+    let currentChunk = '';
+
+    for (const s of sentences) {
+      if ((currentChunk + ' ' + s).length > 170) {
+        if (currentChunk) chunks.push(currentChunk.trim());
+        currentChunk = s;
+      } else {
+        currentChunk += ' ' + s;
+      }
+    }
+    if (currentChunk.trim()) chunks.push(currentChunk.trim());
+
+    const audioBuffers: Buffer[] = [];
+    for (const chunk of chunks) {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=vi&client=tw-ob`;
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        },
+      });
+
+      if (response.ok) {
+        const arrayBuffer = await response.arrayBuffer();
+        audioBuffers.push(Buffer.from(arrayBuffer));
+      }
+    }
+
+    if (audioBuffers.length > 0) {
+      const combinedBuffer = Buffer.concat(audioBuffers);
+      const base64Mp3 = combinedBuffer.toString('base64');
+
+      res.json({
+        audioUrl: `data:audio/mp3;base64,${base64Mp3}`,
+        format: 'audio/mp3',
+      });
+      return;
+    }
+
+    res.status(500).json({ error: 'Không thể tạo âm thanh' });
+  } catch (err: any) {
+    console.error('Server TTS Error:', err);
+    res.status(500).json({ error: err.message || 'Lỗi xử lý âm thanh' });
+  }
+});
+
 // Setup static serving or Vite middleware
 async function setupServer() {
   if (!isProduction) {

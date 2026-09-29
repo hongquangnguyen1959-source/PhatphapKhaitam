@@ -3,6 +3,7 @@ import { ChatMessage, FocusArea, SuggestedQuestionItem } from '../types';
 import { getQuestionsForFocusArea } from '../data/scriptures';
 import { playZenBell } from '../utils/audio';
 import { getTailoredDiscourse } from '../utils/fallbackDiscourse';
+import { speakBuddhistMaster, stopSpeaking } from '../utils/speech';
 import { 
   Send, 
   Sparkles, 
@@ -186,31 +187,22 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
   const handleSpeech = (id: string, text: string) => {
     if (speakingId === id) {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       setSpeakingId(null);
       return;
     }
 
-    window.speechSynthesis.cancel();
-    const cleanText = text
-      .replace(/[#*`_>~]/g, '')
-      .replace(/\[.*?\]/g, '')
-      .replace(/\n+/g, '. ');
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = 'vi-VN';
-    utterance.rate = 0.92;
-    utterance.pitch = 1.0;
-
-    utterance.onend = () => setSpeakingId(null);
-    utterance.onerror = () => setSpeakingId(null);
-
     setSpeakingId(id);
-    window.speechSynthesis.speak(utterance);
+    speakBuddhistMaster(
+      text,
+      () => setSpeakingId(id),
+      () => setSpeakingId(null),
+      () => setSpeakingId(null)
+    );
   };
 
   const resetChat = () => {
-    window.speechSynthesis.cancel();
+    stopSpeaking();
     setSpeakingId(null);
     playZenBell();
     setMessages([

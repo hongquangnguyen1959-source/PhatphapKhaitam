@@ -1,12 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { playZenBell, playWoodenFish } from '../utils/audio';
-import { Bell, Flame, Sparkles, Wind, RefreshCw, Volume2, ShieldCheck } from 'lucide-react';
+import { speakBuddhistMaster, stopSpeaking } from '../utils/speech';
+import { Bell, Flame, Sparkles, Wind, RefreshCw, Volume2, VolumeX, ShieldCheck, Play, Pause, Radio, BookOpen } from 'lucide-react';
 
 export const ZenSanctuary: React.FC = () => {
   const [breathPhase, setBreathPhase] = useState<'inhale' | 'hold' | 'exhale'>('inhale');
   const [seconds, setSeconds] = useState(4);
   const [isBreathingActive, setIsBreathingActive] = useState(false);
   const [woodenFishCount, setWoodenFishCount] = useState(0);
+  const [isPlayingDiscourse, setIsPlayingDiscourse] = useState(false);
+
+  const DISCOURSE_TRANSCRIPT = `Cái mà người thế gian mong cầu: cầu tiền bạc, cầu thông minh trí huệ, cầu khỏe mạnh sống lâu. Phật nói ba thứ này là quả báo. Quả thì có nhân, bạn tu nhân thì bạn mới có thể được quả. Tiền tài của bạn từ đâu đến? Tiền tài là trong đời quá khứ thích bố thí tài, đời này của bạn được giàu sang. Bạn thích bố thí pháp, bạn sẽ được thông minh trí huệ. Bạn thích bố thí vô úy, bạn sẽ được khỏe mạnh sống lâu. Vô úy là dạy người khác lìa khỏi sợ hãi, đạt được an ổn, loại này gọi là vô úy. Cho nên thuận tiện nhất trong bố thí vô úy, chính là không ăn thịt chúng sanh. Đối với hết thảy chúng sanh ta thí vô úy cho họ, không khiến họ vì ta mà cảm thấy sợ hãi nữa, đây chính là bố thí vô úy. Trong bố thí, bất luận là bố thí tài, bố thí pháp, hoan hỷ mà bố thí thì quả báo tương lai của bạn có được sẽ rất dễ dàng, rất dễ được phát tài. Trên kinh điển Phật nói rất rõ ràng: Chúng ta thật sự hiểu rõ, thật sự y giáo phụng hành, không những đời sau có quả báo tốt, mà ở ngay trong đời này có thể thay đổi. Đời sống vật chất, tinh thần của chúng ta ngay trong đời này cũng có thể thay đổi. Phật nói những gì bạn có được ngay trong đời này chính là Hoa Báo, đời sau có được chính là Quả Báo. Hoa báo tốt thì quả báo ắt định tốt, nhất định thù thắng!`;
+
+  const handleToggleDiscourse = () => {
+    if (isPlayingDiscourse) {
+      stopSpeaking();
+      setIsPlayingDiscourse(false);
+      return;
+    }
+
+    setIsPlayingDiscourse(true);
+    speakBuddhistMaster(
+      DISCOURSE_TRANSCRIPT,
+      () => setIsPlayingDiscourse(true),
+      () => setIsPlayingDiscourse(false),
+      () => setIsPlayingDiscourse(false)
+    );
+  };
 
   // Breathing loop: 4s inhale, 4s hold, 4s exhale
   useEffect(() => {
@@ -174,6 +194,58 @@ export const ZenSanctuary: React.FC = () => {
           >
             {isBreathingActive ? 'Tạm Dừng Luyện Thở' : 'Bắt Đầu Quán Hơi Thở'}
           </button>
+        </div>
+      </div>
+
+      {/* Featured Dharma Discourse Audio: Master Chin Kung Voice */}
+      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#FAF5EC] to-[#F1E8DC] border-2 border-[#D5C7B2] shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2D5C3]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-[#3E2723] text-[#FAF7F2] flex items-center justify-center shrink-0 shadow-xs">
+              <Radio className={`w-4 h-4 text-amber-300 ${isPlayingDiscourse ? 'animate-pulse' : ''}`} />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#8C6D37] uppercase tracking-wider">
+                Pháp Âm Khai Thị Mẫu
+              </div>
+              <h3 className="text-base sm:text-lg font-bold font-serif text-[#3E2723]">
+                Tam Chủng Bố Thí & Chuyển Đổi Vận Mệnh
+              </h3>
+            </div>
+          </div>
+
+          {/* Big Play/Stop Audio Button */}
+          <button
+            onClick={handleToggleDiscourse}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-xs ${
+              isPlayingDiscourse
+                ? 'bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C1B17] ring-2 ring-[#8C6D37]'
+                : 'bg-[#8C6D37] text-[#FAF7F2] hover:bg-[#72572B]'
+            }`}
+          >
+            {isPlayingDiscourse ? (
+              <>
+                <VolumeX className="w-4 h-4 text-red-300 animate-pulse" />
+                <span>Dừng Nghe Pháp</span>
+              </>
+            ) : (
+              <>
+                <Play className="w-4 h-4 fill-current text-amber-200" />
+                <span>Nghe Giọng Thầy Thuyết Giảng</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Discourse Transcription in Elegant Typography */}
+        <div className="p-4 rounded-xl bg-[#FFFFFF]/80 border border-[#E7DFD5] text-xs sm:text-sm font-serif leading-relaxed text-[#4A3B32] space-y-2">
+          <p className="italic">
+            "{DISCOURSE_TRANSCRIPT}"
+          </p>
+          <div className="pt-2 border-t border-[#F0E9DF] flex items-center justify-between text-[11px] text-[#8C6D37] font-sans">
+            <span className="font-semibold">✦ Trích Lời Giảng: Hòa Thượng Tịnh Không</span>
+            <span>Giọng Nam Neural · Chuẩn 1.05x</span>
+          </div>
         </div>
       </div>
 

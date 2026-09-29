@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { SCRIPTURES_DATA } from '../data/scriptures';
 import { ScriptureChapter } from '../types';
-import { BookOpen, Search, MessageSquare, Quote, Sparkles, ChevronRight, Bookmark } from 'lucide-react';
+import { speakBuddhistMaster, stopSpeaking } from '../utils/speech';
+import { BookOpen, Search, MessageSquare, Quote, Sparkles, ChevronRight, Bookmark, Volume2, VolumeX } from 'lucide-react';
 
 interface ScriptureReaderProps {
   onAskAboutSection: (prompt: string) => void;
@@ -10,6 +11,7 @@ interface ScriptureReaderProps {
 export const ScriptureReader: React.FC<ScriptureReaderProps> = ({ onAskAboutSection }) => {
   const [selectedBook, setSelectedBook] = useState<'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien'>('lieu_pham');
   const [activeChapterId, setActiveChapterId] = useState<string>('lieu-pham-1');
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
 
   // Filter chapters based on active book
   const chaptersForBook = SCRIPTURES_DATA.filter((c) => c.bookId === selectedBook);
@@ -21,6 +23,23 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({ onAskAboutSect
   const handleAskQuestion = (heading: string, content: string) => {
     const prompt = `Thưa Thầy, con vừa đọc đoạn "${heading}" trong ${currentChapter.title}: "${content.slice(0, 150)}...". Con xin Thầy giảng giải sâu sắc hơn về ý nghĩa đoạn này và làm thế nào để áp dụng chuyển hóa tâm tánh trong đời sống hôm nay?`;
     onAskAboutSection(prompt);
+  };
+
+  const handleSpeakSection = (idx: number, heading: string, content: string, quote?: string) => {
+    if (speakingIndex === idx) {
+      stopSpeaking();
+      setSpeakingIndex(null);
+      return;
+    }
+
+    const fullTextToRead = `${heading}. ${content}. ${quote ? `Lời vàng khai thị: ${quote}` : ''}`;
+    setSpeakingIndex(idx);
+    speakBuddhistMaster(
+      fullTextToRead,
+      () => setSpeakingIndex(idx),
+      () => setSpeakingIndex(null),
+      () => setSpeakingIndex(null)
+    );
   };
 
   return (
@@ -170,13 +189,36 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({ onAskAboutSect
                   <h3 className="text-lg font-bold font-serif text-[#3E2723]">
                     {section.heading}
                   </h3>
-                  <button
-                    onClick={() => handleAskQuestion(section.heading, section.content)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#D5C7B2] bg-[#FAF7F2] text-xs font-medium text-[#8C6D37] hover:bg-[#3E2723] hover:text-[#FAF7F2] hover:border-[#3E2723] transition-all cursor-pointer shrink-0"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Hỏi Thầy</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      onClick={() => handleSpeakSection(idx, section.heading, section.content, section.quote)}
+                      title={speakingIndex === idx ? 'Dừng đọc' : 'Nghe Thầy đọc đoạn kinh này'}
+                      className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                        speakingIndex === idx
+                          ? 'bg-[#3E2723] text-[#FAF7F2] border-[#3E2723]'
+                          : 'border-[#D5C7B2] bg-[#FAF7F2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+                      }`}
+                    >
+                      {speakingIndex === idx ? (
+                        <>
+                          <VolumeX className="w-3.5 h-3.5 text-red-300 animate-pulse" />
+                          <span>Dừng</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-3.5 h-3.5" />
+                          <span>Nghe Đọc</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => handleAskQuestion(section.heading, section.content)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D5C7B2] bg-[#FAF7F2] text-xs font-medium text-[#8C6D37] hover:bg-[#3E2723] hover:text-[#FAF7F2] hover:border-[#3E2723] transition-all cursor-pointer shrink-0"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Hỏi Thầy</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Original Story Box if present */}
