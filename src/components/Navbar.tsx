@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { playZenBell } from '../utils/audio';
-import { Bell, BookOpen, MessageSquareText, Sparkles, ScrollText, Download } from 'lucide-react';
-import { PWAInstallModal } from './PWAInstallModal';
+import { Bell, BookOpen, MessageSquareText, Sparkles, ScrollText } from 'lucide-react';
 
 interface NavbarProps {
   activeTab: 'chat' | 'library' | 'ledger' | 'sanctuary';
@@ -9,11 +8,8 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
-  const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
-
   return (
-    <>
-      <header className="sticky top-0 z-40 bg-[#FAF7F2]/98 backdrop-blur-md border-b border-[#E7DFD5] transition-colors shrink-0">
+    <header className="sticky top-0 z-40 bg-[#FAF7F2]/98 backdrop-blur-md border-b border-[#E7DFD5] transition-colors shrink-0">
         <div className="max-w-6xl mx-auto px-2 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
           {/* Brand identity */}
           <div 
@@ -89,16 +85,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
               <span>Thiền Định</span>
             </button>
 
-            {/* In-App Install Button */}
-            <button
-              onClick={() => setIsInstallModalOpen(true)}
-              title="Cài đặt ứng dụng Khai Tâm lên điện thoại"
-              className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#C5A059] bg-[#FAF7F2] text-[#8C6D37] hover:bg-[#3E2723] hover:text-[#FAF7F2] transition-all text-xs font-medium cursor-pointer shrink-0 ml-0.5 shadow-2xs"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Cài Đặt</span>
-            </button>
-
             {/* Quick Bell Button */}
             <button
               onClick={playZenBell}
@@ -110,12 +96,5 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
           </nav>
         </div>
       </header>
-
-      {/* PWA Guided Install Modal */}
-      <PWAInstallModal
-        isOpen={isInstallModalOpen}
-        onClose={() => setIsInstallModalOpen(false)}
-      />
-    </>
-  );
-};
+    );
+  };
