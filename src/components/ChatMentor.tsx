@@ -12,13 +12,12 @@ import {
   Check, 
   Compass, 
   Feather, 
-  ChevronRight,
-  ChevronDown,
-  ChevronUp,
-  BookOpen,
-  Eye,
+  ChevronRight, 
+  ChevronDown, 
+  ChevronUp, 
+  Eye, 
   EyeOff,
-  HelpCircle
+  BookOpen
 } from 'lucide-react';
 
 interface ChatMentorProps {
@@ -48,10 +47,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [showAllQuestions, setShowAllQuestions] = useState(false);
-  const [isQuestionsVisible, setIsQuestionsVisible] = useState(true); // Toggle to show/hide the questions section
+  const [isQuestionsVisible, setIsQuestionsVisible] = useState(false); // Default clean view, expandable anytime
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textareaRef = useRef<HTMLInputElement>(null);
 
   // Filtered suggested questions strictly matching active focus tab
   const currentSuggestedQuestions = getQuestionsForFocusArea(focusArea);
@@ -187,7 +186,6 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
     }
 
     window.speechSynthesis.cancel();
-    // Clean markdown characters for pleasant speech synthesis
     const cleanText = text
       .replace(/[#*`_>~]/g, '')
       .replace(/\[.*?\]/g, '')
@@ -195,7 +193,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'vi-VN';
-    utterance.rate = 0.92; // Serene, calm pace
+    utterance.rate = 0.92;
     utterance.pitch = 1.0;
 
     utterance.onend = () => setSpeakingId(null);
@@ -224,9 +222,9 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       case 'lieu_pham':
         return 'Liễu Phàm Tứ Huấn';
       case 'du_tinh_y':
-        return 'Du Tịnh Ý Công Ngộ Táo Thần Ký';
+        return 'Du Tịnh Ý Công';
       case 'a_di_da':
-        return 'Tịnh Độ & Đức Phật A Di Đà';
+        return 'A Di Đà & Tịnh Độ';
       case 'kinh_dien':
         return 'Kinh Điển Căn Bản';
       default:
@@ -234,152 +232,186 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
     }
   }
 
-  // Display limited or full questions
   const displayedQuestions = showAllQuestions
     ? currentSuggestedQuestions
     : currentSuggestedQuestions.slice(0, 4);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-5rem)] max-w-5xl mx-auto px-3 sm:px-6 py-3">
-      {/* Top Filter Bar: Focus Areas (Accessible Functional Segmented Buttons) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#E7DFD5]">
-        <div className="flex items-center flex-wrap gap-1.5 p-1 bg-[#EFE8DC] rounded-lg text-xs font-medium">
+    <div className="flex flex-col h-full max-h-full w-full px-1.5 sm:px-4 py-1.5 overflow-hidden">
+      {/* Unified Single-Row Toolbar (Logically organized & space-efficient) */}
+      <div className="flex items-center justify-between gap-1.5 pb-1.5 border-b border-[#E7DFD5] shrink-0 w-full">
+        {/* Horizontal Scrollable Focus Filters (Single Row) */}
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 max-w-[calc(100%-85px)] sm:max-w-[calc(100%-140px)]">
           <button
             onClick={() => setFocusArea('all')}
-            className={`px-2.5 py-1.5 rounded-md transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-xs whitespace-nowrap ${
               focusArea === 'all'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold shadow-xs'
+                : 'bg-[#EFE8DC] text-[#6A5A4B] hover:text-[#2C241D]'
             }`}
           >
-            Toàn Thể Giáo Lý
+            Toàn Thể
           </button>
           <button
             onClick={() => setFocusArea('lieu_pham')}
-            className={`px-2.5 py-1.5 rounded-md transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-xs whitespace-nowrap ${
               focusArea === 'lieu_pham'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold shadow-xs'
+                : 'bg-[#EFE8DC] text-[#6A5A4B] hover:text-[#2C241D]'
             }`}
           >
-            Liễu Phàm Tứ Huấn
+            Liễu Phàm
           </button>
           <button
             onClick={() => setFocusArea('du_tinh_y')}
-            className={`px-2.5 py-1.5 rounded-md transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-xs whitespace-nowrap ${
               focusArea === 'du_tinh_y'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold shadow-xs'
+                : 'bg-[#EFE8DC] text-[#6A5A4B] hover:text-[#2C241D]'
             }`}
           >
-            Du Tịnh Ý Công
+            Du Tịnh Ý
           </button>
           <button
             onClick={() => setFocusArea('a_di_da')}
-            className={`px-2.5 py-1.5 rounded-md transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-xs whitespace-nowrap ${
               focusArea === 'a_di_da'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold shadow-xs'
+                : 'bg-[#EFE8DC] text-[#6A5A4B] hover:text-[#2C241D]'
             }`}
           >
-            A Di Đà & Tịnh Độ
+            A Di Đà
           </button>
           <button
             onClick={() => setFocusArea('kinh_dien')}
-            className={`px-2.5 py-1.5 rounded-md transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-xs whitespace-nowrap ${
               focusArea === 'kinh_dien'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold shadow-xs'
+                : 'bg-[#EFE8DC] text-[#6A5A4B] hover:text-[#2C241D]'
             }`}
           >
-            Kinh Điển Căn Bản
+            Kinh Căn Bản
           </button>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Toggle Suggested Questions View */}
+        {/* Right Action Icons (In-line, no 2nd row) */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => setIsQuestionsVisible(!isQuestionsVisible)}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-md border text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
               isQuestionsVisible
-                ? 'bg-[#FAF7F2] border-[#D5C7B2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+                ? 'bg-[#FAF7F2] border-[#C5A059] text-[#8C6D37]'
                 : 'bg-[#EFE8DC] border-[#D5C7B2] text-[#5D4A3A] hover:bg-[#E2D6C5]'
             }`}
-            title={isQuestionsVisible ? 'Ẩn mục gợi ý mối nghi để màn hình rộng hơn' : 'Hiện mục gợi ý mối nghi'}
+            title="Xem gợi ý mối nghi thường gặp"
           >
-            {isQuestionsVisible ? (
-              <>
-                <EyeOff className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Ẩn gợi ý</span>
-              </>
-            ) : (
-              <>
-                <Eye className="w-3.5 h-3.5 text-[#8C6D37]" />
-                <span className="hidden sm:inline">Hiện gợi ý ({currentSuggestedQuestions.length})</span>
-                <span className="sm:hidden">Gợi ý</span>
-              </>
-            )}
+            <Sparkles className="w-3.5 h-3.5 text-[#8C6D37]" />
+            <span className="text-[11px] font-medium">Gợi ý</span>
           </button>
-
-          <label className="flex items-center gap-1.5 text-xs text-[#6A5A4B] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={includePracticalSteps}
-              onChange={(e) => setIncludePracticalSteps(e.target.checked)}
-              className="rounded text-[#8C6D37] focus:ring-[#8C6D37] w-3.5 h-3.5"
-            />
-            <span className="hidden sm:inline">Kèm 2-3 việc hành trì</span>
-          </label>
 
           <button
             onClick={resetChat}
             title="Làm mới cuộc đàm đạo"
-            className="p-1.5 rounded-md text-[#7A6B5C] hover:text-[#3E2723] hover:bg-[#EFE6D8] transition-colors cursor-pointer"
+            className="p-1 rounded-md text-[#7A6B5C] hover:text-[#3E2723] hover:bg-[#EFE6D8] transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Messages Stream Container */}
-      <div className="flex-1 overflow-y-auto py-4 space-y-5 pr-1">
+      {/* Suggested Inquiries (EXPANDABLE/COLLAPSIBLE DRAWER) */}
+      {isQuestionsVisible && (
+        <div className="py-2 px-2.5 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] my-1 shadow-2xs shrink-0 transition-all w-full">
+          <div className="flex items-center justify-between gap-1 text-[11px] text-[#7A6B5C] mb-1.5">
+            <div className="flex items-center gap-1 font-medium text-[#3E2723]">
+              <Sparkles className="w-3 h-3 text-[#8C6D37]" />
+              <span className="truncate">
+                Mối nghi trong <strong className="text-[#8C6D37]">{getFocusAreaTitle(focusArea)}</strong>:
+              </span>
+            </div>
+            
+            <div className="flex items-center gap-1.5 shrink-0">
+              {currentSuggestedQuestions.length > 4 && (
+                <button
+                  onClick={() => setShowAllQuestions(!showAllQuestions)}
+                  className="text-[10px] text-[#8C6D37] hover:text-[#3E2723] font-medium flex items-center gap-0.5 cursor-pointer"
+                >
+                  <span>{showAllQuestions ? 'Thu gọn' : `Tất cả (${currentSuggestedQuestions.length})`}</span>
+                  <ChevronRight className={`w-3 h-3 transition-transform ${showAllQuestions ? 'rotate-90' : ''}`} />
+                </button>
+              )}
+              
+              <button
+                onClick={() => setIsQuestionsVisible(false)}
+                className="text-[10px] text-[#A09284] hover:text-[#3E2723] p-0.5 rounded hover:bg-[#EFE6D8] transition-colors cursor-pointer flex items-center gap-0.5"
+                title="Đóng khung gợi ý"
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+                <span>Đóng</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-28 sm:max-h-32 overflow-y-auto pr-1">
+            {displayedQuestions.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  handleSend(item.question);
+                  setIsQuestionsVisible(false);
+                }}
+                className="text-left p-1.5 sm:p-2 rounded-lg border border-[#E7DFD5] bg-[#FFFFFF] hover:border-[#C5A059] hover:bg-[#FDFBF7] transition-all text-xs group cursor-pointer shadow-2xs"
+              >
+                <div className="flex items-center justify-between text-[10px] text-[#8C6D37] font-semibold mb-0.5">
+                  <span className="truncate">{item.category}</span>
+                  <span className="text-[9px] px-1 py-0.2 rounded bg-[#FAF7F2] border border-[#E8DFC9] text-[#7A6B5C] shrink-0 ml-1">
+                    {item.badge}
+                  </span>
+                </div>
+                <div className="text-[#3E2723] text-[11px] sm:text-xs line-clamp-2 leading-tight font-serif group-hover:text-[#1F1914]">
+                  {item.question}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Messages Stream Container: Full Screen Edge-to-Edge Utilization */}
+      <div className="flex-1 min-h-0 overflow-y-auto py-2 space-y-3 px-0.5 w-full">
         {messages.map((message) => {
           const isUser = message.role === 'user';
           return (
             <div
               key={message.id}
-              className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+              className={`w-full flex ${isUser ? 'justify-end' : 'justify-start'}`}
             >
-              {/* Avatar Icon */}
-              <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border ${
-                  isUser
-                    ? 'bg-[#4A554A] text-[#FAF7F2] border-[#3B443B]'
-                    : 'bg-[#EAE1D2] text-[#8C6D37] border-[#D5C7B2]'
-                }`}
-              >
-                {isUser ? (
-                  <Feather className="w-4 h-4" />
-                ) : (
-                  <Compass className="w-4.5 h-4.5" />
-                )}
-              </div>
+              {isUser ? (
+                /* User Message Bubble */
+                <div className="max-w-[94%] sm:max-w-[80%] rounded-2xl px-3.5 py-2.5 bg-[#3E2723] text-[#FAF7F2] shadow-xs text-sm">
+                  <div className="whitespace-pre-line font-serif leading-relaxed">
+                    {message.content}
+                  </div>
+                  <div className="text-[9px] text-[#D7CCC8] mt-1 text-right">
+                    {new Date(message.timestamp).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </div>
+                </div>
+              ) : (
+                /* Full-Width Assistant Message (Sát 2 bên lề để tối đa diện tích đọc) */
+                <div className="w-full rounded-xl sm:rounded-2xl p-3 sm:p-4 bg-[#FFFFFF] border border-[#E9E1D5] text-[#2C241D] shadow-2xs">
+                  {/* Master Header with actions */}
+                  <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-[#F0E9DF] text-xs text-[#8C6D37]">
+                    <div className="flex items-center gap-1.5 font-semibold text-[11px] sm:text-xs">
+                      <div className="w-5 h-5 rounded-full bg-[#EAE1D2] text-[#8C6D37] border border-[#D5C7B2] flex items-center justify-center">
+                        <Compass className="w-3 h-3" />
+                      </div>
+                      <span>THẦY KHAI TÂM · {getFocusAreaTitle(focusArea)}</span>
+                    </div>
 
-              {/* Message Content Bubble */}
-              <div
-                className={`max-w-[88%] sm:max-w-[80%] rounded-2xl p-4 sm:p-5 shadow-xs transition-all ${
-                  isUser
-                    ? 'bg-[#3E2723] text-[#FAF7F2] rounded-tr-xs'
-                    : 'bg-[#FFFFFF] border border-[#E9E1D5] text-[#2C241D] rounded-tl-xs'
-                }`}
-              >
-                {!isUser && (
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#F0E9DF] text-xs text-[#8C6D37]">
-                    <span className="font-semibold tracking-wide flex items-center gap-1.5">
-                      <Compass className="w-3.5 h-3.5" />
-                      THẦY KHAI TÂM · {getFocusAreaTitle(focusArea)}
-                    </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleSpeech(message.id, message.content)}
                         title={speakingId === message.id ? 'Dừng đọc' : 'Nghe thầy giảng'}
@@ -404,185 +436,109 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                       </button>
                     </div>
                   </div>
-                )}
 
-                {/* Render Text with Markdown paragraphs and blockquotes */}
-                <div className="space-y-3 leading-relaxed text-sm sm:text-base font-normal font-serif">
-                  {message.content ? (
-                    message.content.split('\n\n').map((paragraph, pIdx) => {
-                      if (paragraph.startsWith('>')) {
+                  {/* Render Full-Width Markdown Content */}
+                  <div className="space-y-2.5 leading-relaxed text-[13.5px] sm:text-base font-normal font-serif text-[#2C241D]">
+                    {message.content ? (
+                      message.content.split('\n\n').map((paragraph, pIdx) => {
+                        if (paragraph.startsWith('>')) {
+                          return (
+                            <blockquote
+                              key={pIdx}
+                              className="pl-3 py-1.5 border-l-3 border-[#C5A059] italic text-[#4A3B32] bg-[#FAF8F5] my-1.5 text-xs sm:text-sm rounded-r-md"
+                            >
+                              {paragraph.replace(/^>\s*/, '')}
+                            </blockquote>
+                          );
+                        }
+                        if (paragraph.startsWith('###') || paragraph.startsWith('##')) {
+                          return (
+                            <h4
+                              key={pIdx}
+                              className="font-bold text-[#3E2723] pt-1.5 text-sm sm:text-base font-sans"
+                            >
+                              {paragraph.replace(/^#+\s*/, '')}
+                            </h4>
+                          );
+                        }
                         return (
-                          <blockquote
-                            key={pIdx}
-                            className="pl-3.5 py-1 border-l-3 border-[#C5A059] italic text-[#4A3B32] bg-[#FAF8F5] my-2"
-                          >
-                            {paragraph.replace(/^>\s*/, '')}
-                          </blockquote>
+                          <p key={pIdx} className="whitespace-pre-line">
+                            {paragraph.split(/(\*\*.*?\*\*)/g).map((part, i) => {
+                              if (part.startsWith('**') && part.endsWith('**')) {
+                                return (
+                                  <strong
+                                    key={i}
+                                    className="text-[#3E2723] font-semibold"
+                                  >
+                                    {part.slice(2, -2)}
+                                  </strong>
+                                );
+                              }
+                              return part;
+                            })}
+                          </p>
                         );
-                      }
-                      if (paragraph.startsWith('###') || paragraph.startsWith('##')) {
-                        return (
-                          <h4
-                            key={pIdx}
-                            className="font-bold text-[#3E2723] pt-2 text-base font-sans"
-                          >
-                            {paragraph.replace(/^#+\s*/, '')}
-                          </h4>
-                        );
-                      }
-                      // Regular paragraph, process bold syntax **...**
-                      return (
-                        <p key={pIdx} className="whitespace-pre-line">
-                          {paragraph.split(/(\*\*.*?\*\*)/g).map((part, i) => {
-                            if (part.startsWith('**') && part.endsWith('**')) {
-                              return (
-                                <strong
-                                  key={i}
-                                  className={isUser ? 'text-amber-200 font-semibold' : 'text-[#3E2723] font-semibold'}
-                                >
-                                  {part.slice(2, -2)}
-                                </strong>
-                              );
-                            }
-                            return part;
-                          })}
-                        </p>
-                      );
-                    })
-                  ) : (
-                    <div className="flex items-center gap-2 text-xs text-[#8C6D37] py-2">
-                      <span className="w-2 h-2 rounded-full bg-[#8C6D37] animate-ping" />
-                      <span>Thầy đang lắng tâm quán chiếu và khai thị...</span>
-                    </div>
-                  )}
-                </div>
+                      })
+                    ) : (
+                      <div className="flex items-center gap-2 text-xs text-[#8C6D37] py-2">
+                        <span className="w-2 h-2 rounded-full bg-[#8C6D37] animate-ping" />
+                        <span>Thầy đang lắng tâm quán chiếu và khai thị...</span>
+                      </div>
+                    )}
+                  </div>
 
-                <div
-                  className={`text-[10px] mt-2 pt-1 flex justify-end ${
-                    isUser ? 'text-[#D7CCC8]' : 'text-[#A09284]'
-                  }`}
-                >
-                  {new Date(message.timestamp).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                  <div className="text-[9px] sm:text-[10px] mt-2 pt-1 border-t border-[#F5EFE6] text-[#A09284] flex justify-end">
+                    {new Date(message.timestamp).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           );
         })}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Suggested Inquiries (CAN BE TOGGLED: EXPAND / COLLAPSE) */}
-      {isQuestionsVisible ? (
-        <div className="py-2.5 px-3 rounded-xl bg-[#FAF8F5] border border-[#E7DFD5] mb-2 shadow-2xs transition-all animate-fadeIn">
-          <div className="flex items-center justify-between gap-2 text-xs text-[#7A6B5C] mb-2">
-            <div className="flex items-center gap-1.5 font-medium text-[#3E2723]">
-              <Sparkles className="w-3.5 h-3.5 text-[#8C6D37]" />
-              <span>
-                Mối nghi thường gặp trong <strong className="text-[#8C6D37]">{getFocusAreaTitle(focusArea)}</strong>:
-              </span>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              {currentSuggestedQuestions.length > 4 && (
-                <button
-                  onClick={() => setShowAllQuestions(!showAllQuestions)}
-                  className="text-[11px] text-[#8C6D37] hover:text-[#3E2723] font-medium flex items-center gap-0.5 cursor-pointer"
-                >
-                  <span>{showAllQuestions ? 'Thu gọn' : `Xem tất cả (${currentSuggestedQuestions.length})`}</span>
-                  <ChevronRight className={`w-3 h-3 transition-transform ${showAllQuestions ? 'rotate-90' : ''}`} />
-                </button>
-              )}
-              
-              <button
-                onClick={() => setIsQuestionsVisible(false)}
-                className="text-[11px] text-[#A09284] hover:text-[#3E2723] p-0.5 rounded hover:bg-[#EFE6D8] transition-colors cursor-pointer flex items-center gap-0.5"
-                title="Ẩn khung gợi ý để mở rộng không gian xem tin nhắn"
-              >
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Ẩn</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1">
-            {displayedQuestions.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => handleSend(item.question)}
-                className="text-left p-2 rounded-lg border border-[#E7DFD5] bg-[#FFFFFF] hover:border-[#C5A059] hover:bg-[#FDFBF7] transition-all text-xs group cursor-pointer shadow-2xs"
-              >
-                <div className="flex items-center justify-between text-[11px] text-[#8C6D37] font-semibold mb-0.5">
-                  <span>{item.category}</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#FAF7F2] border border-[#E8DFC9] text-[#7A6B5C]">
-                    {item.badge}
-                  </span>
-                </div>
-                <div className="text-[#3E2723] line-clamp-2 leading-snug font-serif group-hover:text-[#1F1914]">
-                  {item.question}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        /* Compact Bar when Hidden */
-        <div className="mb-2 flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#E7DFD5] text-xs">
-          <div className="flex items-center gap-1.5 text-[#7A6B5C]">
-            <Sparkles className="w-3.5 h-3.5 text-[#8C6D37]" />
-            <span>Đang ẩn khung gợi ý ({currentSuggestedQuestions.length} câu hỏi chuyên sâu)</span>
-          </div>
-          <button
-            onClick={() => setIsQuestionsVisible(true)}
-            className="flex items-center gap-1 text-[#8C6D37] hover:text-[#3E2723] font-medium text-xs cursor-pointer hover:underline"
-          >
-            <ChevronUp className="w-3.5 h-3.5" />
-            <span>Bấm để hiện gợi ý</span>
-          </button>
-        </div>
-      )}
-
-      {/* Chat Input Field */}
-      <div className="pt-1 border-t border-[#E7DFD5]">
+      {/* Chat Input Field (Full Width, Zero Text Cutoff) */}
+      <div className="pt-1.5 border-t border-[#E7DFD5] shrink-0 w-full">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
           }}
-          className="relative flex items-center bg-[#FFFFFF] border border-[#D5C7B2] rounded-xl shadow-xs focus-within:border-[#8C6D37] focus-within:ring-1 focus-within:ring-[#8C6D37] transition-all"
+          className="relative flex items-center bg-[#FFFFFF] border border-[#D5C7B2] rounded-xl shadow-xs focus-within:border-[#8C6D37] focus-within:ring-1 focus-within:ring-[#8C6D37] transition-all w-full"
         >
-          <textarea
+          <input
             ref={textareaRef}
-            rows={1}
+            type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder={`Hỏi thầy về ${getFocusAreaTitle(focusArea)}, hoặc chia sẻ nỗi niềm tâm sự...`}
-            className="w-full px-4 py-3 text-sm text-[#2C241D] placeholder-[#A09284] bg-transparent resize-none focus:outline-none"
+            placeholder={`Hỏi thầy về ${getFocusAreaTitle(focusArea)}...`}
+            className="w-full px-3.5 py-2.5 text-xs sm:text-sm text-[#2C241D] placeholder-[#A09284] bg-transparent focus:outline-none"
           />
 
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            className={`m-2 p-2 rounded-lg transition-all flex items-center justify-center ${
+            className={`m-1 p-1.5 sm:p-2 rounded-lg transition-all flex items-center justify-center shrink-0 ${
               input.trim() && !isLoading
                 ? 'bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C1B17] cursor-pointer'
                 : 'bg-[#EAE1D2] text-[#A09284] cursor-not-allowed'
             }`}
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </form>
-        <p className="text-[11px] text-center text-[#8C7B6D] mt-1">
-          Chuyên đề: <strong>{getFocusAreaTitle(focusArea)}</strong> · Nhấn nút <strong>Ẩn/Hiện gợi ý</strong> ở thanh trên để tùy chỉnh không gian màn hình.
-        </p>
+        <div className="flex items-center justify-between text-[10px] text-[#8C7B6D] mt-1 px-1">
+          <span className="truncate">
+            Chuyên đề: <strong>{getFocusAreaTitle(focusArea)}</strong>
+          </span>
+          <span className="text-[10px] text-[#A09284]">
+            Khai Tâm AI · Thấu suốt vạn pháp
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -83,6 +83,9 @@ function getTailoredDiscourse(userQuery: string, focusArea?: string, includeStep
   return `**Nam Mô A Di Đà Phật.**\n\nThưa thiện tri thức, bần đạo xin được mở rộng lòng từ bi, cùng đạo hữu soi sáng tận tường mối trăn trở: **"${userQuery}"**.\n\n### 1. Lắng Lòng Thấu Cảm & Nhận Diện Nỗi Niềm\nTrong cõi nhân gian vô thường này, mỗi chúng ta đều mang trong mình những nỗi niềm, khúc mắc và trăn trở riêng. Đạo hữu tìm đến cửa Phật để hỏi điều này chứng tỏ nơi tâm đạo hữu đã có sẵn hạt mầm giác ngộ và khát khao hướng thiện rất lớn. Xin đạo hữu hãy an lòng, hít một hơi thật sâu, buông lỏng toàn thân để đón nhận ánh sáng trí tuệ từ bi.\n\n### 2. Soi Rọi Dưới Ánh Sáng Nhân Quả & Phật Pháp\nĐức Phật từng dạy: *"Vạn pháp do tâm tạo, ý nghiệp dẫn đầu muôn sự"*. Mọi cảnh duyên thuận hay nghịch xảy đến trong đời không phải là sự ngẫu nhiên, mà đều bắt nguồn từ sợi dây nhân duyên nhiều đời kiếp gắn liền với dòng tâm thức hiện tại.\n- Khi đối diện với nghịch cảnh, nếu tâm ta khởi lên sự oán trách, đau buồn hay sân hận, thì vô tình ta đang gieo thêm hạt giống khổ đau mới.\n- Ngược lại, nếu ta nhìn nhận đây là cơ hội để trả nợ nghiệp cũ, rèn luyện đức kiên nhẫn và tu dưỡng lòng từ bi, thì đau khổ lập tức biến thành chất liệu giác ngộ.\n\n### 3. Bài Học Cải Mệnh Từ Liễu Phàm Tứ Huấn & Du Tịnh Ý Công\n- Hãy học **Viên Liễu Phàm**: Hiểu rõ *"Mệnh do ngã tác, phúc tự kỷ cầu"*, không buông xuôi cam chịu số phận mà chủ động tu tâm tích đức, làm việc thiện chân thật để chuyển họa thành phúc.\n- Hãy học **Du Tịnh Ý Công**: Dũng cảm quét sạch những ác niệm vi tế (tật đố, ích kỷ, khẩu nghiệp mỉa mai, làm thiện bề ngoài) để trở thành người có tâm ý thuần thiện, cảm động đến trời đất quỷ thần.\n\n### 4. Pháp Hành Trì Cụ Thể Mỗi Ngày:\n1. **Giữ tâm bình thản**: Mỗi ngày dành ra ít nhất 10 phút ngồi tĩnh tọa, quan sát hơi thở và niệm Phật để tâm trí được nghỉ ngơi.\n2. **Hành thiện âm thầm**: Làm những việc giúp đỡ người khác mà không cần ai biết đến, nuôi dưỡng âm đức.\n3. **Bao dung tha thứ**: Học cách buông xả những giận hờn, chúc phúc cho những người từng làm tổn thương mình để giải thoát tâm hồn khỏi xiềng xích oán thù.\n\n### 5. Lời Chúc Nguyện:\nNguyện chúc đạo hữu thân tâm thường an lạc, trí tuệ sáng ngời, mọi phiền não tiêu trừ, gia đạo bình an và luôn tinh tấn trên con đường tu tâm dưỡng tánh.`;
 }
 
+// Model cascade list with graceful fallback
+const CANDIDATE_MODELS = ['gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'];
+
 // API: Streaming Chat with Buddhist Dharma Master
 app.post('/api/chat', async (req: Request, res: Response) => {
   const { messages, focusArea, includePracticalSteps } = req.body;
@@ -99,9 +102,8 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 
   const lastUserMsg = messages[messages.length - 1]?.content || '';
 
-  try {
-    let dynamicInstruction = BUDDHIST_MASTER_SYSTEM_INSTRUCTION;
-    dynamicInstruction += `\n\n[CHỈ DẪN QUAN TRỌNG NHẤT VỀ ĐỘ DÀI VÀ CẢM XÚC CHO LƯỢT NÀY]:
+  let dynamicInstruction = BUDDHIST_MASTER_SYSTEM_INSTRUCTION;
+  dynamicInstruction += `\n\n[CHỈ DẪN QUAN TRỌNG NHẤT VỀ ĐỘ DÀI VÀ CẢM XÚC CHO LƯỢT NÀY]:
 - Câu hỏi của người dùng: "${lastUserMsg}".
 - YÊU CẦU ĐỘ DÀI VÀ ĐỘ SÂU: Trả lời THẬT DÀI, CẶN KẼ, ĐA CHIỀU (từ 600 - 900 từ), giàu cảm xúc từ bi và sự thấu cảm sâu sắc.
 - BẮT BUỘC có các phần: 
@@ -111,63 +113,69 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   4. Hướng dẫn tháo gỡ nút thắt tâm lý, chuyển hóa cảm xúc.
   5. Pháp hành trì cụ thể trong đời sống + Lời chúc nguyện hồi hướng ấm lòng.`;
 
-    if (focusArea === 'lieu_pham') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác chuyên sâu Liễu Phàm Tứ Huấn (Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức).';
-    } else if (focusArea === 'du_tinh_y') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác chuyên sâu Du Tịnh Ý Công Ngộ Táo Thần Ký (Ý ác thâm căn, Tịnh Ý Đạo Nhân, sám hối cội nguồn).';
-    } else if (focusArea === 'a_di_da') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác chuyên sâu Tịnh Độ Tông & Đức Phật A Di Đà (Niệm Phật, 48 Bổn nguyện, kết hợp tu đức Liễu Phàm & Táo Thần Ký).';
-    } else if (focusArea === 'kinh_dien') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác Kinh Pháp Cú, Thập Thiện Nghiệp Đạo, Bát Chánh Đạo, Nhân Quả Ba Đời.';
-    }
+  if (focusArea === 'lieu_pham') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác chuyên sâu Liễu Phàm Tứ Huấn (Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức).';
+  } else if (focusArea === 'du_tinh_y') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác chuyên sâu Du Tịnh Ý Công Ngộ Táo Thần Ký (Ý ác thâm căn, Tịnh Ý Đạo Nhân, sám hối cội nguồn).';
+  } else if (focusArea === 'a_di_da') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác chuyên sâu Tịnh Độ Tông & Đức Phật A Di Đà (Niệm Phật, 48 Bổn nguyện, kết hợp tu đức Liễu Phàm & Táo Thần Ký).';
+  } else if (focusArea === 'kinh_dien') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ]: Khai thác Kinh Pháp Cú, Thập Thiện Nghiệp Đạo, Bát Chánh Đạo, Nhân Quả Ba Đời.';
+  }
 
-    // Build chat contents formatted for Gemini
-    const contents = messages.map((m: { role: string; content: string }) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
+  const contents = messages.map((m: { role: string; content: string }) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }],
+  }));
 
-    const responseStream = await ai.models.generateContentStream({
-      model: 'gemini-3.8-flash',
-      contents,
-      config: {
-        systemInstruction: dynamicInstruction,
-        temperature: 0.65,
-        topP: 0.95,
-      },
-    });
+  let streamedSuccessfully = false;
 
-    for await (const chunk of responseStream) {
-      if (chunk.text) {
-        res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
+  // Try candidate models with graceful cascade
+  for (const modelName of CANDIDATE_MODELS) {
+    try {
+      const responseStream = await ai.models.generateContentStream({
+        model: modelName,
+        contents,
+        config: {
+          systemInstruction: dynamicInstruction,
+          temperature: 0.65,
+          topP: 0.95,
+        },
+      });
+
+      for await (const chunk of responseStream) {
+        if (chunk.text) {
+          res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
+        }
       }
+
+      streamedSuccessfully = true;
+      break; // Succeeded, exit model cascade loop
+    } catch {
+      // If quota/rate limit error, seamlessly continue to next candidate model
+      continue;
     }
+  }
 
-    res.write('data: [DONE]\n\n');
-    res.end();
-  } catch (error: any) {
-    console.warn('API Stream note, delivering tailor-made rich deep discourse:', error.message);
-
-    // Provide strictly targeted, lengthy, deeply cathartic discourse directly answering the question
+  // If all online models hit quotas, stream the high-fidelity tailor-made master wisdom discourse
+  if (!streamedSuccessfully) {
     const fallbackDiscourse = getTailoredDiscourse(lastUserMsg, focusArea, includePracticalSteps);
-
     const words = fallbackDiscourse.split(' ');
     for (let i = 0; i < words.length; i += 6) {
       const slice = words.slice(i, i + 6).join(' ') + ' ';
       res.write(`data: ${JSON.stringify({ text: slice })}\n\n`);
     }
-
-    res.write('data: [DONE]\n\n');
-    res.end();
   }
+
+  res.write('data: [DONE]\n\n');
+  res.end();
 });
 
 // API: Reflect Ledger (Công Quá Cách - Phân tích sổ tâm niệm)
 app.post('/api/reflect-ledger', async (req: Request, res: Response) => {
   const { goodDeeds, mentalFaults, notes } = req.body;
 
-  try {
-    const prompt = `
+  const prompt = `
 Dưới đây là ghi chép tu dưỡng trong "Sổ Phản Tỉnh Ý Niệm & Công Quá Cách" của một đạo hữu hôm nay:
 - Những việc thiện / Tâm niệm lành đã làm hoặc khởi lên: "${goodDeeds || 'Không ghi nhận'}"
 - Những lỗi lầm / Ý niệm bất thiện (sân hận, đố kỵ, oán trách, kiêu mạn, lười biếng, tà niệm) đã nhận diện: "${mentalFaults || 'Không ghi nhận'}"
@@ -188,29 +196,35 @@ Hãy trả về định dạng JSON thuần túy:
 }
 `;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-      config: {
-        systemInstruction: BUDDHIST_MASTER_SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
-      },
-    });
+  for (const modelName of CANDIDATE_MODELS) {
+    try {
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: prompt,
+        config: {
+          systemInstruction: BUDDHIST_MASTER_SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+        },
+      });
 
-    const jsonText = response.text || '{}';
-    res.json(JSON.parse(jsonText));
-  } catch (error: any) {
-    console.warn('Quota/API note in reflect-ledger, providing classical Buddhist master reflection:', error.message);
-    res.json({
-      insight: `Đạo hữu đã có công phu tỉnh thức đáng quý khi nhận diện chân thật: việc lành "${goodDeeds || 'hướng thiện'}" và chỗ vướng mắc nơi ý niệm "${mentalFaults || 'tâm vi tế'}". Nhận diện được lỗi lầm chính là bước đầu của giác ngộ.`,
-      storyParallel: `Xưa kia Du Tịnh Ý Công gặp Táo Thần, điều đau đớn nhất không phải là không làm việc thiện, mà là không nhìn ra tâm tật đố, cầu danh ngấm ngầm bên trong. Đạo hữu đã biết tự soi gương tâm thức, chính là đang noi gương Tịnh Ý Đạo Nhân vậy.`,
-      practiceAdvice: [
-        'Mỗi khi khởi tâm làm việc thiện, hãy tự hỏi: "Ta làm điều này vì lợi ích của người hay vì muốn được ngợi khen?". Giữ tâm vô cầu.',
-        'Khi ý niệm bất thiện manh nha, lập tức niệm một câu Nam Mô A Di Đà Phật hoặc quán hơi thở để cắt đứt dòng liên tưởng.'
-      ],
-      encouragement: 'Tâm chuyển thì nghiệp chuyển; giữ tấc lòng thành kính trong từng việc nhỏ, phúc báo trời đất tự nhiên hồi đáp.'
-    });
+      const jsonText = response.text || '{}';
+      res.json(JSON.parse(jsonText));
+      return;
+    } catch {
+      continue;
+    }
   }
+
+  // Graceful structured fallback
+  res.json({
+    insight: `Đạo hữu đã có công phu tỉnh thức đáng quý khi nhận diện chân thật: việc lành "${goodDeeds || 'hướng thiện'}" và chỗ vướng mắc nơi ý niệm "${mentalFaults || 'tâm vi tế'}". Nhận diện được lỗi lầm chính là bước đầu của giác ngộ.`,
+    storyParallel: `Xưa kia Du Tịnh Ý Công gặp Táo Thần, điều đau đớn nhất không phải là không làm việc thiện, mà là không nhìn ra tâm tật đố, cầu danh ngấm ngầm bên trong. Đạo hữu đã biết tự soi gương tâm thức, chính là đang noi gương Tịnh Ý Đạo Nhân vậy.`,
+    practiceAdvice: [
+      'Mỗi khi khởi tâm làm việc thiện, hãy tự hỏi: "Ta làm điều này vì lợi ích của người hay vì muốn được ngợi khen?". Giữ tâm vô cầu.',
+      'Khi ý niệm bất thiện manh nha, lập tức niệm một câu Nam Mô A Di Đà Phật hoặc quán hơi thở để cắt đứt dòng liên tưởng.'
+    ],
+    encouragement: 'Tâm chuyển thì nghiệp chuyển; giữ tấc lòng thành kính trong từng việc nhỏ, phúc báo trời đất tự nhiên hồi đáp.'
+  });
 });
 
 // Setup static serving or Vite middleware
