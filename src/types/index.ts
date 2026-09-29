@@ -1,0 +1,47 @@
+export type FocusArea = 'all' | 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: number;
+}
+
+export interface ScriptureChapter {
+  id: string;
+  bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+  title: string;
+  subTitle: string;
+  summary: string;
+  sections: {
+    heading: string;
+    originalStory?: string;
+    content: string;
+    practicalLesson: string;
+    quote?: string;
+  }[];
+}
+
+export interface SuggestedQuestionItem {
+  id: string;
+  category: string;
+  focusArea: FocusArea;
+  badge: string;
+  question: string;
+  shortDesc?: string;
+}
+
+export interface LedgerEntry {
+  id: string;
+  date: string;
+  goodDeeds: string;
+  mentalFaults: string;
+  notes?: string;
+  aiReflection?: {
+    insight: string;
+    storyParallel: string;
+    practiceAdvice: string[];
+    encouragement: string;
+  };
+  createdAt: number;
+}

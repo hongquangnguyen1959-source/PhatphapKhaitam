@@ -1,0 +1,6 @@
+{
+  "name": "Khai Tâm - AI Giảng Pháp Phật Giáo",
+  "description": "AI chuyên giảng pháp Phật giáo, giải đáp kinh điển và giáo lý, chuyên sâu Liễu Phàm Tứ Huấn và Du Tịnh Ý Công Ngộ Táo Thần Ký giúp chuyển hóa tâm tánh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
