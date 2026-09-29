@@ -42,6 +42,11 @@ export interface LedgerEntry {
     storyParallel: string;
     practiceAdvice: string[];
     encouragement: string;
+    multiAngleReview?: {
+      langNghiemLens?: string;
+      liaoFanLens?: string;
+      duJingyiLens?: string;
+    };
   };
   createdAt: number;
 }
