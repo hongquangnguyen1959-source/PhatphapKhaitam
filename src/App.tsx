@@ -4,12 +4,14 @@ import { ChatMentor } from './components/ChatMentor';
 import { ScriptureReader } from './components/ScriptureReader';
 import { MindfulnessLedger } from './components/MindfulnessLedger';
 import { ZenSanctuary } from './components/ZenSanctuary';
+import { ApiKeyModal } from './components/ApiKeyModal';
 import { FocusArea } from './types';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'chat' | 'library' | 'ledger' | 'sanctuary'>('chat');
   const [initialChatPrompt, setInitialChatPrompt] = useState<string | undefined>(undefined);
-  const [chatFocus, setChatFocus] = useState<FocusArea>('all');
+  const [chatFocus] = useState<FocusArea>('all');
+  const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
 
   const handleAskAboutSection = (prompt: string) => {
     setInitialChatPrompt(prompt);
@@ -19,7 +21,11 @@ export default function App() {
   return (
     <div className="h-[100dvh] max-h-[100dvh] bg-[#FAF7F2] text-[#2C241D] flex flex-col font-sans selection:bg-[#E8DFC9] selection:text-[#1F1914] overflow-hidden">
       {/* Sacred Top Navbar */}
-      <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Navbar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+      />
 
       {/* Main Content Area */}
       <main className="flex-1 min-h-0 overflow-y-auto">
@@ -28,6 +34,7 @@ export default function App() {
             initialPrompt={initialChatPrompt}
             onClearInitialPrompt={() => setInitialChatPrompt(undefined)}
             selectedFocus={chatFocus}
+            onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
           />
         )}
 
@@ -63,6 +70,16 @@ export default function App() {
           </footer>
         )}
       </main>
+
+      {/* Single Root Api Key Modal */}
+      <ApiKeyModal
+        isOpen={isApiKeyModalOpen}
+        onClose={() => setIsApiKeyModalOpen(false)}
+        onKeySaved={() => {
+          // Trigger storage event so all components react
+          window.dispatchEvent(new Event('storage'));
+        }}
+      />
     </div>
   );
 }
