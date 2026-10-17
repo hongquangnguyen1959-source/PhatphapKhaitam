@@ -15,7 +15,10 @@ import {
   ChevronRight, 
   ChevronDown, 
   ChevronUp, 
-  Key
+  Key,
+  BookOpen,
+  Quote,
+  ExternalLink
 } from 'lucide-react';
 
 interface ChatMentorProps {
@@ -23,6 +26,7 @@ interface ChatMentorProps {
   onClearInitialPrompt?: () => void;
   selectedFocus?: FocusArea;
   onOpenApiKeyModal?: () => void;
+  onNavigateToLibrary?: (bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien', chapterId: string) => void;
 }
 
 const BUDDHIST_MASTER_SYSTEM_INSTRUCTION = `
@@ -58,6 +62,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   onClearInitialPrompt,
   selectedFocus = 'all',
   onOpenApiKeyModal,
+  onNavigateToLibrary,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -75,14 +80,41 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [isQuestionsVisible, setIsQuestionsVisible] = useState(false);
   const [hasCustomKey, setHasCustomKey] = useState(false);
+  const [isApiKeyInputOpen, setIsApiKeyInputOpen] = useState(false);
+  const [apiKeyInputValue, setApiKeyInputValue] = useState('');
+  const [apiKeyToast, setApiKeyToast] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const key = localStorage.getItem('gemini_api_key');
+    const key = localStorage.getItem('gemini_api_key') || '';
     setHasCustomKey(!!key);
+    setApiKeyInputValue(key);
   }, []);
+
+  const handleSaveApiKeyInline = () => {
+    const trimmed = apiKeyInputValue.trim();
+    if (trimmed) {
+      localStorage.setItem('gemini_api_key', trimmed);
+      setHasCustomKey(true);
+      setApiKeyToast('Đã lưu khóa API thành công! Thầy Khai Tâm sẽ kết nối trực tiếp.');
+      setTimeout(() => setApiKeyToast(null), 3500);
+    } else {
+      localStorage.removeItem('gemini_api_key');
+      setHasCustomKey(false);
+      setApiKeyToast('Đã xóa khóa API.');
+      setTimeout(() => setApiKeyToast(null), 3000);
+    }
+  };
+
+  const handleClearApiKeyInline = () => {
+    localStorage.removeItem('gemini_api_key');
+    setApiKeyInputValue('');
+    setHasCustomKey(false);
+    setApiKeyToast('Đã xóa khóa API.');
+    setTimeout(() => setApiKeyToast(null), 3000);
+  };
 
   const currentSuggestedQuestions = getQuestionsForFocusArea(focusArea);
 
@@ -97,55 +129,6 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
     }
   }, [initialPrompt]);
 
-  // Direct client-side fetch to Gemini REST API without heavy Node dependencies
-  const directFetchGemini = async (
-    apiKey: string,
-    allMessages: ChatMessage[],
-    userQuery: string
-  ): Promise<string | null> => {
-    const candidateModels = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
-    const contents = allMessages.map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
-
-    const systemInstructionText = `${BUDDHIST_MASTER_SYSTEM_INSTRUCTION}\n\n[CÂU HỎI TRỰC TIẾP CỦA ĐẠO HỮU]: "${userQuery}".
-[CHỈ DẪN QUAN TRỌNG]:
-- Hãy giải quyết TRỰC DIỆN vấn đề này. Câu trả lời phải bám sát 100% câu hỏi của người hỏi, tuyệt đối không trả lời rập khuôn.
-- ĐẶT TIÊU ĐỀ TỪNG MỤC PHẢI GẮN LIỀN VỚI CHÍNH NỘI DUNG CÂU HỎI (Ví dụ: bàn về thiền thì tiêu đề về thiền định, bàn về gia đình thì tiêu đề về gia đạo, bàn về nóng giận thì tiêu đề về chuyển hóa sân hận).
-- Phân tích cặn kẽ cội nguồn tâm lý, nhân quả, bài học kinh điển tương ứng và đưa ra 3-4 bước thực hành giải quyết bế tắc thực tế.`;
-
-    for (const model of candidateModels) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents,
-            systemInstruction: {
-              parts: [{ text: systemInstructionText }],
-            },
-            generationConfig: {
-              temperature: 0.65,
-              topP: 0.95,
-            },
-          }),
-        });
-
-        if (resp.ok) {
-          const data = await resp.json();
-          const candidate = data.candidates?.[0];
-          const text = candidate?.content?.parts?.[0]?.text;
-          if (text) return text;
-        }
-      } catch {
-        continue;
-      }
-    }
-    return null;
-  };
-
   const streamTextGradually = async (text: string, assistantId: string) => {
     const words = text.split(' ');
     let currentOutput = '';
@@ -156,7 +139,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           msg.id === assistantId ? { ...msg, content: currentOutput } : msg
         )
       );
-      await new Promise((r) => setTimeout(r, 20));
+      await new Promise((r) => setTimeout(r, 18));
     }
   };
 
@@ -191,17 +174,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       (import.meta.env.VITE_GEMINI_API_KEY as string) ||
       '';
 
-    // Priority 1: Direct Client REST Gemini Call if API Key is configured
-    if (storedKey) {
-      const generatedText = await directFetchGemini(storedKey, newMessages, text);
-      if (generatedText) {
-        await streamTextGradually(generatedText, assistantId);
-        setIsLoading(false);
-        return;
-      }
-    }
-
-    // Priority 2: Server-side streaming endpoint /api/chat
+    // Call server-side streaming endpoint /api/chat
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -250,11 +223,11 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         setIsLoading(false);
         return;
       }
-    } catch {
-      // Graceful fallback to offline discourse engine
+    } catch (err) {
+      console.warn('Server chat streaming issue, transitioning to Master Knowledge Base:', err);
     }
 
-    // Priority 3: High-Fidelity Master Knowledge Base
+    // High-Fidelity Master Knowledge Base fallback
     const fallbackDiscourse = getTailoredDiscourse(text, focusArea);
     await streamTextGradually(fallbackDiscourse, assistantId);
     setIsLoading(false);
@@ -324,23 +297,24 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* API Key Modal Button */}
-          {onOpenApiKeyModal && (
-            <button
-              onClick={onOpenApiKeyModal}
-              className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
-                hasCustomKey
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                  : 'bg-[#F3ECE0] border-[#D5C7B2] text-[#8C6D37] hover:bg-[#EFE6D8]'
-              }`}
-              title="Cài đặt khóa AI cá nhân"
-            >
-              <Key className="w-3 h-3 text-[#8C6D37]" />
-              <span className="font-medium text-[11px]">
-                {hasCustomKey ? 'AI Đã Kích Hoạt' : 'Cài Khóa AI'}
-              </span>
-            </button>
-          )}
+          {/* Inline API Key Toggle Button */}
+          <button
+            onClick={() => setIsApiKeyInputOpen(!isApiKeyInputOpen)}
+            className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
+              hasCustomKey
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold'
+                : isApiKeyInputOpen
+                ? 'bg-[#E8DFC9] border-[#C5A059] text-[#3E2723] font-semibold'
+                : 'bg-[#F3ECE0] border-[#D5C7B2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+            }`}
+            title="Mở ô nhập khóa Google Gemini API"
+          >
+            <Key className="w-3.5 h-3.5 text-[#C5A059]" />
+            <span className="font-semibold text-[11px]">
+              {hasCustomKey ? 'Khóa API Đã Lưu' : 'Nhập API Key'}
+            </span>
+            {isApiKeyInputOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
 
           {/* Suggested Questions Drawer Button */}
           <button
@@ -365,6 +339,98 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Dedicated Inline API Key Input Drawer */}
+      {isApiKeyInputOpen && (
+        <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-xl p-3 sm:p-4 mb-2 shadow-xs shrink-0 animate-fade-in text-[#3E2723]">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-bold text-[#5D4037] flex items-center gap-1.5">
+              <Key className="w-3.5 h-3.5 text-[#C5A059]" />
+              Ô Nhập Khóa Google Gemini API Key
+            </span>
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[11px] text-[#8C6D37] hover:text-[#5D4037] underline inline-flex items-center gap-0.5"
+            >
+              Lấy mã miễn phí tại Google AI Studio <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div className="relative flex-1">
+              <input
+                type="password"
+                value={apiKeyInputValue}
+                onChange={(e) => setApiKeyInputValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSaveApiKeyInline();
+                  }
+                }}
+                placeholder="Dán mã khóa AIzaSy... vào đây"
+                className="w-full bg-white border border-[#D5C7B2] rounded-lg pl-3 pr-8 py-2 text-xs sm:text-sm text-[#2C241D] font-mono focus:outline-hidden focus:ring-2 focus:ring-[#8C6D37] transition-all"
+              />
+              {apiKeyInputValue && (
+                <button
+                  type="button"
+                  onClick={() => setApiKeyInputValue('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs cursor-pointer p-0.5"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleSaveApiKeyInline}
+                className="px-3.5 py-2 bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C241D] rounded-lg text-xs font-semibold shadow-2xs transition-all cursor-pointer flex items-center gap-1"
+              >
+                <Check className="w-3.5 h-3.5 text-[#C5A059]" />
+                <span>Lưu Khóa</span>
+              </button>
+
+              {hasCustomKey && (
+                <button
+                  type="button"
+                  onClick={handleClearApiKeyInline}
+                  className="px-3 py-2 border border-red-200 text-red-700 bg-red-50 hover:bg-red-100 rounded-lg text-xs font-medium transition-all cursor-pointer"
+                >
+                  Xóa
+                </button>
+              )}
+
+              {onOpenApiKeyModal && (
+                <button
+                  type="button"
+                  onClick={onOpenApiKeyModal}
+                  className="px-2.5 py-2 border border-[#D5C7B2] text-[#6D5A4A] hover:bg-[#EFE6D8] rounded-lg text-xs transition-all cursor-pointer"
+                  title="Xem hướng dẫn chi tiết từng bước"
+                >
+                  Chi Tiết
+                </button>
+              )}
+            </div>
+          </div>
+
+          {apiKeyToast ? (
+            <div className="mt-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-md flex items-center gap-1.5 animate-fade-in font-medium">
+              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>{apiKeyToast}</span>
+            </div>
+          ) : (
+            <p className="mt-1.5 text-[11px] text-[#8C7A6B]">
+              {hasCustomKey 
+                ? '✓ Đã kích hoạt: Thầy Khai Tâm đang kết nối với Google Gemini AI cá nhân của bạn.'
+                : 'Mẹo: Dán mã API key bắt đầu bằng AIzaSy... rồi bấm "Lưu Khóa" để kích hoạt trí tuệ nhân tạo.'}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Expandable Suggested Questions Drawer */}
       {isQuestionsVisible && (
@@ -455,29 +521,82 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                   {msg.content ? (
                     msg.content.split('\n').map((line, idx) => {
                       const trimmed = line.trim();
+                      
+                      // Section Headings
                       if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
                         return (
-                          <h4 key={idx} className="font-serif font-bold text-base sm:text-lg text-[#3E2723] mt-3.5 mb-1.5 first:mt-0">
-                            {trimmed.slice(2, -2)}
+                          <h4 key={idx} className="font-serif font-bold text-base sm:text-lg text-[#3E2723] mt-4 mb-2 first:mt-0 flex items-center gap-1.5 border-b border-[#EFE5D3]/60 pb-1">
+                            <span>{trimmed.slice(2, -2)}</span>
                           </h4>
                         );
                       }
-                      if (trimmed.startsWith('- ')) {
+                      
+                      // Scripture Citation Source lines: *(Trích: ...)* or (Trích: ...)
+                      if (trimmed.startsWith('*(Trích:') || trimmed.startsWith('(Trích:')) {
+                        const citationText = trimmed.replace(/^\*?\((Trích:[^)]+)\)\*?/, '$1');
+                        const targetBook = citationText.includes('Liễu Phàm')
+                          ? 'lieu_pham'
+                          : citationText.includes('Du Tịnh Ý') || citationText.includes('Táo Thần')
+                          ? 'du_tinh_y'
+                          : citationText.includes('A Di Đà') || citationText.includes('Vô Lượng Thọ') || citationText.includes('Ấn Quang')
+                          ? 'a_di_da'
+                          : 'kinh_dien';
+                        const targetChapter = targetBook === 'lieu_pham' ? 'lieu-pham-1' : targetBook === 'du_tinh_y' ? 'du-tinh-y-1' : targetBook === 'a_di_da' ? 'a-di-da-1' : 'kinh-dien-1';
+
                         return (
-                          <div key={idx} className="pl-3 relative before:content-['•'] before:absolute before:left-0 before:text-[#8C6D37] text-[#3E2723] my-1 leading-relaxed">
-                            {trimmed.slice(2)}
+                          <div key={idx} className="flex flex-wrap items-center gap-1.5 text-xs text-[#8C6D37] italic font-serif pl-4 -mt-1 mb-2 font-medium">
+                            <BookOpen className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                            <span>({citationText})</span>
+                            {onNavigateToLibrary && (
+                              <button
+                                onClick={() => onNavigateToLibrary(targetBook, targetChapter)}
+                                className="ml-1.5 not-italic text-[10.5px] font-sans font-semibold text-[#8C6D37] hover:text-[#5D4037] underline underline-offset-2 cursor-pointer inline-flex items-center gap-0.5 transition-colors"
+                                title="Xem kinh điển này trong Tủ Sách"
+                              >
+                                <span>Xem kinh văn</span>
+                                <ChevronRight className="w-2.5 h-2.5" />
+                              </button>
+                            )}
                           </div>
                         );
                       }
+
+                      // Scripture Quote Block: lines starting with >
                       if (trimmed.startsWith('>')) {
+                        const quoteContent = trimmed.replace(/^>\s*/, '');
                         return (
-                          <blockquote key={idx} className="border-l-3 border-[#C5A059] pl-3 py-1 my-2 bg-[#F3ECE0]/50 rounded-r-md italic text-[#5D4037]">
-                            {trimmed.replace(/^>\s*/, '')}
-                          </blockquote>
+                          <div key={idx} className="my-2.5 p-3 sm:p-4 rounded-xl bg-[#FAF5EB] border-l-4 border-[#C5A059] shadow-xs relative">
+                            <div className="flex items-start gap-2.5">
+                              <Quote className="w-4 h-4 text-[#C5A059] shrink-0 mt-0.5 opacity-90" />
+                              <p className="font-serif italic text-[13.5px] sm:text-[14.5px] text-[#4A3B32] leading-relaxed">
+                                {quoteContent}
+                              </p>
+                            </div>
+                          </div>
                         );
                       }
+
+                      // Bullet list items
+                      if (trimmed.startsWith('- ')) {
+                        const itemContent = trimmed.slice(2);
+                        return (
+                          <div key={idx} className="pl-4 relative before:content-['•'] before:absolute before:left-0 before:text-[#8C6D37] text-[#3E2723] my-1 leading-relaxed">
+                            {itemContent}
+                          </div>
+                        );
+                      }
+
+                      // Numbered items (e.g. 1. 2. 3.)
+                      if (/^\d+\.\s/.test(trimmed)) {
+                        return (
+                          <div key={idx} className="pl-1 text-[#3E2723] my-1.5 leading-relaxed font-serif font-normal">
+                            {trimmed}
+                          </div>
+                        );
+                      }
+
                       return (
-                        <p key={idx} className={line.trim() === '' ? 'h-1.5' : 'my-0.5'}>
+                        <p key={idx} className={trimmed === '' ? 'h-1.5' : 'my-0.5'}>
                           {line}
                         </p>
                       );
@@ -501,8 +620,27 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
+      {/* Quick Question Chips */}
+      {currentSuggestedQuestions.length > 0 && !isLoading && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 shrink-0">
+          <span className="text-[10px] text-[#8C6D37] font-semibold flex items-center gap-1 shrink-0">
+            <Sparkles className="w-3 h-3 text-[#C5A059]" />
+            Gợi ý:
+          </span>
+          {currentSuggestedQuestions.slice(0, 6).map((q) => (
+            <button
+              key={q.id}
+              onClick={() => handleSend(q.question)}
+              className="text-[11px] px-2.5 py-1 rounded-full bg-[#FAF7F2] hover:bg-[#EFE6D8] border border-[#E7DFD5] text-[#5D4A3A] transition-all whitespace-nowrap cursor-pointer shrink-0 shadow-2xs hover:border-[#C5A059]"
+            >
+              {q.badge ? `[${q.badge}] ` : ''}{q.question.length > 40 ? q.question.slice(0, 38) + '...' : q.question}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Input Message Form */}
-      <div className="pt-2 shrink-0">
+      <div className="pt-1 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -532,7 +670,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         <div className="flex items-center justify-between text-[10px] text-[#8C7A6B] px-2 pt-1.5">
           <span>Chuyên đề: <strong className="text-[#5D4037]">{focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Tịnh Độ & A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Căn Bản' : 'Toàn Thể Phật Pháp'}</strong></span>
           <span className="flex items-center gap-1">
-            <span>Khai Tâm AI • Thấu suốt vạn pháp</span>
+            <span>Khai Tâm AI • Giải đáp đúng trọng tâm</span>
           </span>
         </div>
       </div>

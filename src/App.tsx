@@ -11,11 +11,22 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'chat' | 'library' | 'ledger' | 'sanctuary'>('chat');
   const [initialChatPrompt, setInitialChatPrompt] = useState<string | undefined>(undefined);
   const [chatFocus] = useState<FocusArea>('all');
+  const [selectedLibraryBook, setSelectedLibraryBook] = useState<'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien'>('lieu_pham');
+  const [selectedLibraryChapter, setSelectedLibraryChapter] = useState<string>('lieu-pham-1');
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
 
   const handleAskAboutSection = (prompt: string) => {
     setInitialChatPrompt(prompt);
     setActiveTab('chat');
+  };
+
+  const handleNavigateToLibrary = (
+    bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien',
+    chapterId: string
+  ) => {
+    setSelectedLibraryBook(bookId);
+    setSelectedLibraryChapter(chapterId);
+    setActiveTab('library');
   };
 
   return (
@@ -35,12 +46,17 @@ export default function App() {
             onClearInitialPrompt={() => setInitialChatPrompt(undefined)}
             selectedFocus={chatFocus}
             onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+            onNavigateToLibrary={handleNavigateToLibrary}
           />
         )}
 
         {activeTab === 'library' && (
           <div className="pb-12">
-            <ScriptureReader onAskAboutSection={handleAskAboutSection} />
+            <ScriptureReader
+              onAskAboutSection={handleAskAboutSection}
+              initialBook={selectedLibraryBook}
+              initialChapterId={selectedLibraryChapter}
+            />
           </div>
         )}
 

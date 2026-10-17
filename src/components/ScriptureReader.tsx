@@ -6,12 +6,28 @@ import { BookOpen, Search, MessageSquare, Quote, Sparkles, ChevronRight, Bookmar
 
 interface ScriptureReaderProps {
   onAskAboutSection: (prompt: string) => void;
+  initialBook?: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+  initialChapterId?: string;
 }
 
-export const ScriptureReader: React.FC<ScriptureReaderProps> = ({ onAskAboutSection }) => {
-  const [selectedBook, setSelectedBook] = useState<'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien'>('lieu_pham');
-  const [activeChapterId, setActiveChapterId] = useState<string>('lieu-pham-1');
+export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
+  onAskAboutSection,
+  initialBook,
+  initialChapterId,
+}) => {
+  const [selectedBook, setSelectedBook] = useState<'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien'>(
+    initialBook || 'lieu_pham'
+  );
+  const [activeChapterId, setActiveChapterId] = useState<string>(initialChapterId || 'lieu-pham-1');
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    if (initialBook) setSelectedBook(initialBook);
+  }, [initialBook]);
+
+  React.useEffect(() => {
+    if (initialChapterId) setActiveChapterId(initialChapterId);
+  }, [initialChapterId]);
 
   // Filter chapters based on active book
   const chaptersForBook = SCRIPTURES_DATA.filter((c) => c.bookId === selectedBook);
@@ -20,8 +36,9 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({ onAskAboutSect
   const currentChapter =
     chaptersForBook.find((c) => c.id === activeChapterId) || chaptersForBook[0] || SCRIPTURES_DATA[0];
 
-  const handleAskQuestion = (heading: string, content: string) => {
-    const prompt = `Thưa Thầy, con vừa đọc đoạn "${heading}" trong ${currentChapter.title}: "${content.slice(0, 150)}...". Con xin Thầy giảng giải sâu sắc hơn về ý nghĩa đoạn này và làm thế nào để áp dụng chuyển hóa tâm tánh trong đời sống hôm nay?`;
+  const handleAskQuestion = (heading: string, content: string, quote?: string) => {
+    const quoteSnippet = quote ? ` Lời vàng kinh sách: "${quote}".` : '';
+    const prompt = `Thưa Thầy, con vừa đọc đoạn "${heading}" trong kinh ${currentChapter.title} (${currentChapter.subTitle}). Kinh văn chép: "${content.slice(0, 180)}...".${quoteSnippet} Kính xin Thầy trích dẫn thêm những trích đoạn kinh điển liên quan và dẫn giải sâu sắc ý nghĩa này để soi sáng cho con cách tu sửa tâm tánh trong đời sống hôm nay?`;
     onAskAboutSection(prompt);
   };
 
@@ -212,7 +229,7 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({ onAskAboutSect
                       )}
                     </button>
                     <button
-                      onClick={() => handleAskQuestion(section.heading, section.content)}
+                      onClick={() => handleAskQuestion(section.heading, section.content, section.quote)}
                       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D5C7B2] bg-[#FAF7F2] text-xs font-medium text-[#8C6D37] hover:bg-[#3E2723] hover:text-[#FAF7F2] hover:border-[#3E2723] transition-all cursor-pointer shrink-0"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />

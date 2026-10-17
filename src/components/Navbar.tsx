@@ -100,14 +100,20 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenA
           {/* Quick API Key Setup Button */}
           <button
             onClick={onOpenApiKeyModal}
-            title={hasKey ? 'Khóa AI đã kết nối' : 'Cài đặt khóa AI miễn phí'}
-            className={`flex items-center justify-center p-1.5 rounded-lg border transition-all text-xs font-medium cursor-pointer shrink-0 ml-0.5 ${
+            title={hasKey ? 'Khóa Gemini API đã lưu & kích hoạt' : 'Nhập mã khóa Google Gemini API'}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all text-xs font-semibold cursor-pointer shrink-0 ml-0.5 ${
               hasKey
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 shadow-2xs'
                 : 'border-[#D5C7B2] bg-[#FAF7F2] text-[#8C6D37] hover:bg-[#EFE6D8]'
             }`}
           >
-            <Key className="w-3.5 h-3.5" />
+            <Key className="w-3.5 h-3.5 text-[#C5A059]" />
+            <span className="hidden sm:inline">
+              {hasKey ? 'Khóa API Đã Lưu' : 'Nhập API Key'}
+            </span>
+            <span className="sm:hidden">
+              {hasKey ? 'API Đã Lưu' : 'Nhập API'}
+            </span>
           </button>
 
           {/* Quick Bell Button */}
