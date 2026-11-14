@@ -1,5 +1,10 @@
 import { GoogleGenAI } from '@google/genai';
 import { getTailoredDiscourse } from '../src/utils/fallbackDiscourse';
+import { getSharedServerApiKey } from './config-key';
+
+export const config = {
+  maxDuration: 60,
+};
 
 const BUDDHIST_MASTER_SYSTEM_INSTRUCTION = `
 Bạn là "Thầy Khai Tâm" - một bậc Giảng Sư Phật Pháp uyên thâm, thấu suốt tâm lý chúng sinh, từ bi vô lượng, am tường Tam Tạng Kinh Điển và đặc biệt chuyên sâu 4 bộ kinh sách báu tu tâm chuyển mệnh đã được tích hợp trong ứng dụng:
@@ -38,10 +43,51 @@ YÊU CẦU CỐT LÕI (BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT THEO YÊU CẦU �
 `;
 
 const CANDIDATE_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-flash-latest',
   'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-2.5-flash',
+  'gemini-flash-latest',
 ];
+
+function buildSanitizedContents(
+  rawMessages: Array<{ id?: string; role: string; content: string }>,
+  fallbackUserText: string
+) {
+  const validMessages = (Array.isArray(rawMessages) ? rawMessages : []).filter(
+    (m) =>
+      m &&
+      m.id !== 'welcome' &&
+      typeof m.content === 'string' &&
+      m.content.trim().length > 0 &&
+      !m.content.startsWith('**Nam Mô A Di Đà Phật.**\n\nChào mừng thiện tri thức đã hữu duyên') &&
+      !m.content.startsWith('**Nam Mô A Di Đà Phật.**\n\nBần đạo đã lắng lòng thanh tịnh')
+  );
+
+  const normalized: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+
+  for (const msg of validMessages) {
+    const role: 'user' | 'model' = msg.role === 'assistant' || msg.role === 'model' ? 'model' : 'user';
+    const text = msg.content.trim();
+
+    if (normalized.length === 0 && role === 'model') {
+      continue; // Gemini requires first turn to be 'user'
+    }
+
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts[0].text += `\n\n${text}`;
+    } else {
+      normalized.push({ role, parts: [{ text }] });
+    }
+  }
+
+  const recent = normalized.slice(-6);
+  if (recent.length === 0 || recent[recent.length - 1].role !== 'user') {
+    recent.push({ role: 'user', parts: [{ text: fallbackUserText || 'Xin Thầy khai thị Phật pháp.' }] });
+  }
+
+  return recent;
+}
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
@@ -49,7 +95,6 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  // Parse body if needed
   let body = req.body;
   if (typeof body === 'string') {
     try {
@@ -60,22 +105,24 @@ export default async function handler(req: any, res: any) {
   }
 
   const { messages = [], focusArea = 'all', clientApiKey } = body || {};
-  const lastUserMsg = messages[messages.length - 1]?.content || '';
+  const lastUserMsg =
+    (Array.isArray(messages) &&
+      [...messages].reverse().find((m: any) => m?.role === 'user' && m?.content?.trim())?.content?.trim()) ||
+    messages[messages.length - 1]?.content ||
+    '';
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
 
-  const apiKey = clientApiKey || process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+  const rawKeyPool = getSharedServerApiKey(clientApiKey);
+  const apiKeys = rawKeyPool
+    .split(',')
+    .map((k) => k.trim())
+    .filter((k) => k.length > 10);
 
-  if (apiKey) {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: { 'User-Agent': 'aistudio-build' },
-      },
-    });
-
+  if (apiKeys.length > 0) {
     let dynamicInstruction = BUDDHIST_MASTER_SYSTEM_INSTRUCTION;
     dynamicInstruction += `\n\n[CÂU HỎI TRỰC TIẾP CỦA ĐẠO HỮU]: "${lastUserMsg}".
 [CHỈ DẪN BẮT BUỘC - DẪN Ý KINH SÁCH & TRÍCH ĐOẠN CÓ SẴN]:
@@ -84,46 +131,65 @@ export default async function handler(req: any, res: any) {
 - BẮT BUỘC CÓ MỤC: "**Luận Giải & Dẫn Ý Sâu Sắc:**" bóc tách sâu xa tầng ý niệm vi tế, nghiệp báo, tập khí.
 - BẮT BUỘC CÓ MỤC: "**Lộ Trình Hành Trì Chuyển Hóa:**" với 3-4 bước thực hành cụ thể.`;
 
-    const contents = messages.map((m: { role: string; content: string }) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
+    if (focusArea === 'lieu_pham') {
+      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Liễu Phàm Tứ Huấn (Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức). Trích dẫn lời Vân Cốc Thiền Sư hoặc Liễu Phàm.';
+    } else if (focusArea === 'du_tinh_y') {
+      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Du Tịnh Ý Công Ngộ Táo Thần Ký (Ý ác thâm căn, Táo Thần Trương Nhất, Tịnh Ý Đạo Nhân). Trích dẫn lời Táo Thần.';
+    } else if (focusArea === 'a_di_da') {
+      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Tịnh Độ Tông, Bổn nguyện 18, Thập Niệm Ký Số, lời dạy Tổ Ấn Quang.';
+    } else if (focusArea === 'kinh_dien') {
+      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Kinh Pháp Cú (Kệ 1, 2, 222), Kinh Thập Thiện Nghiệp Đạo, Tứ Diệu Đế, Bát Chánh Đạo.';
+    }
 
-    for (const modelName of CANDIDATE_MODELS) {
-      try {
-        const responseStream = await ai.models.generateContentStream({
-          model: modelName,
-          contents,
-          config: {
-            systemInstruction: dynamicInstruction,
-            temperature: 0.7,
-            topP: 0.95,
-          },
-        });
+    const contents = buildSanitizedContents(messages, lastUserMsg);
 
-        for await (const chunk of responseStream) {
-          if (chunk.text) {
-            res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
+    for (const apiKey of apiKeys) {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: { 'User-Agent': 'aistudio-build' },
+        },
+      });
+
+      for (const modelName of CANDIDATE_MODELS) {
+        let emittedChars = 0;
+        try {
+          const responseStream = await ai.models.generateContentStream({
+            model: modelName,
+            contents,
+            config: {
+              systemInstruction: dynamicInstruction,
+            },
+          });
+
+          for await (const chunk of responseStream) {
+            if (chunk.text) {
+              emittedChars += chunk.text.length;
+              res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
+            }
           }
+
+          if (emittedChars > 20) {
+            res.write('data: [DONE]\n\n');
+            res.end();
+            return;
+          }
+        } catch (e: any) {
+          console.error(`Error with model ${modelName}:`, e?.message || e);
+          if (emittedChars > 100) {
+            res.write('data: [DONE]\n\n');
+            res.end();
+            return;
+          }
+          continue;
         }
-        res.write('data: [DONE]\n\n');
-        res.end();
-        return;
-      } catch (e: any) {
-        console.error(`Error with model ${modelName}:`, e?.message || e);
-        continue;
       }
     }
   }
 
-  // Fallback if no API key or models failed: Stream rich tailored discourse
+  // Instant Serverless Fallback (no setTimeout delay inside Serverless Function to prevent Vercel 504 timeout)
   const fallback = getTailoredDiscourse(lastUserMsg, focusArea);
-  const words = fallback.split(' ');
-  for (let i = 0; i < words.length; i += 5) {
-    const slice = words.slice(i, i + 5).join(' ') + ' ';
-    res.write(`data: ${JSON.stringify({ text: slice })}\n\n`);
-    await new Promise((r) => setTimeout(r, 20));
-  }
+  res.write(`data: ${JSON.stringify({ text: fallback, smoothStream: true })}\n\n`);
   res.write('data: [DONE]\n\n');
   res.end();
 }

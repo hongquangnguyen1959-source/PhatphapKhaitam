@@ -12,8 +12,21 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenA
   const [hasKey, setHasKey] = useState(false);
 
   useEffect(() => {
-    const checkKey = () => {
-      setHasKey(!!localStorage.getItem('gemini_api_key'));
+    const checkKey = async () => {
+      const localKey = localStorage.getItem('gemini_api_key');
+      if (localKey) {
+        setHasKey(true);
+        return;
+      }
+      try {
+        const res = await fetch('/api/config-key');
+        if (res.ok) {
+          const data = await res.json();
+          setHasKey(Boolean(data.hasServerKey));
+        }
+      } catch {
+        setHasKey(false);
+      }
     };
     checkKey();
     window.addEventListener('storage', checkKey);

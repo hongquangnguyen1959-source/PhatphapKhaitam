@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import { getTailoredDiscourse } from './src/utils/fallbackDiscourse';
+import { getSharedServerApiKey, saveSharedServerApiKey } from './api/config-key';
 
 dotenv.config();
 
@@ -16,16 +17,6 @@ const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
 app.use(express.json({ limit: '10mb' }));
-
-// Initialize Gemini Client
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
 
 const BUDDHIST_MASTER_SYSTEM_INSTRUCTION = `
 Bạn là "Thầy Khai Tâm" - một bậc Giảng Sư Phật Pháp uyên thâm, thấu suốt tâm lý chúng sinh, từ bi vô lượng, am tường Tam Tạng Kinh Điển và đặc biệt chuyên sâu 4 bộ kinh sách báu tu tâm chuyển mệnh đã được tích hợp trong ứng dụng:
@@ -64,11 +55,69 @@ YÊU CẦU CỐT LÕI (BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT THEO YÊU CẦU �
 `;
 
 // Model cascade list with graceful fallback
-const CANDIDATE_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'];
+const CANDIDATE_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-2.5-flash',
+  'gemini-flash-latest',
+];
+
+function buildSanitizedContents(
+  rawMessages: Array<{ id?: string; role: string; content: string }>,
+  fallbackUserText: string
+) {
+  const validMessages = (Array.isArray(rawMessages) ? rawMessages : []).filter(
+    (m) =>
+      m &&
+      m.id !== 'welcome' &&
+      typeof m.content === 'string' &&
+      m.content.trim().length > 0 &&
+      !m.content.startsWith('**Nam Mô A Di Đà Phật.**\n\nChào mừng thiện tri thức đã hữu duyên') &&
+      !m.content.startsWith('**Nam Mô A Di Đà Phật.**\n\nBần đạo đã lắng lòng thanh tịnh')
+  );
+
+  const normalized: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+
+  for (const msg of validMessages) {
+    const role: 'user' | 'model' = msg.role === 'assistant' || msg.role === 'model' ? 'model' : 'user';
+    const text = msg.content.trim();
+
+    if (normalized.length === 0 && role === 'model') {
+      continue;
+    }
+
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts[0].text += `\n\n${text}`;
+    } else {
+      normalized.push({ role, parts: [{ text }] });
+    }
+  }
+
+  const recent = normalized.slice(-6);
+  if (recent.length === 0 || recent[recent.length - 1].role !== 'user') {
+    recent.push({ role: 'user', parts: [{ text: fallbackUserText || 'Xin Thầy khai thị Phật pháp.' }] });
+  }
+
+  return recent;
+}
+
+// API: Check or set shared server API key
+app.get('/api/config-key', (_req: Request, res: Response) => {
+  const activeKey = getSharedServerApiKey();
+  res.json({ hasServerKey: Boolean(activeKey), ready: true });
+});
+
+app.post('/api/config-key', (req: Request, res: Response) => {
+  const { apiKey = '' } = req.body || {};
+  saveSharedServerApiKey(apiKey);
+  const activeKey = getSharedServerApiKey();
+  res.json({ success: true, hasServerKey: Boolean(activeKey) });
+});
 
 // API: Streaming Chat with Buddhist Dharma Master
 app.post('/api/chat', async (req: Request, res: Response) => {
-  const { messages, focusArea, includePracticalSteps, clientApiKey } = req.body;
+  const { messages, focusArea, clientApiKey } = req.body;
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     res.status(400).json({ error: 'Danh sách tin nhắn không hợp lệ.' });
@@ -79,16 +128,18 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
 
-  const effectiveApiKey = clientApiKey || process.env.GEMINI_API_KEY;
-  const currentAi = effectiveApiKey
-    ? new GoogleGenAI({
-        apiKey: effectiveApiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      })
-    : ai;
+  const lastUserMsg =
+    [...messages].reverse().find((m: any) => m?.role === 'user' && m?.content?.trim())?.content?.trim() ||
+    messages[messages.length - 1]?.content ||
+    '';
 
-  const lastUserMsg = messages[messages.length - 1]?.content || '';
+  const rawKeyPool = getSharedServerApiKey(clientApiKey);
+  const apiKeys = rawKeyPool
+    .split(',')
+    .map((k) => k.trim())
+    .filter((k) => k.length > 10);
 
   let dynamicInstruction = BUDDHIST_MASTER_SYSTEM_INSTRUCTION;
   dynamicInstruction += `\n\n[CÂU HỎI TRỰC TIẾP CỦA ĐẠO HỮU]: "${lastUserMsg}".
@@ -108,49 +159,51 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Kinh Pháp Cú (Kệ 1, 2, 222), Kinh Thập Thiện Nghiệp Đạo, Tứ Diệu Đế, Bát Chánh Đạo.';
   }
 
-  const contents = messages.map((m: { role: string; content: string }) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }],
-  }));
-
+  const contents = buildSanitizedContents(messages, lastUserMsg);
   let streamedSuccessfully = false;
 
-  // Try candidate models with graceful cascade
-  for (const modelName of CANDIDATE_MODELS) {
-    try {
-      const responseStream = await currentAi.models.generateContentStream({
-        model: modelName,
-        contents,
-        config: {
-          systemInstruction: dynamicInstruction,
-          temperature: 0.7,
-          topP: 0.95,
-        },
-      });
+  for (const apiKey of apiKeys) {
+    const currentAi = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
 
-      for await (const chunk of responseStream) {
-        if (chunk.text) {
-          res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
+    for (const modelName of CANDIDATE_MODELS) {
+      let emittedChars = 0;
+      try {
+        const responseStream = await currentAi.models.generateContentStream({
+          model: modelName,
+          contents,
+          config: {
+            systemInstruction: dynamicInstruction,
+          },
+        });
+
+        for await (const chunk of responseStream) {
+          if (chunk.text) {
+            emittedChars += chunk.text.length;
+            res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
+          }
         }
-      }
 
-      streamedSuccessfully = true;
-      break; // Succeeded, exit model cascade loop
-    } catch {
-      // If quota/rate limit error, seamlessly continue to next candidate model
-      continue;
+        if (emittedChars > 20) {
+          streamedSuccessfully = true;
+          break;
+        }
+      } catch {
+        if (emittedChars > 100) {
+          streamedSuccessfully = true;
+          break;
+        }
+        continue;
+      }
     }
+    if (streamedSuccessfully) break;
   }
 
-  // If all online models hit quotas, stream the high-fidelity tailor-made master wisdom discourse
   if (!streamedSuccessfully) {
     const fallbackDiscourse = getTailoredDiscourse(lastUserMsg, focusArea);
-    const words = fallbackDiscourse.split(' ');
-    for (let i = 0; i < words.length; i += 5) {
-      const slice = words.slice(i, i + 5).join(' ') + ' ';
-      res.write(`data: ${JSON.stringify({ text: slice })}\n\n`);
-      await new Promise((r) => setTimeout(r, 20));
-    }
+    res.write(`data: ${JSON.stringify({ text: fallbackDiscourse, smoothStream: true })}\n\n`);
   }
 
   res.write('data: [DONE]\n\n');
@@ -159,7 +212,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 
 // API: Reflect Ledger (Công Quá Cách - Phân tích sổ tâm niệm)
 app.post('/api/reflect-ledger', async (req: Request, res: Response) => {
-  const { goodDeeds, mentalFaults, notes } = req.body;
+  const { goodDeeds, mentalFaults, notes, clientApiKey } = req.body;
 
   const prompt = `
 Dưới đây là ghi chép tu dưỡng trong "Sổ Phản Tỉnh Ý Niệm & Công Quá Cách" của một đạo hữu hôm nay:
@@ -191,22 +244,35 @@ Hãy trả về định dạng JSON thuần túy:
 }
 `;
 
-  for (const modelName of CANDIDATE_MODELS) {
-    try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: prompt,
-        config: {
-          systemInstruction: BUDDHIST_MASTER_SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-        },
-      });
+  const rawKeyPool = getSharedServerApiKey(clientApiKey);
+  const apiKeys = rawKeyPool
+    .split(',')
+    .map((k) => k.trim())
+    .filter((k) => k.length > 10);
 
-      const jsonText = response.text || '{}';
-      res.json(JSON.parse(jsonText));
-      return;
-    } catch {
-      continue;
+  for (const apiKey of apiKeys) {
+    const currentAi = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    for (const modelName of CANDIDATE_MODELS) {
+      try {
+        const response = await currentAi.models.generateContent({
+          model: modelName,
+          contents: prompt,
+          config: {
+            systemInstruction: BUDDHIST_MASTER_SYSTEM_INSTRUCTION,
+            responseMimeType: 'application/json',
+          },
+        });
+
+        const jsonText = response.text || '{}';
+        res.json(JSON.parse(jsonText));
+        return;
+      } catch {
+        continue;
+      }
     }
   }
 

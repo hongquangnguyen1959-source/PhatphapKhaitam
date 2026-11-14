@@ -24,6 +24,11 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
     if (trimmed) {
       localStorage.setItem('gemini_api_key', trimmed);
       setIsSaved(true);
+      fetch('/api/config-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: trimmed }),
+      }).catch(() => {});
       onKeySaved(trimmed);
       setTimeout(() => {
         onClose();
@@ -31,6 +36,11 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
     } else {
       localStorage.removeItem('gemini_api_key');
       setIsSaved(false);
+      fetch('/api/config-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: '' }),
+      }).catch(() => {});
       onKeySaved('');
     }
   };
@@ -39,6 +49,11 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
     localStorage.removeItem('gemini_api_key');
     setApiKey('');
     setIsSaved(false);
+    fetch('/api/config-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: '' }),
+    }).catch(() => {});
     onKeySaved('');
   };
 

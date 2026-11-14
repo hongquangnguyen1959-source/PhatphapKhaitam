@@ -63,10 +63,19 @@ export const MindfulnessLedger: React.FC = () => {
     };
 
     try {
+      const storedKey =
+        localStorage.getItem('gemini_api_key') ||
+        (import.meta.env.VITE_GEMINI_API_KEY as string) ||
+        '';
       const response = await fetch('/api/reflect-ledger', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ goodDeeds, mentalFaults, notes }),
+        body: JSON.stringify({
+          goodDeeds,
+          mentalFaults,
+          notes,
+          clientApiKey: storedKey || undefined,
+        }),
       });
 
       const contentType = response.headers.get('content-type') || '';

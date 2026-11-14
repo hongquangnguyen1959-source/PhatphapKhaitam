@@ -61,6 +61,51 @@ Nguyện chúc đạo hữu luôn thân an tâm lạc, trí huệ sáng soi!`;
   }
 
   // =========================================================================
+  // 0.5. GIẢNG GIẢI TRỰC TIẾP ĐOẠN KINH VĂN ("HỎI THẦY ĐOẠN NÀY" TỪ TỦ SÁCH)
+  // =========================================================================
+  if (raw.includes('con vừa đọc đoạn') && raw.includes('trong kinh')) {
+    const headingMatch = raw.match(/con vừa đọc đoạn "([^"]+)"/);
+    const bookMatch = raw.match(/trong kinh ([^(]+)\(([^)]+)\)/);
+    const contentMatch = raw.match(/Kinh văn chép: "([^"]+)"/);
+    const quoteMatch = raw.match(/Lời vàng kinh sách: "([^"]+)"/);
+
+    const heading = headingMatch ? headingMatch[1].trim() : 'Đoạn kinh văn trọng tâm';
+    const bookTitle = bookMatch ? bookMatch[1].trim() : 'Kinh điển Phật giáo';
+    const subTitle = bookMatch ? bookMatch[2].trim() : 'Yếu chỉ tu tâm';
+    const excerpt = contentMatch ? contentMatch[1].replace(/\.\.\.$/, '').trim() : '';
+    const goldenQuote = quoteMatch ? quoteMatch[1].trim() : 'Ý dẫn đầu các pháp, Ý làm chủ, ý tạo. Nếu với ý thanh tịnh, nói năng hay hành động, an lạc bước theo sau, như bóng không rời hình.';
+
+    return `**Nam Mô A Di Đà Phật.**
+
+Lành thay thiện tri thức! Đạo hữu vừa khởi tâm tìm cầu chánh pháp qua mục **"${heading}"** thuộc bộ **${bookTitle}** (*${subTitle}*). Bần đạo xin trích dẫn lại lời vàng kinh điển và dẫn giải thật sâu sắc để đạo hữu thấu suốt cội nguồn:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"${goldenQuote}"*
+*(Trích: ${bookTitle} - ${subTitle})*
+
+> *"Ý dẫn đầu các pháp, Ý làm chủ, ý tạo. Nếu với ý thanh tịnh, nói năng hay hành động, an lạc bước theo sau, như bóng không rời hình."*
+*(Trích: Kinh Pháp Cú - Kệ số 2, Phẩm Song Yếu)*
+
+> *"Mệnh do ngã tác, phúc tự kỷ cầu. Lời thánh hiền dạy không chút dối trá."*
+*(Trích: Liễu Phàm Tứ Huấn - Thiên 1: Lập Mệnh Chi Học)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Cốt Tủy Của Đoạn Kinh Văn "${heading}":**
+   - Nguyên văn kinh sách chỉ rõ: *"${excerpt}..."*. Đây không chỉ là một câu chuyện hay lời khuyên đạo đức bề ngoài, mà là **định luật vận hành vi tế của tâm thức và nghiệp quả**.
+   - Trong đạo Phật, mọi cảnh giới khổ đau hay an lạc bên ngoài (y báo) đều do nhân tâm bên trong (chánh báo) chiêu cảm mà thành. Khi một niệm lành chân thật phát khởi từ đáy lòng, nó lập tức gieo chủng tử kim cương vào tạng thức A-lại-da, chuyển hóa dòng nghiệp lực tiền kiếp.
+
+2. **Sự Giao Thoa Giữa 4 Bộ Kinh Báu Trong Ứng Dụng:**
+   - Đối chiếu với **Liễu Phàm Tứ Huấn**: Thiền sư Vân Cốc dạy rằng số mệnh chỉ trói buộc được người buông xuôi theo tập khí cũ; người biết phát khởi *Sỉ tâm, Úy tâm, Dũng tâm* và âm thầm tích lũy âm đức thì hoàn toàn tự làm chủ vận mệnh.
+   - Đối chiếu với **Du Tịnh Ý Công Ngộ Táo Thần Ký**: Táo Thần Trương Nhất cảnh tỉnh chúng ta không được dừng lại ở việc thiện hình thức cầu danh (*"ý ác thâm căn, hư danh lộng lẫy"*), mà phải như Tịnh Ý Đạo Nhân: gột rửa tận gốc từng tia tham lam, đố kỵ, sân hận nơi phòng kín.
+   - Đối chiếu với **Tịnh Độ Tông & Tổ Ấn Quang**: Lấy việc *"Đôn luân tận phận, nhàn tà tồn thành, chư ác mạc tác, chúng thiện phụng hành"* làm nền tảng, dùng câu hồng danh *Nam Mô A Di Đà Phật* để nhiếp phục vọng tâm mỗi giờ mỗi khắc.
+
+**Lộ Trình Hành Trì Chuyển Hóa (3 Bước Ứng Dụng Ngay Hôm Nay):**
+- **Bước 1 (Quán Chiếu Nội Tâm):** Đem lời dạy trong đoạn *"${heading}"* làm tấm gương soi lại chính mình trong công việc và gia đình hôm nay: tâm mình đã thật sự thuần thiện chưa, hay còn pha tạp tính toán vị kỷ?
+- **Bước 2 (Thực Hành Tùy Tâm Nhi Cải):** Mỗi khi một ý niệm trái ngược với lời kinh vừa manh nha khởi lên, lập tức dừng lại 3 giây, hít thở sâu và niệm thầm *Nam Mô A Di Đà Phật* để chuyển hóa ngay từ trong trứng nước.
+- **Bước 3 (Ghi Sổ Phản Tỉnh & Hồi Hướng):** Tối nay trước khi nghỉ ngơi, đạo hữu hãy ghi nhận bài học tâm đắc này vào mục **Công Quá Cách (Sổ Tâm)** và hồi hướng công đức lành cho gia quyến cùng muôn loài đồng an lạc.`;
+  }
+
+  // =========================================================================
   // 1. LIỄU PHÀM TỨ HUẤN (15 CÂU HỎI TRỌNG TÂM CÓ TRÍCH DẪN NGUYÊN VĂN)
   // =========================================================================
 
@@ -585,45 +630,128 @@ Về sự nguy hiểm của tâm tật đố, ấm ức khi thấy người khá
 Ghen tị với hạnh phúc của người khác chính là tự đầu độc dòng nghiệp của chính mình. Người có tâm tu hành phải tập hoan hỷ tán thán (Tùy hỷ công đức) khi thấy tha nhân thành tựu.`;
   }
 
-  // 2.7. dy-8: Tịnh Ý Đạo Nhân & 3 năm kiểm soát ý niệm
-  // 2.8. dy-9: Niệm Phật dập tắt ác niệm
+  // 2.7. dy-7 & dy-11: Làm thiện cầu danh vs Làm thiện từ tâm từ bi & Tự soi chiếu
+  if (
+    has('làm việc thiện vì danh tiếng', 'bẫy "làm thiện bề ngoài cầu danh"', 'tự soi chiếu xem việc làm thiện', 'cầu danh bên ngoài') ||
+    (has('du đô', 'táo thần') && has('cầu danh', 'tự soi chiếu'))
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về sự khác biệt cốt tử giữa làm thiện cầu danh bên ngoài và làm thiện từ tâm từ bi vô điều kiện, cùng pháp tự soi chiếu bản thân:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Người quân tử làm thiện như uống nước khi khát, hoàn toàn tự nhiên, chẳng hề mong cầu ai biết đến. Kẻ tiểu nhân làm một chút việc lành đã muốn thiên hạ ca tụng, đó là mua danh chứ đâu phải tích đức!"*
+*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký)*
+
+> *"Thiện có Chân có Giả: Làm thiện vì danh lợi là Giả, làm thiện vì lòng濟 thế cứu người vô điều kiện mới là Chân."*
+*(Trích: Liễu Phàm Tứ Huấn - Thiên 3: Tích Thiện Chi Phương)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Dấu Hiệu Rơi Vào Bẫy "Giả Thiện Cầu Danh" Như Du Đô Xưa Kia:**
+   - Khi có người nhìn thấy, khen ngợi thì hăng hái làm; khi ở một mình không ai hay biết thì biếng nhác, thờ ơ.
+   - Sau khi giúp ai một việc, trong lòng thầm mong họ biết ơn, hoặc đem chuyện ấy kể khắp nơi để chứng tỏ mình là người đạo đức.
+   - Khi làm lành mà gặp chút trắc trở liền khởi tâm than trách: *"Sao tôi ở hiền mà trời Phật không phù hộ?"*.
+2. **Làm Thiện Từ Tâm Từ Bi Vô Điều Kiện (Chân Thiện):**
+   - Thấy chúng sinh khổ đau thì tự nhiên thương xót cứu giúp, giống như tay phải bị thương thì tay trái tự động xoa dịu mà không bao giờ đòi tay phải trả ơn.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Tập làm ít nhất 1 việc thiện mỗi ngày mà tuyệt đối không kể cho bất kỳ ai biết (kể cả người thân).
+- **Bước 2:** Giữ tâm "Tam luân không tịch": việc thiện làm xong liền buông xả như gió thoảng qua không trung.`;
+  }
+
+  // 2.8. dy-8 & dy-9: Tịnh Ý Đạo Nhân & Niệm Phật chặt đứt ác niệm trong 3 năm
+  if (
+    has('đổi hiệu là "tịnh ý đạo nhân"', 'kiểm soát từng ý niệm như thế nào trong suốt 3 năm', 'chặt đứt niệm tham, sân, đố kỵ', 'vừa chớm nhú mầm') ||
+    (has('tịnh ý đạo nhân') && !has('a côi'))
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về công phu 3 năm kiểm soát từng ý niệm của **Tịnh Ý Đạo Nhân** và pháp dùng hồng danh Phật A Di Đà chặt đứt ác niệm ngay khi vừa chớm nở:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Đêm Giao Thừa năm ấy, Du Đô dập đầu chảy máu trước bàn thờ Phật, đổi đạo hiệu là Tịnh Ý Đạo Nhân, thề quét sạch muôn ngàn vọng niệm ô nhiễm trong tâm."*
+*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký)*
+
+> *"Bất luận niệm tham, niệm sân, niệm tà dâm hay niệm đố kỵ vừa mới nhú mầm, lập tức dùng một câu Nam Mô A Di Đà Phật như gươm báu Kim Cang chém đứt ngay lập tức!"*
+*(Trích: Pháp tu Tịnh Ý của Du Công)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Canh Gác Ngay Cửa Khẩu Ý Niệm:**
+   - Năm đầu tiên: Vọng niệm cũ theo thói quen (tập khí) vẫn trào dâng mãnh liệt. Du tiên sinh phải dùng sức tỉnh giác cao độ: hễ một ý nghĩ châm biếm, đố kỵ hay tà vạy vừa khởi lên, ông lập tức đổ mồ hôi hổ thẹn, niệm lớn hoặc niệm thầm *Nam Mô A Di Đà Phật* để chuyển niệm.
+   - Năm thứ hai: Ác niệm thưa dần, tâm bắt đầu an định, lời nói cử chỉ trở nên thuần hậu, khiêm cung.
+   - Năm thứ ba: Tâm ý hoàn toàn trong trẻo thuần thiện, vạn duyên đối cảnh đều khởi lòng từ bi thương xót, không còn mảy may oán trách.
+2. **Cơ Chế Tâm Lý Học Phật Giáo:**
+   - Tâm người phàm không thể cùng lúc chứa hai niệm. Khi đưa câu Phật hiệu thanh tịnh vào làm chủ, vọng niệm đen tối tự khắc bị đẩy lùi và tan biến.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Đặt câu *Nam Mô A Di Đà Phật* làm "người lính gác cổng tâm".
+- **Bước 2:** Không đợi ác niệm biến thành lời nói hay hành động mới sửa, mà phải "Tùy tâm nhi cải" – dập tắt ngay tia lửa đầu tiên.`;
+  }
+
   // 2.9. dy-10: Kỳ tích A Côi & mắt vợ mù sáng lại
   if (
-    has('tịnh ý đạo nhân', 'a côi', 'đoàn tụ', 'mắt vợ sáng', '3 năm sám hối', 'ba năm sám hối', 'niệm phật trừ ác') ||
+    has('a côi', 'đoàn tụ', 'mắt người mẹ mù sáng lại', 'mắt vợ sáng', 'tâm chuyển thì nghiệp chuyển') ||
     (has('du tịnh ý') && has('kỳ tích', 'con trai', 'kết quả'))
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Cuộc chuyển hóa 3 năm của **Tịnh Ý Đạo Nhân** và kỳ tích đoàn tụ người con trai thất lạc A Côi:
+Về kỳ tích tìm lại người con trai thất lạc **A Côi** và đôi mắt mù lòa của người vợ bỗng nhiên sáng lại trong *Du Tịnh Ý Công Ngộ Táo Thần Ký*:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Từ nay về sau, ông phải dứt khoát quét sạch mọi vọng niệm tham sân, dục vọng, ghen ghét, hư danh... Chỉ cần có lợi cho người thì phải tận tâm tận lực làm với tấm lòng chí thành trọn đời."*
-*(Trích: Lời dạy của Táo Thần)*
+> *"Người mẹ mù ôm chặt A Côi vào lòng khóc nức nở, dùng lưỡi liếm lên đôi mắt con và con cũng nâng niu lau nước mắt cho mẹ; ngay giây phút chí tình cảm thông ấy, đôi mắt mù lòa hơn mười năm bỗng nhiên mở bừng sáng tỏ!"*
+*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký - Kỳ tích đoàn tụ)*
 
 > *"Tâm chuyển thì cảnh chuyển; ý niệm thuần thiện thì họa hóa thành phúc, gia đình đoàn tụ an khang."*
-*(Trích: Kỳ tích Du Tịnh Ý Công)*
+*(Trích: Yếu chỉ Du Tịnh Ý Công)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-1. **Ba Năm Công Phu Tịnh Ý:**
-   - Du Đô đổi hiệu là "Tịnh Ý Đạo Nhân". Hễ một tà niệm vừa chớm khởi, ông lập tức xưng niệm danh hiệu *Nam Mô A Di Đà Phật* dập tắt ngay từ gốc.
-   - Làm việc thiện âm thầm không cầu ai biết, chỉ cần có lợi cho người là dốc lòng thực hiện.
-2. **Kỳ Tích Cảm Ứng Diệu Kỳ:**
-   - Sau 3 năm tâm thuần thiện, ông thi đỗ Tiến sĩ. Tại kinh đô gặp lại đứa con trai A Côi thất lạc 10 năm trước có vết sẹo lớn nơi chân.
-   - Đón con về, người mẹ mù nghe tiếng con khóc, sờ mặt con rơi lệ thì đôi mắt mù lòa nhiều năm bỗng nhiên sáng lại rõ ràng. Ông thọ tới 88 tuổi mất an nhiên trong điềm lành.
+1. **Hành Trình Cảm Ứng Sau 3 Năm Tịnh Ý:**
+   - Sau 3 năm tu sửa tận gốc ý niệm, Du Đô được Tể tướng Trương Cư Chính mời vào kinh đô dạy học, rồi thi đỗ Tiến sĩ.
+   - Khi đến hầu việc thái giám Dương Công, thấy trong đám con nuôi của Dương Công có một thiếu niên tướng mạo giống hệt con mình và dưới chân có vết sẹo lớn – chính là A Côi bị thất lạc đêm Nguyên Tiêu hơn 10 năm trước!
+2. **Định Luật "Chánh Báo Chuyển Thì Y Báo Chuyển":**
+   - Khi tâm Du Đô còn chứa độc tố đố kỵ, khẩu nghiệp và tà niệm, từ trường bất thiện ấy chiêu cảm cảnh con chết, con lạc, vợ mù, thi rớt.
+   - Khi tâm ông trở nên thuần tịnh từ bi suốt 3 năm, từ trường quang minh ấy lập tức xoay chuyển định mệnh: công danh thành tựu, cốt nhục trùng phùng, bệnh tật tiêu tan.
 
 **Lộ Trình Hành Trì Chuyển Hóa:**
-- **Bước 1:** Dùng câu niệm Phật làm bảo kiếm canh gác cửa ải tâm thức.
-- **Bước 2:** Kiên trì thanh tịnh ý niệm từng ngày từng giờ, tin chắc nhân quả tất có cảm ứng.`;
+- **Bước 1:** Tin sâu tuyệt đối rằng không có bi kịch nào là vĩnh viễn nếu ta thật sự cải tâm đổi tánh.
+- **Bước 2:** Kiên trì tu tịnh ý suốt 100 ngày đến 3 năm mà không nôn nóng đòi hỏi kết quả sớm.`;
+  }
+
+  // 2.10. dy-12, dy-13, dy-14: Oán hận trời Phật, Âm đức trọn đời & Cảnh giới 88 tuổi
+  if (
+    has('oán trời trách đất', 'bất mãn cuộc đời', 'tận lực làm đến trọn đời', 'thọ 88 tuổi', '88 tuổi')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về cách dứt trừ tâm lý oán trời trách đất, thực hành âm đức trọn đời và cảnh giới viên mãn 88 tuổi của Du Tịnh Ý Công:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Bất kể việc lớn hay nhỏ, tiền nhiều hay ít, quyền rộng hay hẹp; chỉ cần có lợi cho người thì phải âm thầm tận tâm tận lực làm đến trọn đời. Nếu sức mình không đủ thì cũng phải khởi tâm hoan hỷ, thành kính cầu nguyện cho người!"*
+*(Trích: Lời Táo Thần Trương Nhất khai thị cho Du Đô)*
+
+> *"Du Công hưởng thọ 88 tuổi, con cháu đầy đàn hiển vinh, lúc lâm chung không chút bệnh khổ, an nhiên tự tại từ giã cõi đời."*
+*(Trích: Đoạn kết Du Tịnh Ý Công Ngộ Táo Thần Ký)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Vì Sao Oán Trời Trách Đất Là Đại Tội Chiêu Họa?**
+   - Khi gặp nghịch cảnh, người không hiểu nhân quả thường than thân trách phận, oán trời bất công. Táo Thần chỉ rõ: mỗi một niệm oán hận phát ra liền đốt cháy phước lành còn sót lại và cộng thêm tội nghịch thiên.
+2. **Bí Quyết Chuyển Vận Của Du Công:**
+   - Nhận lãnh mọi nghịch cảnh với tâm hoan hỷ trả nợ (*"Chịu khổ là hết khổ"*).
+   - Làm lành không đợi có tiền: một lời an ủi, một cái nhường đường, một tấm lòng thành kính chúc phúc cho người đều là đại âm đức.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Thay tiếng thở dài oán trách bằng câu *Nam Mô A Di Đà Phật* và lời cảm ơn cuộc đời.
+- **Bước 2:** Lấy việc giúp người làm niềm vui tự nhiên suốt đời không mệt mỏi.`;
   }
 
   // =========================================================================
-  // 3. TỊNH ĐỘ TÔNG & PHẬT A DI ĐÀ (12 CÂU HỎI TRỌNG TÂM)
+  // 3. TỊNH ĐỘ TÔNG & PHẬT A DI ĐÀ (ĐẦY ĐỦ 12 CÂU HỎI TRỌNG TÂM)
   // =========================================================================
 
   // 3.1. ad-1: Bổn nguyện 18 & Ý nghĩa A Di Đà Phật
   if (
-    has('nguyện thứ 18', 'nguyện 18', '48 đại nguyện', 'ý nghĩa a di đà', 'tại sao niệm a di đà') ||
-    (has('a di đà') && has('tiếp dẫn', 'bổn nguyện'))
+    has('nguyện thứ 18', 'nguyện 18', '48 đại nguyện', 'ý nghĩa của câu danh hiệu', 'tại sao niệm a di đà') ||
+    (has('a di đà') && has('tiếp dẫn', 'bổn nguyện', '10 niệm'))
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -638,71 +766,206 @@ Về đại nguyện thứ 18 và ý nghĩa thù thắng vô lượng của danh
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
 1. **Sáu Chữ Hồng Danh Vi Diệu:**
-   - **Nam Mô:** Quy mạng, nương tựa trọn vẹn.
-   - **A Di Đà (Amitabha / Amitayus):** Vô Lượng Quang (ánh sáng trí tuệ vô biên) và Vô Lượng Thọ (thọ mạng vô cùng tận).
-   - Niệm Phật chính là đánh thức Phật tánh quang minh thanh tịnh vốn có trong tâm mình.
-2. **Nương Tựa Đại Nguyện Tha Lực:**
-   - Chúng sinh đời mạt pháp nghiệp nặng phước mỏng, tự lực khó dứt sạch phiền não. Nương vào đại nguyện tiếp dẫn của Phật A Di Đà như người ngồi trên đại thuyền vượt biển bão tố, chắc chắn đến bờ giải thoát.
+   - **Nam Mô:** Quy mạng, cung kính nương tựa trọn vẹn.
+   - **A Di Đà (Amitabha / Amitayus):** Vô Lượng Quang (ánh sáng trí tuệ vô biên chiếu thấu mười phương) và Vô Lượng Thọ (thọ mạng và phước đức vô cùng tận).
+   - Niệm Phật chính là dùng danh hiệu Vô Lượng Quang Thọ của Phật để đánh thức Phật tánh Vô Lượng Quang Thọ vốn sẵn có trong tâm mình.
+2. **Nương Tựa Đại Nguyện Tha Lực (Bổn Nguyện Vua):**
+   - Trong 48 đại nguyện, nguyện thứ 18 là "Bổn nguyện vương". Chúng sinh đời mạt pháp nghiệp nặng phước mỏng, tự lực khó đoạn sạch kiến tư hoặc. Nương vào đại nguyện của Phật A Di Đà như hòn đá tảng đặt trên chiếc thuyền lớn, nhờ sức thuyền mà qua khỏi biển khổ sinh tử.
 
-**Lộ Trình Hành Trì:**
-- Giữ vững ba món tư lương: **Tín sâu - Nguyện thiết - Chuyên cần Hành trì**.`;
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Tin sâu nhân quả và tin sâu đại nguyện không hư dối của Đức Phật A Di Đà.
+- **Bước 2:** Phát nguyện tha thiết cầu sinh Tây Phương Cực Lạc và trì danh hiệu Phật đều đặn mỗi ngày.`;
   }
 
   // 3.2. ad-2: Lời dạy Ấn Quang Đại Sư về Liễu Phàm & Táo Thần Ký
   if (
-    has('ấn quang', 'tổ thứ 13', 'tịnh không', 'sách gối đầu giường') &&
+    has('ấn quang', 'tổ thứ 13', 'tịnh không', 'sách gối đầu giường', 'nền tảng tịnh nghiệp') &&
     (has('liễu phàm') || has('táo thần') || has('tịnh độ'))
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Tại sao Ấn Quang Đại Sư và HT Tịnh Không khuyên người tu Tịnh Độ phải lấy Liễu Phàm Tứ Huấn và Táo Thần Ký làm sách gối đầu giường:
+Tại sao Ấn Quang Đại Sư (Tổ thứ 13 Tịnh Độ Tông) và HT Tịnh Không khuyên người tu Tịnh Độ phải lấy *Liễu Phàm Tứ Huấn* và *Du Tịnh Ý Công Ngộ Táo Thần Ký* làm nền tảng tịnh nghiệp:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > *"Đôn luân tận phận, nhàn tà tồn thành, chư ác mạc tác, chúng thiện phụng hành, tín nguyện niệm Phật, cầu sinh Tây Phương."*
 *(Trích: Ấn Quang Đại Sư Gia Ngôn Lục)*
 
+> *"Muốn thành Phật đạo ở cõi Cực Lạc, trước hết phải làm tròn đạo làm người lương thiện, hiếu đễ, chân thành nơi thế gian."*
+*(Trích: Ấn Quang Đại Sư Văn Sao)*
+
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-Nếu miệng niệm Phật mà trong tâm vẫn đầy "ý ác thâm căn", ganh ghét đố kỵ, khẩu nghiệp cay độc thì chẳng tương ưng với tâm từ bi thanh tịnh của Phật A Di Đà. Muốn vãng sinh Cực Lạc, trước hết phải làm người hiền lương chân thật nơi cõi thế gian. Hai bộ sách này chính là nền tảng tịnh nghiệp vững chắc nhất.`;
+1. **Vì Sao Niệm Phật Mà Không Sửa Tâm Thì Khó Cảm Ứng?**
+   - Cõi Tây Phương Cực Lạc là nơi hội tụ của *"chư thượng thiện nhân"* (những bậc đại thiện thanh tịnh). Nếu miệng niệm Phật A Di Đà mà trong tâm vẫn đầy "ý ác thâm căn" như Du Đô khi xưa (đố kỵ, khẩu nghiệp cay độc, bất hiếu, giả dối cầu danh) thì tâm mình và tâm Phật hoàn toàn trái ngược nhau, như nước với lửa, làm sao cảm ứng đạo giao?
+2. **Công Lao Hoằng Hóa Của Tổ Ấn Quang:**
+   - Suốt cuộc đời hoằng pháp, Tổ Ấn Quang đã cho in ấn hàng triệu bản *Liễu Phàm Tứ Huấn* và *Táo Thần Ký* phân phát khắp thiên hạ, vì hai bộ sách này dạy con người biết hổ thẹn, biết sợ nhân quả và biết tịnh hóa ý niệm từ gốc rễ – tạo nên bệ phóng vững chắc nhất cho sự vãng sinh.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Kết hợp song hành: **Niệm Phật** để tịnh tâm và **Công Quá Cách** để sửa đổi thói hư tật xấu.
+- **Bước 2:** Trọn vẹn bổn phận hiếu thảo cha mẹ, hòa thuận vợ chồng, trung thực trong công việc.`;
   }
 
-  // 3.3. ad-7: Phương pháp Thập Niệm Ký Số của Ấn Quang Đại Sư
+  // 3.3. ad-3: Tín - Hạnh - Nguyện trong Tịnh Độ
   if (
-    has('thập niệm ký số', 'ấn quang', 'cách niệm phật', 'niệm phật không tán loạn', 'nhiếp tâm')
+    has('tín - hạnh - nguyện', 'tín hạnh nguyện', 'ba món tư lương', 'tín tâm kiên cố')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Phương pháp **"Thập Niệm Ký Số"** do Ấn Quang Đại Sư chỉ dạy giúp dẹp sạch vọng tưởng:
+Về ba món tư lương cốt tủy **Tín - Nguyện - Hạnh** trong pháp môn Tịnh Độ:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Được vãng sinh hay không toàn do Tín Nguyện có hay không; phẩm vị cao hay thấp toàn do trì danh sâu hay cạn."*
+*(Trích: Ngẫu Ích Đại Sư - Kinh A Di Đà Yếu Giải)*
+
+> *"Tín - Nguyện - Hạnh như cái đỉnh ba chân, thiếu một chân thì đỉnh ắt ngã."*
+*(Trích: Yếu chỉ Tịnh Độ Tông)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Tín (Lòng Tin Kiên Cố):**
+   - **Tín Tự:** Tin tâm mình vốn có Phật tánh thanh tịnh bất sinh bất diệt.
+   - **Tín Tha:** Tin lời Phật Thích Ca không nói dối, tin cõi Cực Lạc và 48 đại nguyện của Phật A Di Đà là chân thật tuyệt đối.
+   - **Tín Nhân Quả:** Tin trồng nhân niệm Phật tịnh tâm ắt gặt quả liên hoa hóa sinh.
+2. **Nguyện (Chí Nguyện Tha Thiết):**
+   - Nhàm chán cảnh khổ luân hồi sinh tử cõi Ta-bà (Yếm ly Ta-bà) và tha thiết mong cầu về cõi Cực Lạc để thành tựu đạo quả rồi quay lại độ khắp chúng sinh (Hân cầu Cực Lạc).
+3. **Hạnh (Thực Hành Chuyên Nhất):**
+   - Chuyên tâm trì niệm danh hiệu *Nam Mô A Di Đà Phật* (Chánh hạnh) kết hợp đoạn ác tu thiện, giữ tròn Thập Thiện Nghiệp (Trợ hạnh).
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Mỗi sáng tối đối trước Phật đài phát nguyện vãng sinh rõ ràng.
+- **Bước 2:** Khi gặp nghịch cảnh, xem đó là bài học nhắc nhở ta càng thêm quyết chí cầu về Tây Phương.`;
+  }
+
+  // 3.4. ad-4 & ad-5: Kết hợp niệm Phật dẹp tạp niệm & Tự lực + Tha lực
+  if (
+    has('tự lực', 'tha lực', 'kết hợp giữa việc xưng niệm hồng danh', 'nhị lực pháp môn')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về sự kết hợp kỳ diệu giữa **Tự lực** và **Tha lực** (Nhị lực pháp môn) cùng cách dùng câu Phật hiệu dẹp trừ tạp niệm:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Tu các pháp môn khác như con kiến bò lên núi cao (Tự lực); tu pháp môn Tịnh Độ như căng buồm xuôi gió trên thuyền lớn của Phật A Di Đà (Tự lực hợp cùng Tha lực)."*
+*(Trích: Long Thụ Bồ Tát - Thập Trụ Tỳ Bà Sa Luận)*
+
+> *"Một niệm tương ưng một niệm Phật, niệm niệm tương ưng niệm niệm Phật."*
+*(Trích: Đại Thế Chí Bồ Tát Niệm Phật Viên Thông Chương)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Tự Lực Là Gốc Cảm, Tha Lực Là Duyên Ứng:**
+   - **Tự lực:** Chính mình phải chân thật phát tâm ăn năn sửa lỗi (như Viên Liễu Phàm), quét sạch ác niệm vi tế (như Du Tịnh Ý) và chí thành xưng niệm Phật hiệu.
+   - **Tha lực:** Khi tâm ta chân thành phát ra tín hiệu thanh tịnh, từ quang và đại nguyện của Phật A Di Đà lập tức gia trì, tiêu trừ nghiệp chướng và tiếp dẫn.
+   - Tổ sư ví như: *"Trăng trên trời luôn chiếu bóng (Tha lực), nhưng mặt nước trong hồ phải lặng sóng và trong trẻo (Tự lực) thì bóng trăng mới hiện rõ ràng"*.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Khi niệm Phật, miệng niệm rõ ràng, tai lắng nghe rõ ràng từng tiếng của chính mình (Phản văn văn tự tánh).
+- **Bước 2:** Lấy sự sửa tâm trong đời sống hàng ngày làm thước đo công phu niệm Phật.`;
+  }
+
+  // 3.5. ad-6: Chánh niệm lâm chung & Tích âm đức trợ duyên
+  if (
+    has('chánh niệm lâm chung', 'lúc lâm chung', 'phút lâm chung')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về bí quyết giữ vững **Chánh niệm lúc lâm chung** và vai trò quyết định của việc tích lũy âm đức lúc bình thời:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Người lành lúc lâm chung, tâm không điên đảo, liền được vãng sinh thế giới Cực Lạc của Đức Phật A Di Đà."*
+*(Trích: Kinh Phật Thuyết A Di Đà)*
+
+> *"Muốn lúc lâm chung không gặp chướng ngại, ngay lúc bình thường phải siêng năng tích âm đức, kết thiện duyên và buông xả tình chấp."*
+*(Trích: Ấn Quang Đại Sư Khai Thị Lâm Chung Quyết Nghi)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Vì Sao Tích Âm Đức Giúp Lâm Chung An Lành?**
+   - Lúc lâm chung là thời khắc "tổng quyết toán" nghiệp lực cả đời. Nếu bình sinh làm nhiều điều thiện kín đáo, hiếu kính cha mẹ, phóng sinh cứu vật, không kết oán thù thì khi sắp mất thần thức sáng suốt, không bị bệnh khổ hành hạ, được thiện thần hộ niệm và oan gia hóa giải.
+2. **Ba Điều Cốt Tử Cần Chuẩn Bị Ngay Từ Hôm Nay:**
+   - **Buông xả sớm:** Tập nhìn tiền tài, danh vọng, nhà cửa chỉ là vật tạm mượn để khi nhắm mắt không còn lưu luyến.
+   - **Quen thuộc câu Phật hiệu:** Niệm Phật thành thói quen sâu dày trong tạng thức để khi gặp biến cố tự động bật ra câu *A Di Đà Phật*.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Mỗi đêm khi đặt lưng xuống giường, hãy quán tưởng như đang tập dượt phút lâm chung, buông hết mọi lo toan và mỉm cười niệm Phật đi vào giấc ngủ.
+- **Bước 2:** Sống từ bi, tha thứ hết mọi lỗi lầm của người khác để tâm không còn gút mắc oán kết.`;
+  }
+
+  // 3.6. ad-7: Phương pháp Thập Niệm Ký Số của Ấn Quang Đại Sư
+  if (
+    has('thập niệm ký số', 'cách niệm phật', 'niệm phật không tán loạn', 'nhiếp tâm')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Phương pháp **"Thập Niệm Ký Số"** do Ấn Quang Đại Sư chỉ dạy giúp người bận rộn nhiếp tâm và dẹp sạch vọng tưởng:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > *"Từ câu 1 đến câu 10, phải nhớ số cho rõ ràng, nghe cho rõ ràng. Tâm nhớ, miệng niệm, tai nghe, ý ghi số. Ba nghiệp Thân Khẩu Ý cùng nhiếp trọn vẹn thì vọng niệm tự dứt."*
 *(Trích: Ấn Quang Đại Sư Văn Sao)*
 
-**Cách Thực Hành Chi Tiết:**
-- Niệm câu 1: *Nam Mô A Di Đà Phật* (tâm biết rõ là 1).
-- Cứ thế niệm đến câu 10, rồi lập tức quay lại câu 1 đến 10.
-- Không dùng tràng hạt, chỉ dùng tâm ghi nhớ. Có thể chia 2 nhịp (1-2-3, 4-5-6, 7-8-9-10) để dễ nhớ.
-- Khi tâm vừa khởi vọng niệm, số đếm sẽ lập tức bị sai; nhờ đó buộc tâm phải tỉnh thức quay về câu Phật hiệu.`;
+**Luận Giải & Cách Thực Hành Chi Tiết:**
+1. **Cách Đếm Chuẩn Xác:**
+   - Niệm câu thứ 1: *Nam Mô A Di Đà Phật* -> Tâm biết rõ là 1.
+   - Niệm tiếp đến câu thứ 10 -> Tâm biết rõ là 10. Hết 10 lại quay về đếm từ 1 đến 10 (tuyệt đối không đếm lên 11, 12... và không dùng chuỗi hạt khi đang ký số).
+   - Có thể chia thành nhịp **3 - 3 - 4** (1-2-3, 4-5-6, 7-8-9-10) để tâm dễ nhiếp phục mà không căng thẳng.
+2. **Vì Sao Pháp Này Dẹp Tán Loạn Tức Thì?**
+   - Khi miệng niệm, tai nghe và ý phải nhớ con số từ 1 đến 10, tâm thức bị khóa chặt vào hiện tại. Hễ vọng tưởng công việc hay buồn giận vừa xen vào, con số sẽ lập tức bị quên ngay, giúp hành giả giật mình tỉnh giác quay về câu Phật hiệu.`;
   }
 
-  // 3.4. ad-11: Đới nghiệp vãng sinh
+  // 3.7. ad-8, ad-9, ad-10: Tâm tịnh cõi Phật tịnh, Hóa giải hoài nghi, Hồi hướng công đức
   if (
-    has('đới nghiệp vãng sinh', 'mang nghiệp vãng sinh', 'chín phẩm sen', 'cửu phẩm liên hoa')
+    has('tâm tịnh ắt cõi phật tịnh', 'tịnh độ hiện tiền', 'nghi ngờ về cõi cực lạc', 'vượt qua hoài nghi', 'cách hồi hướng công đức', 'hồi hướng công đức')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về khái niệm **"Đới Nghiệp Vãng Sinh"** và **"Cửu Phẩm Liên Hoa"**:
+Về đạo lý **"Tâm tịnh ắt cõi Phật tịnh"**, cách hóa giải tâm hoài nghi và phương pháp **Hồi hướng công đức** rộng lớn:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Đới nghiệp vãng sinh: Mang theo nghiệp cũ trong quá khứ về cõi Cực Lạc nương tựa Phật lực, vĩnh viễn không còn thối chuyển."*
-*(Trích: Yếu chỉ Tịnh Độ Tông)*
+> *"Tùy kỳ tâm tịnh, tắc Phật độ tịnh."*
+> *(Tùy theo tâm mình thanh tịnh đến đâu thì cõi Phật thanh tịnh hiện tiền đến đó).*
+*(Trích: Kinh Duy Ma Cật)*
+
+> *"Nguyện đem công đức này, trang nghiêm Phật Tịnh Độ, trên đền bốn ơn nặng, dưới cứu khổ tam đồ."*
+*(Trích: Kệ Hồi Hướng Tịnh Độ Tông)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-- **Chỉ mang Cựu nghiệp, không mang Tân nghiệp:** Được mang nghiệp cũ trong quá khứ, nhưng hiện tại phải dứt khoát đoạn ác tu thiện. Nếu hiện tại vẫn cố tình làm ác rồi ỷ lại vào câu niệm Phật thì không thể vãng sinh.
-- Cõi Cực Lạc chia 9 phẩm sen: người đức hạnh thanh tịnh sinh Thượng phẩm, người bình phàm sám hối niệm Phật sinh Hạ phẩm, nhưng đều chung hưởng sự giải thoát sinh tử luân hồi.`;
+1. **Sống Như Ở Cực Lạc Ngay Giữa Ta-bà:**
+   - Khi tâm còn tham lam, sân giận, đố kỵ thì dù ở lầu cao gác tía cũng là đang ở trong lửa địa ngục, ngạ quỷ. Khi tâm buông xả, từ bi, tràn ngập câu Phật hiệu thì ngay giữa chợ đời ồn ào cũng hóa thành liên trì thanh mát.
+2. **Hóa Giải Hoài Nghi:**
+   - Hoài nghi sinh ra do thiếu闻 tư (nghe và suy ngẫm kinh điển) và do nghiệp chướng che mờ. Hãy đọc kỹ lời Phật Thích Ca tuyên thệ bằng tướng "Quảng trường thiệt" (lưỡi rộng dài trùm khắp tam thiên đại thiên thế giới) trong *Kinh A Di Đà* và chiêm nghiệm gương vãng sinh có thật của chư Tổ để củng cố chánh tín.
+3. **Pháp Hồi Hướng Viên Mãn:**
+   - Một giọt nước nếu để riêng sẽ mau khô cạn; nhưng nếu đem giọt nước ấy hòa vào biển cả (hồi hướng cho khắp pháp giới chúng sinh và cầu sinh Tịnh Độ) thì giọt nước ấy sẽ vĩnh viễn không bao giờ cạn!
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Sau mỗi thời niệm Phật hoặc mỗi việc thiện làm trong ngày, chắp tay đọc bài kệ Hồi Hướng với tâm lượng bao trùm cả vũ trụ.
+- **Bước 2:** Cầu nguyện riêng cho cửu huyền thất tổ, cha mẹ và những người từng làm khổ mình đều được kết duyên lành với Phật pháp.`;
+  }
+
+  // 3.8. ad-11 & ad-12: Đới nghiệp vãng sinh & Chín phẩm sen vàng (Cửu phẩm liên hoa)
+  if (
+    has('đới nghiệp vãng sinh', 'mang nghiệp vãng sinh', 'chín phẩm sen', 'cửu phẩm liên hoa', 'thượng phẩm vãng sinh')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về giáo lý **"Đới Nghiệp Vãng Sinh"** và **"Chín Phẩm Sen Vàng (Cửu Phẩm Liên Hoa)"**:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Phàm phu mang theo nghiệp cũ (Đới nghiệp) nhờ sức Tín Nguyện trì danh mà sinh về Cực Lạc; hoa sen nở ra liền chứng ngôi Bất Thối Chuyển."*
+*(Trích: Kinh Quán Vô Lượng Thọ - Thập Lục Quán Kinh)*
+
+> *"Chín phẩm sen vàng chia làm Thượng, Trung, Hạ; tùy theo tâm chí thành, giới hạnh và công đức tu thiện mà感 ứng phẩm vị tương ưng."*
+*(Trích: Kinh Quán Vô Lượng Thọ)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Hiểu Đúng Về "Đới Nghiệp Vãng Sinh":**
+   - Giống như cây tre có con sâu đục bên trong: nếu muốn bắt con sâu phải bổ dọc từng đốt tre ra thì cực kỳ khó (như tự lực断 sạch phiền não trong ba cõi); nhưng pháp môn Tịnh Độ dạy con sâu chỉ cần đục thủng vách ống tre chui thẳng ra ngoài (Hoành siêu tam giới – mang theo nghiệp cũ về nương tựa Phật A Di Đà trước, rồi ở cõi Cực Lạc nghiệp tự tiêu).
+   - **Lưu ý cốt tử:** Chỉ được mang *Cựu nghiệp* (nghiệp lỡ tạo trong quá khứ đã biết sám hối), tuyệt đối không được cố tình tạo *Tân nghiệp* (biết ác mà cứ làm rồi ỷ lại vào Phật).
+2. **Làm Sao Đạt Thượng Phẩm Vãng Sinh?**
+   - Trong *Quán Kinh*, Phật dạy người muốn sinh Thượng Phẩm phải具足: (1) Hiếu dưỡng phụ mẫu, phụng sự sư trưởng; (2) Tâm từ bi không sát hại, tu Thập Thiện Nghiệp; (3) Phát tâm Bồ-đề sâu rộng, chí thành niệm Phật.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Đoạn trừ lỗi lầm hiện tại theo gương Liễu Phàm và Du Tịnh Ý để nâng cao phẩm vị hoa sen của chính mình.
+- **Bước 2:** Giữ tâm khiêm hạ, từ bi với muôn loài, niệm Phật không gián đoạn.`;
   }
 
   // =========================================================================
-  // 4. KINH ĐIỂN CĂN BẢN (PHÁP CÚ, THẬP THIỆN, NHÂN QUẢ, BÁT CHÁNH ĐẠO...)
+  // 4. KINH ĐIỂN CĂN BẢN (ĐẦY ĐỦ 12 CÂU HỎI TRỌNG TÂM)
   // =========================================================================
 
   // 4.1. kd-1: Kinh Pháp Cú Kệ 1 & 2
@@ -712,7 +975,7 @@ Về khái niệm **"Đới Nghiệp Vãng Sinh"** và **"Cửu Phẩm Liên Hoa
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về lời dạy cốt tủy trong Kệ 1 & 2 Phẩm Song Yếu - Kinh Pháp Cú:
+Về lời dạy cốt tủy trong Kệ 1 & 2 Phẩm Song Yếu - *Kinh Pháp Cú* và mối liên hệ mật thiết với câu chuyện của Du Tịnh Ý Công:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > **Kệ 1:**
@@ -723,10 +986,15 @@ Về lời dạy cốt tủy trong Kệ 1 & 2 Phẩm Song Yếu - Kinh Pháp Cú
 *(Trích: Kinh Pháp Cú - Phẩm Song Yếu)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-1. **Ý Là Cội Nguồn Muôn Pháp:**
-   - Mọi nỗi khổ niềm vui trong đời người không do một đấng thần linh nào ban phát, mà bắt nguồn chuẩn xác từ tâm ý ô nhiễm hay thanh tịnh của chính ta.
-2. **Liên Hệ Với Du Tịnh Ý Công:**
-   - Du Đô xưa kia chính là hình ảnh sống của Kệ 1: ngoài miệng làm từ thiện nhưng tâm ý chứa độc tố đố kỵ và tà dâm, nên khổ não kéo đến dồn dập. Khi trở thành Tịnh Ý Đạo Nhân, ông giữ ý niệm thanh tịnh thì Kệ 2 ứng nghiệm: họa hóa thành phúc, gia đình đoàn tụ viên mãn.`;
+1. **Ý Là Vị Vua Chỉ Huy Muôn Pháp:**
+   - Hai bài kệ mở đầu toàn bộ *Kinh Pháp Cú* là bản tuyên ngôn tối thượng của đạo Phật: Mọi họa phúc, khổ vui trong đời người không phải do thần linh ban thưởng hay trừng phạt, mà là cái bóng đi theo sau hình bóng của **Ý niệm**.
+2. **Minh Chứng Sống Động Từ Cuộc Đời Du Tịnh Ý Công:**
+   - Nửa đời đầu của Du Đô chính là hiện thân của **Kệ số 1**: bề ngoài lập hội Văn Xương, phóng sinh, nhưng trong tâm ý chứa đầy ô nhiễm (tật đố, háo danh, châm biếm, tà niệm), nên tai họa khổ não kéo theo sau nặng nề như bánh xe lăn theo chân con bò kéo (9 con chết 7, vợ mù, nghèo túng).
+   - Nửa đời sau khi đổi hiệu là **Tịnh Ý Đạo Nhân** chính là hiện thân của **Kệ số 2**: khi ông dùng câu Phật hiệu gột rửa ý niệm trở nên thuần tịnh, an lạc và phước báo lập tức theo sau như bóng không rời hình (đỗ Tiến sĩ, tìm lại con trai A Côi, mắt vợ sáng lại, thọ 88 tuổi).
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Trước mỗi lời nói hay hành động, hãy soi lại "động cơ ý niệm" đằng sau là thanh tịnh hay ô nhiễm.
+- **Bước 2:** Nuôi dưỡng tâm từ bi, tùy hỷ và biết ơn mỗi ngày.`;
   }
 
   // 4.2. kd-2: Kinh Thập Thiện Nghiệp Đạo
@@ -735,26 +1003,34 @@ Về lời dạy cốt tủy trong Kệ 1 & 2 Phẩm Song Yếu - Kinh Pháp Cú
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Trong *Kinh Thập Thiện Nghiệp Đạo*, Đức Phật dạy mười nghiệp lành là cội rễ của mọi an lạc cõi trời người và giải thoát:
+Trong *Kinh Thập Thiện Nghiệp Đạo*, Đức Phật giảng cho Long Vương vì sao mười nghiệp lành là đại địa nâng đỡ toàn bộ phước báo trời người và quả vị Phật Đà, và vì sao Ý nghiệp là gốc rễ:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Thập thiện nghiệp là cội rễ của an lạc thế gian và giải thoát xuất thế gian. Trong mười nghiệp ấy, Ý nghiệp là cội nguồn chỉ huy tất cả."*
+> *"Này Long Vương! Bồ Tát có một pháp có thể đoạn trừ tất cả các khổ trong ác đạo. Một pháp ấy là gì? Chính là ngày đêm thường niệm, tư duy, quán sát pháp Thập Thiện."*
 *(Trích: Kinh Thập Thiện Nghiệp Đạo)*
 
-**Mười Nghiệp Lành Tịnh Hóa Thân - Khẩu - Ý:**
-- **Thân (3 nghiệp):** Không sát sinh (bảo vệ mạng sống muôn loài) - Không trộm cắp (tôn trọng tài sản người khác) - Không tà dâm (giữ gìn chung thủy gia đình).
-- **Khẩu (4 nghiệp):** Không nói dối - Không nói lời thêu dệt nịnh bợ - Không nói lời đâm thọc hai lưỡi - Không nói lời thô ác chửi rủa.
-- **Ý (3 nghiệp):** Không tham lam - Không sân hận - Không tà kiến si mê.
-Giữ tròn mười điều này thì đi đến đâu cũng được quỷ thần kính phục, trời rồng hộ trì.`;
+> *"Thập thiện nghiệp là cội rễ của an lạc thế gian và giải thoát xuất thế gian. Trong mười nghiệp ấy, Ý nghiệp là cội nguồn chỉ huy tất cả."*
+*(Trích: Yếu chỉ Kinh Thập Thiện)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Cấu Trúc Mười Nghiệp Lành (Thân 3 - Khẩu 4 - Ý 3):**
+   - **Thân nghiệp (3):** Không sát sinh (trưởng dưỡng lòng từ, được quả trường thọ) - Không trộm cắp (quả giàu sang bền vững) - Không tà dâm (gia đạo hòa thuận trinh khiết).
+   - **Khẩu nghiệp (4):** Không nói dối - Không nói lời thêu dệt phù phiếm - Không nói lời đâm thọc chia rẽ hai chiều - Không nói lời thô ác mắng nhiếc.
+   - **Ý nghiệp (3):** Không tham lam - Không sân hận - Không tà kiến si mê (tin sâu nhân quả).
+2. **Tại Sao Ý Nghiệp Là Gốc Rễ Sai Khiến Tất Cả?**
+   - Thân và Miệng chỉ là công cụ thừa hành; Ý thức mới là ông chủ ra lệnh. Nếu giữ được 3 nghiệp của Ý (Vô tham, Vô sân, Chánh kiến) thì 3 nghiệp của Thân và 4 nghiệp của Khẩu tự nhiên thanh tịnh viên mãn!
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Lấy 3 nghiệp của Ý (Không tham - Không sân - Tin sâu nhân quả) làm kim chỉ nam soi xét mỗi tối trong sổ Công Quá Cách.`;
   }
 
-  // 4.3. kd-3: Quy luật nhân quả ba đời (Tam thế nhân quả)
+  // 4.3. kd-3 & kd-7: Quy luật nhân quả ba đời & Nghiệp (Karma) có chuyển hóa được không?
   if (
-    has('nhân quả ba đời', 'người hiền gặp nạn', 'kẻ ác giàu sang', 'ở hiền gặp lành', 'tại sao làm lành vẫn khổ')
+    has('nhân quả ba đời', 'người hiền gặp nạn', 'kẻ ác giàu sang', 'ở hiền gặp lành', 'tại sao làm lành vẫn khổ', 'nghiệp (karma) là gì', 'bản án tử hình cố định')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về thắc mắc vì sao người hiền gặp nạn, còn kẻ ác lại giàu sang:
+Về bản chất của **Nghiệp (Karma)**, quy luật **Nhân quả ba đời (Tam thế nhân quả)** và vì sao người hiền đôi khi gặp trắc trở còn kẻ ác tạm thời giàu sang:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > *"Dục tri tiền thế nhân, kim sinh thọ giả thị.*
@@ -762,204 +1038,531 @@ Về thắc mắc vì sao người hiền gặp nạn, còn kẻ ác lại giàu
 > *(Muốn biết nhân kiếp trước, nhìn quả kiếp này chịu. Muốn biết quả kiếp sau, nhìn việc kiếp này làm).*
 *(Trích: Kinh Tam Thế Nhân Quả)*
 
-> *"Thiện ác đáo đầu chung hữu báo / Chỉ tranh lai tảo dữ lai trì."*
-*(Trích: Lời răn dạy của cổ đức)*
+> *"Nghiệp do tâm tạo, nghiệp cũng do tâm chuyển. Tâm như người thợ vẽ, vẽ ra muôn cõi giới."*
+*(Trích: Kinh Hoa Nghiêm)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-- Kẻ ác hiện tại giàu sang là họ đang rút phước cũ đã tích từ kiếp trước ra xài. Khi phước cạn mà tội chín muồi thì sụp đổ tan tành.
-- Người hiền kiếp này lận đận là đang trả nốt món nợ nghiệp xưa. Việc tu tâm tích thiện hiện tại đang chuyển nghiệp nặng thành nhẹ và kiến tạo tương lai rực rỡ. Đừng nhìn ngắn ngủi vài năm mà hoài nghi nhân quả!`;
+1. **Nhân Quả Thông Ba Đời (Hiện Báo - Sinh Báo - Hậu Báo):**
+   - **Kẻ ác hiện tại giàu sang:** Là vì kiếp trước họ từng gieo nhân đại bố thí nên phước cũ đang trổ quả; việc ác họ làm hôm nay đang âm thầm rút cạn ngân hàng phước báu ấy. Khi phước cũ vừa hết mà ác nghiệp chín muồi thì tai họa ập xuống không sao cứu vãn.
+   - **Người hiền hiện tại gặp trắc trở:** Là vì đang trả nốt món nợ ác nghiệp từ quá khứ. Nhờ hiện tại biết tu tâm hành thiện nên "Trọng báo khinh thọ" (quả báo nặng đã được giảm thành nhẹ, như đáng lẽ mất mạng thì chỉ bị hao tài hoặc ốm nhẹ).
+2. **Nghiệp Tuyệt Đối Không Phải Là Bản Án Tử Hình Cố Định:**
+   - Trong đạo Phật không có "Thuyết định mệnh" (Fatalism). Nghiệp (Karma) dịch nghĩa là "hành động có tác ý lặp đi lặp lại". Giống như một nắm muối bỏ vào ly nước nhỏ thì mặn chát, nhưng nếu ta đổ nắm muối ấy vào dòng sông Hằng mênh mông của công đức thiện lành (như Viên Liễu Phàm làm 3.000 và 10.000 việc thiện) thì vị mặn của nghiệp cũ lập tức loãng tan!
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Khi gặp trắc trở, hãy mỉm cười hoan hỷ: *"May quá, mình lại vừa trả xong một món nợ cũ!"*.
+- **Bước 2:** Tuyệt đối không thối tâm làm lành, tiếp tục gieo nhân thiện mỗi ngày.`;
   }
 
-  // 4.4. kd-5: Sân hận & Kinh Pháp Cú Kệ 222
+  // 4.4. kd-4 & kd-6: Tứ Diệu Đế & Bát Chánh Đạo giữa áp lực cơm áo gạo tiền và chữa lành tổn thương
   if (
-    has('giận', 'sân', 'bực mình', 'nóng tính', 'oán hận', 'tha thứ', 'bị chửi', 'xúc phạm')
+    has('tứ diệu đế', 'bát chánh đạo', 'chánh kiến', 'chánh tư duy', 'khổ tập diệt đạo', 'chữa lành những nỗi đau mất mát')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về cách chuyển hóa ngọn lửa sân giận khi bị người khác chửi bới, xúc phạm:
+Về cách áp dụng **Tứ Diệu Đế** và **Bát Chánh Đạo (Chánh Kiến, Chánh Tư Duy)** để chữa lành tổn thương mất mát và giữ tâm bình an giữa áp lực cơm áo gạo tiền:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Này các Tỳ-kheo, xưa cũng như nay, Như Lai chỉ tuyên thuyết một điều duy nhất: Khổ và Sự Diệt Khổ."*
+*(Trích: Kinh Trung Bộ - Lời Đức Thế Tôn)*
+
+> *"Đây là Bát Chánh Đạo đưa đến tịch tịnh, thắng trí, giác ngộ, Niết-bàn: Chánh Kiến, Chánh Tư Duy, Chánh Ngữ, Chánh Nghiệp, Chánh Mạng, Chánh Tinh Tấn, Chánh Niệm, Chánh Định."*
+*(Trích: Kinh Chuyển Pháp Luân)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Chữa Lành Tổn Thương Bằng Bốn Phương Thuốc Tứ Diệu Đế:**
+   - **Khổ Đế (Bắt bệnh):** Dám nhìn thẳng vào nỗi đau mất mát, thất bại hay phản bội mà không trốn tránh. Hiểu rằng bản chất của thế gian là vô thường, cầu bất đắc khổ, ái biệt ly khổ.
+   - **Tập Đế (Tìm nguyên nhân):** Cội rễ làm ta đau đớn không phải là hoàn cảnh bên ngoài, mà là **tâm chấp thủ, cưỡng cầu và kỳ vọng** muốn vạn vật phải theo ý mình.
+   - **Diệt Đế (Niềm hy vọng sáng ngời):** Ngay khi buông xuống sự chấp trước, nỗi khổ lập tức chấm dứt, tâm trở về trạng thái an nhiên tịch tĩnh.
+   - **Đạo Đế (Phác đồ điều trị):** Thực hành Bát Chánh Đạo trong từng hơi thở và công việc.
+2. **Thực Hành Chánh Kiến & Chánh Tư Duy Giữa Áp Lực Mưu Sinh:**
+   - **Chánh Kiến:** Hiểu rõ nhân quả trong công việc – làm việc tận tâm, trung thực (Chánh Mạng) thì tài lộc bền vững; gian dối chụp giật thì trước được sau mất.
+   - **Chánh Tư Duy:** Suy nghĩ hướng về sự buông xả, vô sân (không thù hận đối thủ) và vô hại (cùng thắng, lợi người lợi mình).
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Chia tách giữa "Nỗ lực hết mình ở nhân" và "Bình thản đón nhận ở quả".
+- **Bước 2:** Giữ Chánh Ngữ và Chánh Nghiệp ngay tại nơi làm việc.`;
+  }
+
+  // 4.5. kd-5: Buông xả sân hận khi bị vu khống, xúc phạm & Kinh Pháp Cú Kệ 222
+  if (
+    has('giận', 'sân', 'bực mình', 'nóng tính', 'oán hận', 'tha thứ', 'bị chửi', 'xúc phạm', 'vu khống', 'hiểu lầm')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về cách quán chiếu để tâm không sinh oán hận khi bị người khác vu khống, hiểu lầm, xúc phạm hay đối xử bất công:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > *"Ai ngăn được cơn giận,*
 > *Như dừng xe đang lăn,*
 > *Ta gọi người đánh xe,*
 > *Kẻ khác chỉ cầm cương."*
-*(Trích: Kinh Pháp Cú - Kệ số 222)*
+*(Trích: Kinh Pháp Cú - Kệ số 222, Phẩm Phẫn Nộ)*
 
-> *"Nhất niệm sân tâm khởi, bách vạn chướng môn khai."*
-*(Một ngọn lửa giận bốc lên, thiêu cháy cả rừng công đức).*
-*(Trích: Cổ đức khai thị)*
+> *"Người xưa nói: Chịu nhục là đang tiêu nghiệp, nhận lỗi là đang tích phước. Kẻ vu khống ta chính là thiện tri thức đến giúp ta quét sạch tội chướng từ vô thủy."*
+*(Trích: Liễu Phàm Tứ Huấn & Cổ Đức Khai Thị)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-- Ôm lòng tức giận giống như nhặt cục than hồng định ném vào người khác: kẻ kia chưa bỏng thì bàn tay ta đã bị cháy rụi trước.
-- **Bài Học Chiếc Thuyền Trống:** Nếu có chiếc thuyền không người trôi đụng vào thuyền ta, ta có nổi giận không? Chắc chắn là không. Hãy coi người mắng chửi ta như một chiếc thuyền trống đang bị sóng nghiệp vô minh đẩy xô, nhìn họ với lòng xót thương hơn là oán ghét.
+1. **Bốn Quán Chiếu Hóa Giải Oan Ức & Sân Hận:**
+   - **Quán Nhân Quả Ba Đời:** Không có ngọn gió nào vô tình thổi tới. Hôm nay ta bị vu khống oan ức, ắt là kiếp xưa hoặc lúc vô tình ta từng nói lời làm tổn thương người khác. Nay hoan hỷ chịu đựng tức là xé bỏ tờ giấy nợ vĩnh viễn!
+   - **Quán Món Quà Không Nhận:** Đức Phật từng hỏi người Bà-la-môn mắng Ngài: *"Nếu ông mang quà tặng người khác mà người ấy không nhận, món quà thuộc về ai?"* – *"Thuộc về người mang tặng"*. Lời mắng chửi vu khống cũng vậy, nếu tâm đạo hữu như hư không chẳng đón nhận thì ác nghiệp ấy quay về chính người nói.
+   - **Quán Lòng Bi Mẫn:** Người đang vu khống, giận dữ với ta thực chất là người đang bị ngọn lửa tham-sân-si thiêu đốt khổ sở. Hãy thương xót sự mê lầm của họ thay vì oán ghét.
 
-**Lộ Trình Hành Trì:**
-- **Bước 1:** Dừng lại 10 giây, ngậm miệng tuyệt đối không nói lời nào lúc đang giận.
-- **Bước 2:** Thở sâu vào bụng dưới, thầm niệm: *Nam Mô A Di Đà Phật*.
-- **Bước 3:** Quán chiếu: Họ đang giúp ta trả món nợ nghiệp xưa và rèn đức nhẫn nhục.`;
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1 (Tịnh Khẩu 10 Giây):** Tuyệt đối không đôi co, trả đũa ngay lúc cơn giận đang bốc lên.
+- **Bước 2 (Chuyển Niệm Bằng Hồng Danh):** Hít sâu, niệm thầm 10 câu *Nam Mô A Di Đà Phật* theo pháp Thập Niệm Ký Số.
+- **Bước 3 (Thời Gian Minh Chứng):** Như Viên Liễu Phàm dạy: Cây ngay không sợ chết đứng, giữ tâm trong sạch thì trời đất quỷ thần tự nhiên chứng giám và bảo hộ.`;
   }
 
-  // 4.5. kd-4: Bát Chánh Đạo & Tứ Diệu Đế
+  // 4.6. kd-8: Tứ Chánh Cần
   if (
-    has('tứ diệu đế', 'bát chánh đạo', 'chánh kiến', 'chánh tư duy', 'khổ tập diệt đạo')
+    has('tứ chánh cần', 'ngăn ác chưa sinh', 'đoạn ác đã sinh')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về Tứ Diệu Đế và con đường Bát Chánh Đạo giải thoát:
+Về pháp môn **Tứ Chánh Cần** – bốn sự tinh tấn chân chánh trong việc canh chừng và chuyển hóa ý niệm mỗi ngày:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Này các Tỳ-kheo, đây là Bát Chánh Đạo, con đường đưa đến tận cùng đau khổ: Chánh Kiến, Chánh Tư Duy, Chánh Ngữ, Chánh Nghiệp, Chánh Mạng, Chánh Tinh Tấn, Chánh Niệm, Chánh Định."*
-*(Trích: Kinh Chuyển Pháp Luân - Bài Pháp Đầu Tiên Của Đức Thế Tôn)*
+> *"Bốn Chánh Cần là gì? Một là ngăn ngừa các ác pháp chưa sinh không cho phát sinh; hai là đoạn trừ các ác pháp đã sinh; ba là làm phát sinh các thiện pháp chưa sinh; bốn là tăng trưởng các thiện pháp đã sinh đến viên mãn."*
+*(Trích: Kinh Đại Niệm Xứ & Kinh Tương Ưng Bộ)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-- **Khổ Đế:** Nhận diện thực tại đau khổ của sinh lão bệnh tử, cầu không được, xa lìa người thương.
-- **Tập Đế:** Cội rễ là lòng tham ái, sân hận và si mê chấp ngã.
-- **Diệt Đế:** Trạng thái an lạc Niết-bàn khi ngọn lửa phiền não dập tắt.
-- **Đạo Đế:** Bát Chánh Đạo là kim chỉ nam hành động trong công việc và đời sống để đạt đến giải thoát an lạc ngay hiện đời.`;
+1. **Sự Kết Nối Giữa Tứ Chánh Cần Với Liễu Phàm & Du Tịnh Ý:**
+   - **Ngăn ác chưa sinh (Phòng hộ):** Giữ tâm chánh niệm, khiêm tốn, tránh xa các duyên xấu gây khởi tham sân.
+   - **Đoạn ác đã sinh (Tùy tâm nhi cải):** Khi một niệm đố kỵ, sân hận hay tà dâm vừa chớm khởi (như Du Tịnh Ý Công), lập tức dùng câu *Nam Mô A Di Đà Phật* chặt đứt ngay tại gốc.
+   - **Khơi thiện chưa sinh (Phát nguyện):** Chủ động phát nguyện làm lành mỗi ngày như Viên Liễu Phàm lập nguyện 3.000 việc thiện.
+   - **Nuôi dưỡng thiện đã sinh (Kiên trì & Hồi hướng):** Giữ tâm vô cầu, không khoe khoang để hạt giống thiện lớn thành đại thụ Bồ-đề.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Áp dụng 4 ô kiểm điểm này vào sổ **Công Quá Cách** mỗi tối trước khi đi ngủ.`;
   }
 
-  // 4.6. kd-12: Chữ Hiếu & Kinh Báo Ân Cha Mẹ
+  // 4.7. kd-9: Quán Vô Thường (Anicca)
   if (
-    has('hiếu', 'cha mẹ', 'báo hiếu', 'kinh báo ân')
+    has('quán vô thường', 'vô thường', 'anicca', 'sợ hãi già chết', 'biến cố cuộc đời')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về đạo hiếu rốt ráo theo Kinh Báo Ân Cha Mẹ:
+Về pháp **Quán Chiếu Vô Thường (Anicca)** giúp giải thoát con người khỏi tâm dính mắc, sợ hãi và đau khổ trước các biến cố cuộc đời:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Các hành là vô thường, là pháp sinh diệt. Sinh rồi lại diệt, diệt hết sinh tử ấy chính là đại an lạc."*
+*(Trích: Kinh Đại Bát Niết Bàn)*
+
+> *"Tất cả pháp hữu vi / Như mộng, huyễn, bọt, bóng / Như sương cũng như chớp / Hãy quán chiếu như thế."*
+*(Trích: Kinh Kim Cang Bát Nhã Ba La Mật)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Vô Thường Không Phải Là Bi Quan, Mà Là Cánh Cửa Của Hy Vọng:**
+   - Nếu vạn vật là "Thường hằng bất biến" thì người nghèo sẽ mãi nghèo, người khổ sẽ mãi khổ, người mang nghiệp nặng như Du Đô hay mệnh ngắn như Liễu Phàm sẽ không bao giờ thay đổi được số phận!
+   - Chính nhờ định luật **Vô Thường** (vạn pháp biến dịch theo nhân duyên), nên khổ đau hôm nay rồi cũng sẽ qua đi, và chỉ cần ta gieo nhân thiện mới thì vận mệnh đen tối nhất cũng có thể chuyển hóa thành tươi sáng!
+2. **Buông Bỏ Chấp Thủ:**
+   - Khi thấu hiểu thân xác, tiền tài, danh vọng và các mối quan hệ đều sinh diệt từng sát-na, ta sẽ trân quý từng phút giây bên người thương mà không còn chiếm hữu hay tuyệt vọng khi hợp tan.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Khi gặp điều như ý (thành công, khen ngợi), nhắc tâm: *"Điều này cũng vô thường"* để không kiêu mạn.
+- **Bước 2:** Khi gặp điều bất như ý (thất bại, mất mát), nhắc tâm: *"Cơn mưa nào rồi cũng tạnh"* để giữ vững bình an.`;
+  }
+
+  // 4.8. kd-10: Lục Độ Ba La Mật
+  if (
+    has('lục độ', 'ba la mật', 'ba-la-mật', 'sáu pháp ba-la-mật', 'bố thí, trì giới')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về cách ứng dụng **Lục Độ Ba-la-mật** (Sáu chiếc đò đưa sang bờ giác ngộ) ngay trong đời sống gia đình và công việc hàng ngày:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Bồ Tát thực hành Lục Độ Ba-la-mật: Bố thí để độ tâm xan tham, Trì giới để độ tâm hủy phạm, Nhẫn nhục để độ tâm sân hận, Tinh tấn để độ tâm giải đãi, Thiền định để độ tâm tán loạn, Bát nhã để độ tâm ngu si."*
+*(Trích: Kinh Đại Bát Nhã & Đại Trí Độ Luận)*
+
+**Luận Giải & Ứng Dụng Thực Tiễn:**
+1. **Bố Thí Ba-la-mật:** Không chỉ là cho tiền (Tài thí), mà trong gia đình và công sở hãy cho đi sự lắng nghe, nụ cười ấm áp, lời hướng dẫn tận tình (Pháp thí) và sự bao dung không làm ai sợ hãi (Vô úy thí).
+2. **Trì Giới Ba-la-mật:** Giữ trọn đạo đức nghề nghiệp, chung thủy vợ chồng, giữ 5 giới và 10 điều lành.
+3. **Nhẫn Nhục Ba-la-mật:** Kiên nhẫn trước áp lực công việc, nhẫn nhịn khi người thân nóng nảy để bảo toàn lửa ấm gia đình.
+4. **Tinh Tấn Ba-la-mật:** Bền bỉ sửa lỗi và tích thiện mỗi ngày như Viên Liễu Phàm suốt 30 năm không gián đoạn.
+5. **Thiền Định Ba-la-mật:** Giữ tâm bất động, tỉnh táo trước thị phi khen chê.
+6. **Trí Tuệ (Bát Nhã) Ba-la-mật:** Làm mọi việc thiện với tâm "Tam luân không tịch" – không chấp công, không cầu danh.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Chọn 1 trong 6 pháp mà mình đang yếu nhất (ví dụ: Nhẫn nhục hoặc Bố thí lời nói ái ngữ) để rèn luyện trọng tâm trong tuần này.`;
+  }
+
+  // 4.9. kd-11: Kinh Nhất Dạ Hiền Giả - An trú giây phút hiện tại
+  if (
+    has('nhất dạ hiền giả', 'quá khứ không truy tìm', 'tương lai không ước vọng', 'giây phút hiện tại', 'an trú hiện tại')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về bài kệ tuyệt tác trong *Kinh Nhất Dạ Hiền Giả* và nghệ thuật an trú vững chãi trong giây phút hiện tại:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Quá khứ không truy tìm,*
+> *Tương lai không ước vọng,*
+> *Quá khứ đã đoạn tận,*
+> *Tương lai lại chưa đến,*
+> *Chỉ có pháp hiện tại,*
+> *Tuệ quán chính ở đây."*
+*(Trích: Kinh Trung Bộ - Kinh Nhất Dạ Hiền Giả)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Vì Sao Con Người Luôn Mệt Mỏi Dù Đang Ngồi Yên?**
+   - Đa số khổ đau của con người đến từ hai ngọn lửa: **Hối tiếc, dằn vặt chuyện quá khứ** (đã chết rồi) và **Lo âu, sợ hãi chuyện tương lai** (chưa sinh ra). Tâm bị kéo căng giữa hai đầu hư ảo nên đánh mất sự sống nhiệm mầu ngay giây phút hiện tại.
+2. **Làm Chủ Hiện Tại Là Làm Chủ Tương Lai:**
+   - Trong lý nhân quả của *Liễu Phàm Tứ Huấn*, tương lai không nằm ở ngày mai, mà được quyết định bởi **tâm niệm hiện tiền (Hiện tại nhất niệm)**. Khi đạo hữu trọn vẹn tỉnh thức, hiền thiện và an tịnh ngay trong hơi thở này, quá khứ được chuyển hóa và tương lai tự khắc tốt lành!
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Khi ăn cơm biết rõ đang ăn cơm; khi làm việc trọn tâm vào công việc; khi niệm Phật trọn lòng vào câu Phật hiệu.
+- **Bước 2:** Mỗi khi tâm chạy về chuyện cũ hay lo chuyện mai sau, hãy mỉm cười thở vào một hơi sâu để kéo tâm về lại thân này.`;
+  }
+
+  // 4.10. kd-12: Chữ Hiếu & Kinh Báo Ân Cha Mẹ
+  if (
+    has('hiếu', 'cha mẹ', 'báo hiếu', 'kinh báo ân', 'phụ mẫu')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về đạo hiếu rốt ráo theo *Kinh Báo Ân Cha Mẹ* và lời dạy của chư Phật, chư Tổ:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > *"Cùng tột điều thiện không gì hơn Hiếu. Cùng tột điều ác không gì hơn Bất Hiếu."*
 *(Trích: Kinh Nhẫn Nhục)*
 
-> *"Dẫu vai hữu cõng cha, vai tả cõng mẹ, đi quanh núi Tu-di trăm ngàn kiếp, cũng chưa đền đáp được công ơn sinh thành dưỡng dục."*
+> *"Dẫu vai hữu cõng cha, vai tả cõng mẹ, đi quanh núi Tu-di trăm ngàn kiếp đến máu chảy ngập mắt cá chân, cũng chưa đền đáp được công ơn sinh thành dưỡng dục."*
 *(Trích: Kinh Báo Ân Cha Mẹ)*
 
-**Ba Bậc Báo Hiếu:**
-1. **Tiểu hiếu:** Phụng dưỡng miếng cơm, manh áo, thuốc men khi cha mẹ già yếu.
-2. **Trung hiếu:** Làm rạng rỡ tông môn, sống lương thiện để cha mẹ an lòng hãnh diện.
-3. **Đại hiếu rốt ráo:** Khuyên nhủ cha mẹ tin sâu nhân quả, quy y Tam Bảo, ăn chay và niệm Phật cầu sinh Tịnh Độ để vĩnh viễn thoát khỏi luân hồi sinh tử.`;
+> *"Kính trọng tôn trưởng, hiếu thuận cha mẹ là gốc lớn của muôn ngàn phước đức."*
+*(Trích: Liễu Phàm Tứ Huấn - Thiên 3: Tích Thiện Chi Phương)*
+
+**Luận Giải & Ba Bậc Báo Hiếu Trong Phật Giáo:**
+1. **Tiểu Hiếu (Dưỡng thân):** Cung cấp cơm áo, thuốc men, chăm sóc chu đáo khi cha mẹ già yếu đau bệnh.
+2. **Trung Hiếu (Dưỡng chí & Dưỡng tâm):** Luôn giữ sắc mặt hòa vui, lời nói dịu dàng lễ phép (sắc nan), sống lương thiện đàng hoàng để cha mẹ an lòng, tự hào.
+3. **Đại Hiếu Rốt Ráo (Dưỡng tuệ mạng):** Khéo léo khuyên nhủ cha mẹ tin sâu nhân quả, bỏ ác làm lành, ăn chay phóng sinh và niệm Phật A Di Đà cầu sinh Tây Phương Cực Lạc. Nếu cha mẹ đã quá vãng, người con tự mình tu tâm tích đức, trì danh niệm Phật rồi đem công đức ấy hồi hướng cho cha mẹ siêu sinh Tịnh Độ.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Hôm nay hãy gọi điện hoặc nói lời hỏi thăm ấm áp, dịu dàng với cha mẹ ("Cha mẹ tại đường như Phật tại thế").
+- **Bước 2:** Mỗi tối niệm Phật đều dành riêng một phần công đức cầu nguyện cho cha mẹ thân tâm an lạc, huệ mạng tăng trưởng.`;
   }
 
   // =========================================================================
-  // 5. CÁC VẤN ĐỀ ĐỜI SỐNG: THIỀN ĐỊNH, GIA ĐÌNH, TÀI LỘC, BỆNH TẬT
+  // 5. CÁC VẤN ĐỀ ĐỜI SỐNG & TÂM LÝ CHUYÊN SÂU (25+ CHỦ ĐỀ THỰC TẾ)
   // =========================================================================
 
   // 5.1. Thiền định: tê chân, buồn ngủ, vọng tưởng
   if (
-    has('tê chân', 'đau lưng', 'buồn ngủ', 'hôn trầm', 'trạo cử', 'ngồi thiền thế nào', 'tư thế thiền')
+    has('tê chân', 'đau lưng', 'buồn ngủ', 'hôn trầm', 'trạo cử', 'ngồi thiền thế nào', 'tư thế thiền', 'cách ngồi thiền')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về các chướng ngại cụ thể trên bồ đoàn khi ngồi thiền (tê chân, đau lưng, buồn ngủ, vọng tưởng):
+Về phương pháp tọa thiền và cách vượt qua các chướng ngại trên bồ đoàn (tê chân, đau lưng, hôn trầm buồn ngủ, trạo cử vọng tưởng):
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > *"Cuồng tâm nhược tức, tức tức bồ đề."*
-*(Tâm điên đảo lăng xăng nếu dừng lại được, ngay nơi dừng lại đó chính là Bồ-đề sáng tỏ).*
-*(Trích: Kinh Lăng Nghiêm)*
+> *(Tâm điên đảo lăng xăng nếu dừng lại được, ngay nơi dừng lại đó chính là Bồ-đề sáng tỏ).*
+*(Trích: Kinh Thủ Lăng Nghiêm)*
 
-**Khai Thị & Khắc Phục:**
-1. **Tê Chân:** Do khí huyết bị chèn ép tạm thời. Hãy bình thản quan sát cảm giác tê buốt sinh rồi diệt; nếu quá mức thì duỗi nhẹ chân trong chánh niệm.
-2. **Buồn Ngủ (Hôn Trầm):** Mở mắt to nhìn xuống 1.5m, hít sâu thở mạnh, quán ánh sáng trên đỉnh đầu; nếu vẫn ngủ thì đứng dậy thiền hành (đi kinh hành).
-3. **Vọng Tưởng (Trạo Cử):** Áp dụng phương pháp "Đếm hơi thở" (Sổ tức quan) từ 1 đến 10 để neo tâm vững chãi.`;
-  }
+> *"Tri huyễn tức ly, bất tác phương tiện; ly huyễn tức giác, diệc vô tiệm thứ."*
+> *(Biết vọng niệm là hư ảo liền lìa bỏ, không cần dùng mưu kế đè nén; lìa vọng niệm tức là giác ngộ).*
+*(Trích: Kinh Viên Giác)*
 
-  // 5.2. Gia đình, hôn nhân, vợ chồng
-  if (
-    has('vợ', 'chồng', 'ngoại tình', 'ly hôn', 'mẹ chồng', 'con cái', 'bất hòa gia đình')
-  ) {
-    return `**Nam Mô A Di Đà Phật.**
-
-Về đời sống hôn nhân, gia đình và con cái dưới lăng kính Duyên Khởi:
-
-**Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Bốn mối duyên vợ chồng con cái trong một nhà: Báo ân, Báo oán, Đòi nợ, Trả nợ. Không duyên không tụ họp, không nợ chẳng chung đường."*
-*(Trích: Lời Phật dạy về Duyên nợ gia đình)*
-
-**Luận Giải & Dẫn Ý Sâu Sắc:**
-Gặp bạn đời phụ bạc hay con cái ngỗ nghịch là món nợ nghiệp xưa cần dùng đức nhẫn nhục và tình thương để chuyển hóa. Bài học từ vợ chồng Viên Liễu Phàm: cùng nhau tu sửa lỗi lầm, lấy sự hòa ái bao dung làm đầu thì gia đạo tự nhiên hưng thịnh.
+**Luận Giải & Cách Khắc Phục Cụ Thể:**
+1. **Xử Lý Tê Chân, Đau Lưng:**
+   - Ngồi thẳng cột sống tự nhiên (kiết già, bán già hoặc xếp bằng trên đệm cao hơn mặt sàn 5-7cm để đầu gối chạm đất, giúp máu huyết lưu thông).
+   - Khi chân tê: Đừng vội bực bội đồng hóa mình với cái đau. Hãy dùng tâm bình thản quan sát cảm giác tê như người khách qua đường; nếu tê quá mức thì xả chân nhẹ nhàng trong chánh niệm rồi xoa ấm hai bàn chân.
+2. **Trị Bệnh Hôn Trầm (Buồn Ngủ, Gục Đầu):**
+   - Mở mắt hé 1/3 nhìn xuống trước mặt 1.5m, hít sâu bằng mũi, quán tưởng một vầng ánh sáng trắng tinh khiết trên đỉnh đầu; nếu vẫn buồn ngủ thì đứng dậy đi kinh hành (thiền hành).
+3. **Trị Bệnh Trạo Cử (Vọng Tưởng Lăng Xăng):**
+   - Không cố sức đàn áp suy nghĩ (càng đè nén càng loạn), mà dùng pháp **Sổ Tức Quan** (đếm hơi thở từ 1 đến 10) hoặc **Thập Niệm Ký Số** niệm Phật để neo giữ tâm thức.
 
 **Lộ Trình Hành Trì:**
-- Đừng tìm cách thay đổi người khác, hãy thay đổi chính mình trước.
-- Giữ khẩu đức trong gia đình, không dùng lời thô bạo mạt sát nhau.`;
+- Bắt đầu từ 15–20 phút mỗi sáng sớm và trước khi ngủ tại mục **Thiền Định** của ứng dụng.`;
   }
 
-  // 5.3. Tài lộc, làm ăn thất bại, nợ nần
+  // 5.2. Tình yêu, thất tình, chia tay, duyên nợ tình cảm
   if (
-    has('tiền tài', 'làm ăn thất bại', 'nợ nần', 'phá sản', 'nghèo khó', 'bế tắc công việc', 'cầu tài lộc', 'giàu sang')
+    has('thất tình', 'chia tay', 'người yêu', 'phản bội', 'đau khổ vì tình', 'duyên nợ', 'tình duyên', 'cô đơn', 'lụy tình')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về vấn đề tiền tài, bế tắc tài chính, nợ nần và con đường tạo phước bền vững:
+Về nỗi đau tình cảm, sự chia ly, phản bội và cách chuyển hóa ái lụy dưới ánh sáng Duyên Khởi của Phật pháp:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Muốn giàu sang tiền bạc: gieo nhân Bố Thí Tài. Muốn thông minh trí tuệ: gieo nhân Bố Thí Pháp. Muốn khỏe mạnh trường thọ: gieo nhân Bố Thí Vô Úy."*
-*(Trích: Lời Phật dạy về Tam Chủng Bố Thí)*
+> *"Do ái sinh ưu, do ái sinh bố; ai thoát khỏi ái, không ưu không sợ."*
+*(Trích: Kinh Pháp Cú - Kệ số 212, Phẩm Hỷ Ái)*
+
+> *"Nhân duyên hội họp thì vạn sự thành; nhân duyên tan rã thì vạn vật hoại. Chấp vào cái bóng hợp tan của duyên trần chỉ tự chuốc lấy khổ lụy."*
+*(Trích: Giáo lý Duyên Khởi)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-Người đời chỉ mong hái quả giàu sang mà không chịu gieo hạt giống bố thí, lại dùng thủ đoạn gian lận gom góp thì tiền tài cũng sẽ theo ngũ gia (hỏa hoạn, ngập lụt, cướp đoạt, con hư, tù tội) mà tiêu tán. Trong cảnh khó khăn, học theo cô gái nghèo dâng hai đồng tiền: bố thí bằng nụ cười, công sức và sự chân thật để bồi đắp cội rễ âm đức.`;
+1. **Thấu Hiểu Luật Duyên Khởi Trong Tình Cảm:**
+   - Hai người gặp nhau là do nhân duyên và nợ nghiệp từ quá khứ. Khi món nợ ân tình đã trả xong, duyên tự nhiên khép lại. Cưỡng cầu giữ lại một người đã hết duyên giống như cố nắm chặt nắm cát khô – càng siết chặt cát càng chảy hết và làm đau bàn tay mình.
+2. **Đừng Lấy Lỗi Lầm Của Người Khác Để Hành Hạ Chính Mình:**
+   - Người rời bỏ hay phụ bạc ta thực chất đã giúp ta kết thúc sớm một mối nghịch duyên để ta không phải khổ đau suốt phần đời còn lại.
+   - Theo *Liễu Phàm Tứ Huấn*, muốn có lương duyên chân chính, bền vững thì trước hết tự thân ta phải tu dưỡng đức hạnh, giữ tâm trong sáng, hiếu thảo cha mẹ và tích lũy âm đức. **"Tâm ta ở tầng mây nào sẽ gặp người ở tầng mây đó"**.
+
+**Lộ Trình Hành Trì Chuyển Hóa (3 Bước Chữa Lành):**
+- **Bước 1 (Chấp Nhận & Buông Xả):** Cho phép nỗi buồn đi qua tự nhiên mà không oán hận, không tự trách. Thầm chúc bình an cho người cũ để cắt đứt sợi dây oán kết.
+- **Bước 2 (Quay Về Chăm Sóc Thân Tâm):** Dành thời gian báo hiếu cha mẹ, đọc kinh sách, tập thể thao và làm các việc thiện giúp người khổ hơn mình.
+- **Bước 3 (Niệm Phật Tịnh Hóa Ái Nhiễm):** Mỗi khi kỷ niệm cũ ùa về gây nhói lòng, hãy đặt tay lên ngực, hít sâu và niệm 10 câu *Nam Mô Quán Thế Âm Bồ Tát* hoặc *Nam Mô A Di Đà Phật*.`;
   }
 
-  // 5.4. Bệnh tật hiểm nghèo, sinh tử, thai nhi
+  // 5.3. Gia đình, hôn nhân, vợ chồng, con cái
+  if (
+    has('vợ', 'chồng', 'ngoại tình', 'ly hôn', 'mẹ chồng', 'con cái', 'dạy con', 'bất hòa gia đình', 'hôn nhân')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về đạo nghĩa vợ chồng, hóa giải bất hòa gia đình và phương pháp nuôi dạy con cái hiền tài theo gương cổ đức:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Vợ chồng con cái tụ hội trong một mái nhà đều do bốn mối nhân duyên từ tiền kiếp: Báo ân, Báo oán, Đòi nợ, Trả nợ."*
+*(Trích: Lời Phật dạy về Nhân quả gia đạo)*
+
+> *"Tích kim dị tử tôn, tử tôn vị tất năng thủ; tích thư dị tử tôn, tử tôn vị tất năng độc; bất như tích âm đức ư minh minh chi trung, dĩ vi tử tôn trường cửu chi kế."*
+> *(Để tiền cho con, con chưa chắc giữ được; để sách cho con, con chưa chắc đọc được; chi bằng tích âm đức trong chốn u minh để làm kế lâu dài cho con cháu).*
+*(Trích: Liễu Phàm Tứ Huấn & Tư Mã Ôn Công gia huấn)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Hóa Giải Oán Kết Vợ Chồng:**
+   - Nếu gặp người bạn đời nóng nảy, vô tâm hay lỗi đạo: đó là duyên "Đòi nợ" hoặc "Báo oán". Nếu ta dùng sân hận, chì chiết để đáp trả thì oán cũ chồng thêm oán mới.
+   - Hãy học theo vợ chồng Viên Liễu Phàm: Lấy sự nhẫn nhịn, bao dung, ái ngữ và tự sửa mình trước làm gốc. Khi một người trong nhà thật sự chuyển hóa tâm tánh, từ trường an hòa ấy sẽ cảm hóa người kia.
+2. **Bí Quyết Dạy Con Thành Tài (Như Con Trai Viên Thiên Khải & A Côi):**
+   - Cha mẹ chính là "người thầy đầu tiên" và là "mảnh đất phước" của con. Khi cha mẹ giữ khẩu đức (không mắng chửi, không châm biếm như Du Đô lúc chưa ngộ), hiếu kính ông bà và năng làm việc thiện âm thầm, con cái tự nhiên ngoan ngoãn, thông tuệ.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Giữ giới "Ái ngữ" trong gia đình – nói lời ấm áp, ghi nhận công sức của bạn đời và con cái thay vì chỉ trích.
+- **Bước 2:** Gia đình cùng duy trì thói quen làm việc thiện, phóng sinh và niệm Phật mỗi ngày.`;
+  }
+
+  // 5.4. Tài lộc, làm ăn thất bại, nợ nần, sự nghiệp
+  if (
+    has('tiền tài', 'làm ăn thất bại', 'nợ nần', 'phá sản', 'nghèo khó', 'bế tắc công việc', 'cầu tài lộc', 'giàu sang', 'sự nghiệp', 'thất nghiệp', 'kinh doanh')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về con đường vượt qua khủng hoảng tài chính, nợ nần, bế tắc sự nghiệp và phương pháp kiến tạo tài lộc chân chánh theo Phật pháp:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Bố thí tài được quả báo giàu sang; bố thí pháp được quả báo thông minh trí tuệ; bố thí vô úy được quả báo khỏe mạnh sống lâu."*
+*(Trích: Kinh điển Phật giáo về Tam Chủng Bố Thí)*
+
+> *"Trăm ngàn toan tính khôn ngoan của con người, chẳng bằng một phần phước đức tự nhiên của đất trời ban tặng cho người có âm đức."*
+*(Trích: Liễu Phàm Tứ Huấn)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Vì Sao Càng Chạy Theo Tiền Bạc Mà Tài Lộc Vẫn Bế Tắc?**
+   - Trong đạo Phật, tiền tài là **Quả**, còn **Bố Thí và Phụng Sự** là **Nhân**. Khi làm ăn thất bại hay nợ nần, đó là dấu hiệu phước báo tài lộc trong kho dự trữ đã vơi hoặc từng có nhân tổn phước (lừa dối, lãng phí, keo kiệt, bất hiếu).
+   - Nếu lúc ngặt nghèo mà khởi tâm gian tham, làm ăn bất chính thì càng lún sâu vào vũng lầy nghiệp báo.
+2. **Phương Pháp Xoay Chuyển Vận Tài Lộc Của Viên Liễu Phàm:**
+   - **Lấy Chánh Mạng làm gốc:** Kinh doanh, làm việc bằng cái tâm chân thật, đặt lợi ích và sự an toàn của khách hàng/đối tác lên trên hết (*"Lợi người là Chân"*).
+   - **Tích phước ngay khi chưa có tiền:** Như cô gái nghèo dâng 2 đồng tiền trong *Liễu Phàm Tứ Huấn*, khi đang nợ nần chưa có tiền bố thí, hãy bố thí bằng công sức, bằng nụ cười, bằng sự tận tụy trong công việc và lòng khiêm hạ (Quẻ Khiêm).
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1 (Tiết Kiệm Tích Phước):** Trân quý từng hạt cơm, giọt nước, đồng tiền; không tiêu xài phung phí để bảo toàn phước lực.
+- **Bước 2 (Tập Hạnh Bố Thí Nhỏ Đều Đặn):** Trích một phần rất nhỏ thu nhập giúp người cơ nhỡ hoặc phóng sinh với tâm chí thành.
+- **Bước 3 (Kiên Trì Chánh Niệm):** Giữ tâm bình tĩnh sáng suốt, niệm Phật cầu trí tuệ để tìm ra hướng đi mới chân chánh.`;
+  }
+
+  // 5.5. Lo âu, trầm cảm, mất ngủ, bất an, áp lực tinh thần
+  if (
+    has('lo âu', 'trầm cảm', 'mất ngủ', 'bất an', 'sợ hãi', 'stress', 'áp lực', 'mệt mỏi', 'chán nản', 'tuyệt vọng', 'trống rỗng')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về cách hóa giải nỗi lo âu, trầm cảm, mất ngủ, sự bất an và áp lực tinh thần nặng nề:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Tâm không挂 ngại (vướng bận); vì không挂 ngại nên không có sợ hãi, xa lìa mọi mộng tưởng điên đảo, đạt đến cứu cánh Niết-bàn."*
+*(Trích: Bát Nhã Ba La Mật Đa Tâm Kinh)*
+
+> *"Ưng vô sở trụ nhi sinh kỳ tâm."*
+> *(Nên không dính mắc vào bất cứ chỗ nào mà phát khởi tâm thanh tịnh).*
+*(Trích: Kinh Kim Cang)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Nguồn Gốc Của Sự Kiệt Sức Tâm Thức:**
+   - Tâm lý lo âu, mất ngủ và trầm cảm sinh ra khi ta gồng mình gánh vác quá nhiều kỳ vọng, sợ mất mát, sợ phán xét và để cho hàng vạn suy nghĩ tiêu cực quay cuồng không ngừng nghỉ (tâm viên ý mã).
+   - Theo *Kinh Lăng Nghiêm*, những nỗi sợ hãi và buồn tủi ấy chỉ là **"khách trần phiền não"** (người khách ghé trọ và hạt bụi bay trong nắng), còn Bản tâm chân thật của đạo hữu là ông chủ ngôi nhà vốn dĩ luôn bình an, sáng suốt và bất động.
+2. **Phương Thuốc Dưỡng Tâm Từ Bi:**
+   - Hãy dịu dàng và từ bi với chính bản thân mình trước tiên. Đừng đòi hỏi mình phải hoàn hảo, đừng tự dằn vặt những chuyện đã qua.
+
+**Lộ Trình Hành Trì Chuyển Hóa (Pháp An Thần Mỗi Đêm):**
+- **Bước 1 (Thở Bụng Buông Thư):** Nằm ngửa thả lỏng toàn thân từ đỉnh đầu xuống ngón chân; hít vào bụng phình nhẹ (4 giây), thở ra bụng xẹp êm (6 giây), buông hết mọi gánh nặng xuống mặt đất.
+- **Bước 2 (Nghe Chuông Chánh Niệm & Niệm Phật):** Vào mục **Thiền Định** của ứng dụng, thỉnh 3 tiếng chuông trầm ấm và niệm thầm *Nam Mô A Di Đà Phật* từ 1 đến 10 theo hơi thở.
+- **Bước 3 (Tiếp Xúc Thiên Nhiên & Làm Việc Thiện):** Ban ngày bước ra ánh nắng sớm, chăm sóc cây cối hoặc giúp đỡ một người khó khăn để khơi dậy nguồn năng lượng tích cực ấm áp.`;
+  }
+
+  // 5.6. Ăn chay, phóng sinh, sát sinh
+  if (
+    has('ăn chay', 'phóng sinh', 'sát sinh', 'ăn mặn', 'thịt chúng sinh')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về ý nghĩa chân thật của việc **Ăn chay, Phóng sinh** và戒 trừ sát nghiệp theo kinh điển cùng lời dạy của Viên Liễu Phàm và Táo Thần:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Tất cả chúng sinh đều sợ gậy gộc, tất cả đều sợ cái chết. Lấy lòng mình suy ra lòng người, chớ nên giết hại, chớ bảo người giết."*
+*(Trích: Kinh Pháp Cú - Kệ số 129, Phẩm Hình Phạt)*
+
+> *"Trong các tội ác, sát sinh là nặng nhất; trong các công đức, phóng sinh không giết hại là đứng đầu."*
+*(Trích: Đại Trí Độ Luận)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Bài Học Phóng Sinh Chân Thật Từ Du Tịnh Ý Công:**
+   - Táo Thần từng quở trách Du Đô: Tham gia hội phóng sinh chỉ để có tên trong danh sách với bạn bè, còn trong bếp nhà mình thì vẫn ngày ngày cắt cổ gà, mổ bụng cá, lòng không mảy may thương xót!
+   - Phóng sinh chân thật bắt đầu từ **Phóng sinh trên bàn ăn và trong tâm niệm**: giảm bớt ăn thịt chúng sinh, không tự tay giết hại, không đặt mua con vật để người khác đi bắt (vì đặt mua trước sẽ kích thích người đánh bắt làm hại thêm nhiều sinh mạng).
+2. **Ăn Chay Quan Trọng Nhất Là "Tâm Chay":**
+   - Ăn chay trường hay ăn chay kỳ (2 ngày, 4 ngày, 10 ngày/tháng) đều rất quý báu tùy theo hoàn cảnh sức khỏe và gia đình, miễn là giữ tâm từ bi, không chấp ngã khinh chê người còn ăn mặn, và giữ cái miệng không "ăn thịt người" bằng lời nói cay độc!
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Tập ăn chay các ngày vía hoặc thập trai/lục trai với tâm hoan hỷ thương xót muôn loài.
+- **Bước 2:** Khi gặp con vật sắp bị giết ngoài chợ, tùy duyên mua cứu thả về môi trường sống tự nhiên và niệm *Nam Mô A Di Đà Phật* quy y cho chúng.`;
+  }
+
+  // 5.7. Bệnh tật hiểm nghèo, sinh tử, cầu siêu, thai nhi
   if (
     has('ung thư', 'bệnh tật', 'sợ chết', 'cầu siêu', 'người mới mất', 'thai nhi', 'phá thai', '49 ngày', 'chết')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về bệnh tật hiểm nghèo, sự đối diện sinh tử và phương pháp sám hối giải nghiệp:
+Về cách đối diện bệnh tật hiểm nghèo, sự sinh tử, cầu siêu cho người mất và sám hối hóa giải nghiệp thai nhi:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Thân này như bọt nước, mạng như ngọn đèn trước gió. Tâm thanh tịnh thì thoát ngoài sinh tử."*
-*(Trích: Kinh Kim Cang)*
+> *"Thân này như bọt nước, mạng như ngọn đèn trước gió. Tâm thanh tịnh buông xả vạn duyên thì tự tại vượt thoát sinh tử."*
+*(Trích: Kinh Kim Cang & Kinh Bát Đại Nhân Giác)*
 
-**Khai Thị Từ Bần Đạo:**
-- **Ba nguyên nhân bệnh:** Thân bệnh do ăn uống sai cách (chữa bằng y học) - Tâm bệnh do ưu sầu oán giận (chữa bằng buông xả, thiền định) - Nghiệp bệnh do sát sinh hại mạng (bắt buộc phải ăn chay, phóng sinh, sám hối và niệm Phật hồi hướng mới tiêu trừ).
-- Với thai nhi bị bỏ rơi: Cha mẹ thành tâm dập đầu sám hối trước Phật, ăn chay niệm Phật hồi hướng ánh sáng tiếp dẫn của Phật A Di Đà cho linh nhi được siêu thoát.`;
+> *"Khi có bệnh nặng, hãy phát tâm đại sám hối, đem thân mạng giao phó trọn vẹn cho Đức Phật A Di Đà: Nếu thọ mạng còn thì bệnh mau lành để tu tiếp; nếu thọ mạng hết thì liền theo Phật về Tây Phương Cực Lạc."*
+*(Trích: Ấn Quang Đại Sư Văn Sao)*
+
+**Luận Giải & Khai Thị Cốt Tủy:**
+1. **Ba Căn Nguyên Của Bệnh Tật & Cách Chữa:**
+   - **Thân bệnh** (do thời tiết, ăn uống, sinh hoạt): Tuân thủ phác đồ điều trị của y bác sĩ.
+   - **Tâm bệnh** (do uất ức, oán giận, lo âu lâu ngày): Chữa bằng sự tha thứ, buông xả và thiền định.
+   - **Nghiệp bệnh** (do oan gia trái chủ, sát nghiệp tiền kiếp và hiện kiếp): Chữa bằng **Chí thành sám hối, ăn chay, phóng sinh, in kinh bố thí và chuyên niệm danh hiệu Phật A Di Đà / Quán Thế Âm Bồ Tát** hồi hướng cho các oan gia trái chủ.
+2. **Cầu Siêu 49 Ngày & Sám Hối Thai Nhi:**
+   - Theo *Kinh Địa Tạng*, trong 49 ngày sau khi mất (hoặc đối với các linh nhi bị bỏ rơi), nếu cha mẹ và người thân ăn chay, làm việc đại thiện, tụng kinh niệm Phật hồi hướng thì người mất được 7 phần công đức siêu thoát, người sống cũng tiêu trừ tội chướng nặng nề.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Thành tâm đối trước Phật đài phát lồ sám hối lỗi lầm quá khứ, nguyện không tái phạm.
+- **Bước 2:** Mỗi ngày trì niệm 1.000 câu *Nam Mô A Di Đà Phật* hồi hướng trực tiếp cho các oan gia trái chủ và hương linh sớm sinh về cõi lành.`;
+  }
+
+  // 5.8. Công sở, đồng nghiệp nói xấu, thị phi, tiểu nhân hãm hại
+  if (
+    has('đồng nghiệp', 'công sở', 'nói xấu', 'thị phi', 'tiểu nhân', 'hãm hại', 'đấu đá', 'sếp', 'cấp trên')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về cách ứng xử trí tuệ và bình an trước cảnh thị phi, đồng nghiệp nói xấu sau lưng hay tiểu nhân đố kỵ nơi công sở:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Người đời khen chê đều có định số; người quân tử chỉ sợ đức hạnh mình chưa dày, chẳng sợ người ngoài không biết đến mình."*
+*(Trích: Liễu Phàm Tứ Huấn)*
+
+> *"Như tảng đá kiên cố, không lay động trước gió; bậc trí tuệ an nhiên, giữa lời khen tiếng chê."*
+*(Trích: Kinh Pháp Cú - Kệ số 81, Phẩm Hiền Trí)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Nhìn Thị Phi Công Sở Qua Lăng Kính Liễu Phàm & Du Tịnh Ý:**
+   - Khi bị người khác nói xấu hay cản trở, trước hết hãy quay vào trong tự xét (*"Hành hữu bất đắc, phản cầu chư kỷ"*): mình có từng vô tình kiêu ngạo, khoe tài hay thiếu khéo léo không? Nếu có thì lập tức sửa đổi theo đức Khiêm (Quẻ Địa Sơn Khiêm).
+   - Nếu mình hoàn toàn ngay thẳng mà vẫn bị ganh ghét: Hãy mừng vì người nói xấu đang tự gánh lấy ác nghiệp khẩu đức và san sẻ phước báo của họ sang cho người nhẫn nhịn là ta!
+2. **Bốn Nguyên Tắc Vàng Nơi Công Sở:**
+   - **Không tham gia hội bàn tán thị phi:** Ai nói chuyện xấu của người thứ ba, chỉ mỉm cười lắng nghe rồi chuyển sang lời tích cực (*"Thành nhân chi mỹ"*).
+   - **Nhường danh, nhận phần việc khó:** Như Liễu Phàm dạy, có công lao hãy chia sẻ cho tập thể; gặp việc khó khăn hãy dũng cảm gánh vác.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Giữ thái độ lịch sự, chuyên nghiệp và mỉm cười từ hòa ngay cả với người không ưa mình.
+- **Bước 2:** Dùng năng lực thực chất và tâm lượng rộng lớn để hóa giải mọi đố kỵ.`;
+  }
+
+  // 5.9. Bói toán, tử vi, phong thủy, xem ngày giờ, mê tín vs chánh tín
+  if (
+    has('bói toán', 'tử vi', 'phong thủy', 'tướng số', 'xem bói', 'năm hạn', 'tam tai', 'sao xấu', 'mê tín')
+  ) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Về cái nhìn chuẩn xác của Phật giáo và *Liễu Phàm Tứ Huấn* đối với việc xem bói toán, tử vi, tướng số, phong thủy và hạn tam tai:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+> *"Tướng tùy tâm sinh, tướng tùy tâm diệt; phong thủy tốt nhất ở thế gian chính là tâm địa lương thiện của con người."*
+*(Trích: Cổ đức Phật giáo & Yếu chỉ Liễu Phàm Tứ Huấn)*
+
+> *"Ngày nào tâm làm lành, nói lời lành, nghĩ điều lành thì ngày ấy đều là ngày hoàng đạo tốt lành nhất!"*
+*(Trích: Kinh Nhật Nhật Hảo Nhật)*
+
+**Luận Giải & Dẫn Ý Sâu Sắc:**
+1. **Tại Sao Tử Vi & Bói Toán Chỉ Đúng Với Người Phàm Phu?**
+   - Câu chuyện của Viên Liễu Phàm là minh chứng vĩ đại nhất: Khổng tiên sinh dùng Hoàng Cực Số tính đúng từng hột gạo, từng kỳ thi của Liễu Phàm suốt 20 năm chỉ vì lúc đó Liễu Phàm sống buông xuôi theo nghiệp cũ.
+   - Ngay từ ngày gặp Thiền sư Vân Cốc, khi Liễu Phàm phát tâm sám hối và làm 3.000 việc thiện thì **toàn bộ lá số tử vi của Khổng tiên sinh đều trật hết**: số không đỗ Tiến sĩ lại đỗ Tiến sĩ, số không có con lại sinh con trai khỏe mạnh, số chết năm 53 tuổi lại sống thọ đến 74 tuổi!
+2. **Chuyển Hóa Năm Hạn, Sao Xấu Bằng Phước Đức Nội Tâm:**
+   - Phong thủy ngôi nhà không thắng nổi "phong thủy của tấm lòng". Người có tâm từ bi, hiếu thảo, khiêm nhường và tích âm đức thì ở đâu đất trời cũng che chở, mọi sao hạn tai ách đều tự động hóa giải.
+
+**Lộ Trình Hành Trì Chuyển Hóa:**
+- **Bước 1:** Không hoang mang lo sợ trước lời phán của thầy bói hay hạn tuổi.
+- **Bước 2:** Muốn giải hạn, hãy đi phóng sinh, giúp người nghèo khổ và giữ tâm thanh tịnh niệm Phật.`;
   }
 
   // =========================================================================
   // 6. DYNAMIC COMPASSIONATE SCRIPTURE-GROUNDED ENGINE (CÂU HỎI BẤT KỲ)
-  // (Định vị chuẩn xác câu hỏi của người dùng và tạo ra bài giảng trực diện,
-  // dẫn ý sâu sắc với trích đoạn kinh sách có sẵn trong app)
+  // (Phân tích ngữ nghĩa chuyên sâu câu hỏi bất kỳ của người dùng, chọn lọc
+  // đúng trọng tâm kinh điển và đưa ra lời giải đáp trực diện, chính xác)
   // =========================================================================
 
   const cleanQuery = raw.replace(/[?!.,]/g, '').trim();
 
-  return `**Nam Mô A Di Đà Phật.**
-
-Kính chào thiện tri thức. Lắng lòng trước nỗi niềm băn khoăn của đạo hữu về vấn đề: **"${raw}"**, bần đạo xin cùng đạo hữu soi sáng dưới lăng kính Tam Tạng Giáo Điển và 4 bộ kinh báu đã tích hợp trong ứng dụng:
-
-**Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Ý dẫn đầu các pháp, Ý làm chủ, ý tạo. Nếu với ý thanh tịnh, nói năng hay hành động, an lạc bước theo sau, như bóng không rời hình."*
+  // Select tailored scripture quotes based on focusArea or subtle keywords in query
+  let primaryQuotes = `> *"Ý dẫn đầu các pháp, Ý làm chủ, ý tạo. Nếu với ý thanh tịnh, nói năng hay hành động, an lạc bước theo sau, như bóng không rời hình."*
 *(Trích: Kinh Pháp Cú - Kệ số 2, Phẩm Song Yếu)*
 
 > *"Mệnh do ngã tác, phúc tự kỷ cầu. Lời thánh hiền dạy không chút dối trá."*
-*(Trích: Liễu Phàm Tứ Huấn - Thiên 1: Lập Mệnh Chi Học)*
+*(Trích: Liễu Phàm Tứ Huấn - Thiên 1: Lập Mệnh Chi Học)*`;
 
-> *"Tịnh hóa ý niệm chính là gốc rễ của mọi sự tu trì. Tâm thanh tịnh thì vạn nghiệp tự chuyển."*
-*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký)*
+  if (focusArea === 'du_tinh_y' || has('ý niệm', 'tâm ý', 'giả dối', 'táo thần', 'du đô')) {
+    primaryQuotes = `> *"Ý ác thâm căn, hư danh lộng lẫy! Làm việc thiện cốt ở tâm chí thành, đâu phải thứ để mua chuộc quỷ thần!"*
+*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký - Lời Táo Thần Trương Nhất)*
 
-> *"Một câu A Di Đà Phật, niệm niệm trừ diệt tám mươi ức kiếp tội nặng sinh tử."*
+> *"Ý dẫn đầu các pháp, Ý làm chủ, ý tạo. Nếu với ý thanh tịnh, nói năng hay hành động, an lạc bước theo sau, như bóng không rời hình."*
+*(Trích: Kinh Pháp Cú - Kệ số 2, Phẩm Song Yếu)*`;
+  } else if (focusArea === 'a_di_da' || has('niệm phật', 'tịnh độ', 'cực lạc', 'vãng sinh', 'a di đà')) {
+    primaryQuotes = `> *"Một câu A Di Đà Phật, niệm niệm trừ diệt tám mươi ức kiếp tội nặng sinh tử."*
 *(Trích: Kinh Quán Vô Lượng Thọ)*
 
+> *"Đôn luân tận phận, nhàn tà tồn thành, chư ác mạc tác, chúng thiện phụng hành, tín nguyện niệm Phật, cầu sinh Tây Phương."*
+*(Trích: Ấn Quang Đại Sư Gia Ngôn Lục)*`;
+  } else if (focusArea === 'kinh_dien' || has('kinh', 'phật dạy', 'giác ngộ', 'giải thoát')) {
+    primaryQuotes = `> *"Thập thiện nghiệp là cội rễ của an lạc thế gian và giải thoát xuất thế gian. Trong mười nghiệp ấy, Ý nghiệp là cội nguồn chỉ huy tất cả."*
+*(Trích: Kinh Thập Thiện Nghiệp Đạo)*
+
+> *"Ưng vô sở trụ nhi sinh kỳ tâm."*
+*(Trích: Kinh Kim Cang Bát Nhã Ba La Mật)*`;
+  }
+
+  return `**Nam Mô A Di Đà Phật.**
+
+Kính chào thiện tri thức. Lắng lòng trước câu hỏi và trăn trở của đạo hữu về vấn đề: **"${raw}"**, bần đạo xin cùng đạo hữu soi chiếu thấu đáo dưới ánh sáng của Tam Tạng Giáo Điển và 4 bộ kinh sách báu trong ứng dụng:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+${primaryQuotes}
+
+> *"Từ nay về sau, phải dứt khoát quét sạch mọi vọng niệm tham sân, đố kỵ, hư danh... Chỉ cần có lợi cho người thì tận tâm tận lực làm với tấm lòng chí thành trọn đời."*
+*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký)*
+
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-1. **Quán Chiếu Duyên Khởi & Nghiệp Báo Nơi "${cleanQuery}":**
-   - Vạn sự vạn vật trên cõi đời này xảy ra không bao giờ là ngẫu nhiên hay định mệnh trói buộc. Mọi vướng mắc, khó khăn trong vấn đề "${cleanQuery}" đều là sự biểu hiện của các hạt giống nghiệp (chủng tử) trong tạng thức A-lại-da gặp hoàn cảnh bên ngoài (duyên) mà trổ quả.
-   - Khi hiểu được lý **Duyên Khởi và Nhân Quả**, đạo hữu sẽ chấm dứt tâm lý oán trời trách người, quay về nương tựa nơi chính tâm mình.
+1. **Nhìn Thấu Bản Chất Vấn Đề "${cleanQuery}" Qua Lăng Kính Nhân Quả & Duyên Khởi:**
+   - Trong đạo Phật, không có bất kỳ hoàn cảnh hay khúc mắc nào tự nhiên sinh ra mà không có nhân duyên. Vấn đề *"${cleanQuery}"* mà đạo hữu đang suy ngẫm chính là sự tương tác giữa **Nhân (tâm niệm, hành vi trong quá khứ và hiện tại)** với **Duyên (hoàn cảnh, con người xung quanh)**.
+   - Khi giữ được chánh kiến sáng suốt, đạo hữu sẽ không bị ngoại cảnh làm cho hoang mang hay oán trách, mà nắm quyền chủ động xoay chuyển ngay từ nơi tâm thức của chính mình.
 
-2. **Bài Học Chuyển Hóa Từ "Liễu Phàm Tứ Huấn":**
-   - Thiền sư Vân Cốc từng nhắc nhở Liễu Phàm: Người phàm bị nghiệp quá khứ dẫn dắt vì tâm luôn chạy theo vọng niệm. Muốn chuyển dời hoàn cảnh trước mắt, đạo hữu phải dũng cảm phát khởi **Ba Loại Tâm Sửa Lỗi**: *Sỉ tâm* (biết hổ thẹn với lương tâm), *Úy tâm* (kính sợ luật nhân quả), và *Dũng tâm* (dũng mãnh sửa đổi thói quen xấu).
-   - Hãy nhớ: **"Lợi người là Chân, lợi mình là Giả"**. Khi giải quyết việc này với tâm lượng vô tư vì lợi ích của người khác, tự nhiên phước lành sẽ bảo bọc đạo hữu.
+2. **Soi Chiếu Từ "Liễu Phàm Tứ Huấn" (Phương Pháp Sửa Mình & Lập Mệnh):**
+   - Thiền sư Vân Cốc khai thị cho Viên Liễu Phàm: Người biết tu sửa không bao giờ chịu khuất phục trước nghịch cảnh. Để giải quyết trọn vẹn vấn đề này, đạo hữu hãy khởi lên **Ba Tâm Sửa Lỗi**: *Sỉ tâm* (nhìn nhận trung thực phần thiếu sót của mình), *Úy tâm* (kính sợ luật nhân quả vi tế), và *Dũng tâm* (dứt khoát thay đổi thói quen cũ ngay hôm nay).
+   - Hãy lấy tiêu chuẩn **"Lợi người là Chân thiện, Khiêm cung là gốc phước"** làm kim chỉ nam trong mọi quyết định.
 
-3. **Bài Học Cảnh Tỉnh Từ "Du Tịnh Ý Công":**
-   - Táo Thần từng quở trách Du Đô: *"Ý ác thâm căn, hư danh lộng lẫy"*. Nhiều khi ngoài mặt ta tỏ ra bình thản hoặc nói lời đạo đức, nhưng bên trong vẫn còn ấm ức, so đo hoặc mong cầu người khác khen ngợi.
-   - Hãy học theo Du Đô trở thành **Tịnh Ý Đạo Nhân**: Canh chừng từng khởi tâm động niệm vi tế, hễ thấy một tia bất an, giận hờn hay tham cầu vừa manh nha, lập tức niệm một câu *Nam Mô A Di Đà Phật* để dập tắt ngay từ gốc.
+3. **Soi Chiếu Từ "Du Tịnh Ý Công" & "Tịnh Độ Tông" (Tịnh Hóa Ý Niệm Gốc):**
+   - Táo Thần Trương Nhất nhắc nhở chúng ta: Mọi sự chuyển hóa bền vững đều bắt đầu từ việc làm trong sạch **Ý nghiệp** nơi phòng kín – dẹp bỏ sự so đo, nóng nảy và mong cầu hư danh.
+   - Kết hợp cùng lời dạy của Tổ sư Ấn Quang: Làm tròn bổn phận đạo nghĩa trước mắt, giữ lòng chân thành từ ái và nương tựa câu hồng danh *Nam Mô A Di Đà Phật* để tâm trí luôn sáng suốt, định tĩnh.
 
-4. **Yếu Chỉ Tịnh Độ & Lời Dạy Của Tổ Sư Ấn Quang:**
-   - Trong mọi hoàn cảnh thuận hay nghịch: *"Đôn luân tận phận, nhàn tà tồn thành, chư ác mạc tác, chúng thiện phụng hành"*.
-   - Đem trọn vẹn tâm ý hướng về cõi Tây Phương Cực Lạc, nương tựa vào 48 đại nguyện cứu độ của Đức Phật A Di Đà để tâm hồn luôn được an định, sáng suốt vượt qua mọi sóng gió Ta-bà.
-
-**Lộ Trình Hành Trì Chuyển Hóa (4 Bước Cụ Thể):**
-- **Bước 1 (Định Tâm & Thở Chánh Niệm):** Dành 10 phút ngồi yên, hít thở sâu, thầm niệm 10 câu hồng danh *Nam Mô A Di Đà Phật* theo phương pháp Thập Niệm Ký Số để tâm phẳng lặng như mặt nước hồ thu.
-- **Bước 2 (Soi Chiếu Ý Niệm):** Tự vấn lương tâm: Trong vấn đề "${cleanQuery}" này, tâm mình đang dính mắc vào điều gì? Có đang giận hờn, mong cầu hay sợ hãi không? Nhận biết rõ ràng để buông xả.
-- **Bước 3 (Thực Hành Âm Đức):** Hành động giúp ích cho những người liên quan với tâm "Tam luân không tịch" – làm việc thiện âm thầm không cầu báo đáp, không khoe khoang.
-- **Bước 4 (Hồi Hướng Công Đức):** Đem công đức tu tập này chí thành hồi hướng cho cửu huyền thất tổ, oan gia trái chủ và pháp giới chúng sinh đồng an lạc.`;
+**Lộ Trình Hành Trì Chuyển Hóa (4 Bước Thiết Thực):**
+- **Bước 1 (Tĩnh Tâm Quán Chiếu):** Dành 5–10 phút hít thở sâu chánh niệm, niệm 10 câu *Nam Mô A Di Đà Phật* theo pháp Thập Niệm Ký Số để tâm lắng dịu mọi xao động.
+- **Bước 2 (Tùy Tâm Nhi Cải):** Xác định rõ trong việc *"${cleanQuery}"* này, đâu là điều mình có thể chủ động làm tốt hơn bằng lòng từ bi, nhẫn nhịn và trung thực; đâu là vọng tưởng lo âu cần buông xả.
+- **Bước 3 (Bồi Đắp Âm Đức):** Thực hành những việc lành cụ thể giúp ích cho gia đình, đồng nghiệp và người xung quanh một cách âm thầm không cầu báo đáp.
+- **Bước 4 (Ghi Sổ Phản Tỉnh & Hồi Hướng):** Mỗi tối kiểm điểm lại tâm niệm trong mục **Công Quá Cách (Sổ Tâm)** và hồi hướng công đức lành cho tất cả chúng sinh đồng an lạc.`;
 }
+
