@@ -462,6 +462,8 @@ app.post('/api/tts', async (req: Request, res: Response) => {
       res.json({
         audioUrl: `data:audio/mp3;base64,${base64Mp3}`,
         format: 'audio/mp3',
+        voice: 'google-vi',
+        sourceGender: 'female',
       });
       return;
     }

@@ -67,6 +67,8 @@ export default async function handler(req: any, res: any) {
       return res.status(200).json({
         audioUrl: `data:audio/mp3;base64,${base64Mp3}`,
         format: 'audio/mp3',
+        voice: 'google-vi',
+        sourceGender: 'female',
       });
     }
 

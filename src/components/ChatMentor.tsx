@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ChatMessage, FocusArea } from '../types';
 import { getQuestionsForFocusArea } from '../data/scriptures';
 import { getTailoredDiscourse } from '../utils/fallbackDiscourse';
+import { generateNaturalMonkReply } from '../utils/naturalMonkReply';
 import { getChapterForCitation } from '../utils/scriptureMatcher';
-import { speakBuddhistMaster, stopSpeaking, unlockSpeechAudio } from '../utils/speech';
+import { MonkVoicePreset, speakBuddhistMaster, stopSpeaking, unlockSpeechAudio } from '../utils/speech';
 import { LiveVoiceSanctuary } from './LiveVoiceSanctuary';
 import { 
   Mic,
@@ -354,6 +355,39 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const handleVoiceConversation = async (question: string): Promise<string> => {
+    const clean = question.trim();
+    if (!clean) return '';
+
+    const cleanHistory = messagesRef.current
+      .filter((m) => m.id !== 'welcome' && m.content.trim().length > 0)
+      .map((m) => ({ id: m.id, role: m.role, content: m.content }));
+
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: clean,
+      timestamp: Date.now(),
+    };
+
+    const { spokenReply } = generateNaturalMonkReply(clean, focusArea, [
+      ...cleanHistory,
+      { id: userMsg.id, role: userMsg.role, content: userMsg.content },
+    ]);
+
+    const assistantMsg: ChatMessage = {
+      id: `assistant-${Date.now() + 1}`,
+      role: 'assistant',
+      content: spokenReply,
+      timestamp: Date.now() + 1,
+    };
+
+    const nextMessages = [...messagesRef.current, userMsg, assistantMsg];
+    messagesRef.current = nextMessages;
+    setMessages(nextMessages);
+    return spokenReply;
+  };
+
   const handleSpeech = (id: string, text: string) => {
     if (speakingId === id) {
       stopSpeaking();
@@ -361,12 +395,19 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       return;
     }
 
+    const saved = localStorage.getItem('khaitam_monk_voice_preset');
+    const preset: MonkVoicePreset =
+      saved === 'deep_monk' || saved === 'browser_male' || saved === 'warm_male'
+        ? saved
+        : 'warm_male';
+
     setSpeakingId(id);
     speakBuddhistMaster(
       text,
       () => setSpeakingId(id),
       () => setSpeakingId(null),
-      () => setSpeakingId(null)
+      () => setSpeakingId(null),
+      { preset }
     );
   };
 
@@ -878,7 +919,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         isOpen={isVoiceModalOpen}
         focusArea={focusArea}
         onClose={() => setIsVoiceModalOpen(false)}
-        onAskQuestion={(q) => handleSend(q, { skipStream: true })}
+        onAskQuestion={handleVoiceConversation}
       />
     </div>
   );
