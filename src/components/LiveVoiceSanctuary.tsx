@@ -384,7 +384,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         line,
         () => {
           if (!isOpenRef.current) return;
-          setVoiceNotice(null);
           setVoicePhase('speaking');
           if (afterSpeakListen) {
             armBargeIn();
@@ -418,6 +417,10 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             if (afterSpeakListen && sessionActiveRef.current && !isPausedRef.current) {
               scheduleListenAfter(1100);
             }
+          },
+          onPlatformVoiceTip: (tip) => {
+            if (!isOpenRef.current) return;
+            setVoiceNotice(tip);
           },
         }
       );
@@ -629,7 +632,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       </div>
 
       {/* Main Centerpiece — Pure Hands-Free Conversation with Meditating Monk */}
-      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-4 py-4 gap-4">
+      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-4 py-2.5 gap-3">
         {/* Live Status Pill */}
         <div
           className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium tracking-wide transition-all shrink-0 text-center ${statusBadgeClass}`}
@@ -667,12 +670,12 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           {(phase === 'listening' || phase === 'speaking') && (
             <>
               <div
-                className={`absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border-2 ${
+                className={`absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full border-2 ${
                   phase === 'listening' ? 'border-emerald-400/50' : 'border-[#C5A059]/60'
                 } animate-halo-ripple pointer-events-none`}
               />
               <div
-                className={`absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border ${
+                className={`absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full border ${
                   phase === 'listening' ? 'border-emerald-300/40' : 'border-[#E8CFA0]/45'
                 } animate-halo-ripple-delayed pointer-events-none`}
               />
@@ -681,7 +684,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
           {phase === 'speaking' && bargeInArmed && bargeLevel > 0.12 && (
             <div
-              className="absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border-2 border-emerald-400/70 pointer-events-none transition-transform duration-100"
+              className="absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full border-2 border-emerald-400/70 pointer-events-none transition-transform duration-100"
               style={{
                 transform: `scale(${bargeScale})`,
                 opacity: Math.min(0.85, bargeLevel * 1.1),
@@ -690,7 +693,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           )}
 
           <div
-            className={`relative w-52 h-52 sm:w-60 sm:h-60 rounded-full p-1.5 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] shadow-2xl transition-all duration-700 ${
+            className={`relative w-44 h-44 sm:w-52 sm:h-52 rounded-full p-1.5 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] shadow-2xl transition-all duration-700 ${
               phase === 'speaking' || phase === 'thinking'
                 ? 'animate-subtle-glow'
                 : phase === 'listening'
@@ -720,7 +723,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             </div>
           )}
 
-          <div className="rounded-2xl bg-[#1F1610]/78 border border-[#C5A059]/30 px-4 sm:px-6 py-3.5 backdrop-blur-xs shadow-lg max-h-36 overflow-y-auto">
+          <div className="rounded-2xl bg-[#1F1610]/78 border border-[#C5A059]/30 px-4 sm:px-6 py-3 backdrop-blur-xs shadow-lg max-h-52 sm:max-h-44 overflow-y-auto">
             <p className="font-serif text-[14px] sm:text-[15.5px] leading-relaxed text-[#FAF3E3]">
               {spokenSubtitle}
             </p>

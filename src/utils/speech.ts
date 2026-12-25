@@ -337,10 +337,88 @@ export interface SpeakOptions {
   maxChars?: number;
   /** Called when neither browser nor server offers a genuine native Vietnamese male voice. */
   onNoMaleVoice?: (message: string) => void;
+  /** Called when Android Chrome may override utterance.voice with the system default (often female). */
+  onPlatformVoiceTip?: (message: string) => void;
+}
+
+export const ANDROID_MALE_VOICE_TIP =
+  'Nếu trên máy vẫn nghe giọng nữ (do Chrome Android tự dùng giọng mặc định của điện thoại): vào Cài đặt › Quản lý chung › Chuyển văn bản thành giọng nói › Google › Tiếng Việt › chọn Giọng III hoặc V (nam).';
+
+export function isAndroidBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /android/i.test(navigator.userAgent || '');
+}
+
+async function tryServerMaleTts(
+  preparedText: string,
+  ttsLimit: number,
+  generation: number,
+  onStart?: () => void,
+  onEnd?: () => void,
+  onError?: () => void
+): Promise<boolean> {
+  if (serverHasNoMaleVoice) return false;
+  try {
+    const controller = new AbortController();
+    activeAbortController = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({ text: preparedText.slice(0, ttsLimit) }),
+    });
+    clearTimeout(timeoutId);
+    if (activeAbortController === controller) activeAbortController = null;
+
+    if (generation !== playbackGeneration) return true;
+
+    const contentType = response.headers.get('content-type') || '';
+    if (response.ok && contentType.includes('application/json')) {
+      const data = await response.json();
+      if (generation !== playbackGeneration) return true;
+
+      if (
+        data?.sourceGender === 'male' &&
+        data?.audioUrl &&
+        typeof data.audioUrl === 'string' &&
+        data.audioUrl.includes(',')
+      ) {
+        const base64 = data.audioUrl.split(',')[1];
+        const binaryString = window.atob(base64);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+
+        await playNaturalMaleAudioBuffer(
+          bytes.buffer,
+          generation,
+          onStart,
+          onEnd,
+          () => {
+            if (generation === playbackGeneration) {
+              onError?.();
+            }
+          }
+        );
+        return true;
+      }
+
+      if (data?.noNativeMaleVoice) {
+        serverHasNoMaleVoice = true;
+      }
+    }
+  } catch {
+    if (generation !== playbackGeneration) return true;
+  }
+  return false;
 }
 
 /**
  * Speaks strictly in a genuine native Vietnamese MALE voice at natural pitch (1.0) & calm pace.
+ * On Android (where Chromium issue #331977824 can ignore utterance.voice and use OS default),
+ * checks configured official server male TTS first before falling back to native male voice.
  * Never pitch-shifts or falls back to a female voice.
  */
 export async function speakBuddhistMaster(
@@ -364,76 +442,59 @@ export async function speakBuddhistMaster(
     return;
   }
 
-  // 1. Prefer verified native Vietnamese male voice directly in the browser (zero latency, crisp, natural)
+  const ttsLimit = options?.maxChars ?? 680;
+  const android = isAndroidBrowser();
+
+  // On Android, prefer official server male MP3 FIRST when configured so OS default female voice cannot override it
+  if (android) {
+    const playedServer = await tryServerMaleTts(
+      preparedText,
+      ttsLimit,
+      generation,
+      onStart,
+      onEnd,
+      onError
+    );
+    if (playedServer || generation !== playbackGeneration) return;
+  }
+
+  // Prefer verified native Vietnamese male voice directly in the browser (e.g., Edge NamMinh, Windows An, Android Google 3/5)
   const native = await getVietnameseMaleVoice();
   if (generation !== playbackGeneration) return;
   if (native.isNativeMale && native.voice) {
+    if (android && !native.voice.default) {
+      options?.onPlatformVoiceTip?.(ANDROID_MALE_VOICE_TIP);
+    }
+    try {
+      console.info('[KhaiTam Voice]', {
+        name: native.voice.name,
+        voiceURI: native.voice.voiceURI,
+        lang: native.voice.lang,
+        default: native.voice.default,
+      });
+    } catch {
+      // Ignore logging issues
+    }
     speakWithNativeMaleVoice(preparedText, native.voice, generation, onStart, onEnd, onError);
     return;
   }
 
-  // 2. Otherwise check /api/tts strictly for a GENUINE server-side male voice (Azure/Google Cloud/FPT)
-  if (!serverHasNoMaleVoice) {
-    const ttsLimit = options?.maxChars ?? 680;
-    try {
-      const controller = new AbortController();
-      activeAbortController = controller;
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
-      const response = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({ text: preparedText.slice(0, ttsLimit) }),
-      });
-      clearTimeout(timeoutId);
-      if (activeAbortController === controller) activeAbortController = null;
-
-      if (generation !== playbackGeneration) return;
-
-      const contentType = response.headers.get('content-type') || '';
-      if (response.ok && contentType.includes('application/json')) {
-        const data = await response.json();
-        if (generation !== playbackGeneration) return;
-
-        if (
-          data?.sourceGender === 'male' &&
-          data?.audioUrl &&
-          typeof data.audioUrl === 'string' &&
-          data.audioUrl.includes(',')
-        ) {
-          const base64 = data.audioUrl.split(',')[1];
-          const binaryString = window.atob(base64);
-          const bytes = new Uint8Array(binaryString.length);
-          for (let i = 0; i < binaryString.length; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
-          }
-
-          await playNaturalMaleAudioBuffer(
-            bytes.buffer,
-            generation,
-            onStart,
-            onEnd,
-            () => {
-              if (generation === playbackGeneration) {
-                onError?.();
-              }
-            }
-          );
-          return;
-        }
-
-        if (data?.noNativeMaleVoice) {
-          serverHasNoMaleVoice = true;
-        }
-      }
-    } catch {
-      if (generation !== playbackGeneration) return;
-    }
+  // Desktop / iOS without native male voice: check official server male TTS
+  if (!android) {
+    const playedServer = await tryServerMaleTts(
+      preparedText,
+      ttsLimit,
+      generation,
+      onStart,
+      onEnd,
+      onError
+    );
+    if (playedServer || generation !== playbackGeneration) return;
   }
 
   if (generation !== playbackGeneration) return;
 
-  // 3. Do NOT fall back to a female voice. Inform caller honestly instead.
+  // Do NOT fall back to a female voice. Inform caller honestly instead.
   if (options?.onNoMaleVoice) {
     options.onNoMaleVoice(NO_MALE_VOICE_MESSAGE);
   } else {
@@ -473,7 +534,7 @@ function speakWithNativeMaleVoice(
     }
 
     const utterance = new SpeechSynthesisUtterance(chunks[index++]);
-    utterance.lang = voice.lang || 'vi-VN';
+    utterance.lang = (voice.lang || 'vi-VN').replace('_', '-');
     utterance.voice = voice;
     // Natural unedited male register — zero pitch-shift artifacts
     utterance.pitch = 1.0;
