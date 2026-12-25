@@ -5,6 +5,16 @@ import {
   startBargeInDetector,
 } from '../utils/bargeInDetector';
 import {
+  connectGeminiLiveMonkSession,
+  GeminiLiveMonkController,
+  MISSING_GEMINI_KEY_ERROR,
+} from '../utils/geminiLiveClient';
+import { createHandsFreeMic, HandsFreeMicController } from '../utils/handsFreeMic';
+import {
+  buildCompactScriptureContext,
+  buildMonkLiveSystemInstruction,
+} from '../utils/monkPrompt';
+import {
   speakBuddhistMaster,
   stopSpeaking,
   unlockSpeechAudio,
@@ -25,14 +35,17 @@ import {
   X,
 } from 'lucide-react';
 
-type VoicePhase = 'idle' | 'listening' | 'thinking' | 'speaking';
+type VoicePhase = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking';
+type VoiceEngine = 'idle' | 'live' | 'http' | 'local';
 
 interface LiveVoiceSanctuaryProps {
   isOpen: boolean;
   focusArea: FocusArea;
   onClose: () => void;
-  /** Runs the natural conversational monk engine, saves to chat history, and returns spoken text. */
+  /** Local fallback engine saving turn to chat history & returning spoken text. */
   onAskQuestion: (question: string) => Promise<string>;
+  /** Syncs Gemini Live / HTTP speaking turns into main chat history. */
+  onAppendTurn?: (role: 'user' | 'assistant', text: string) => void;
 }
 
 const FOCUS_LABELS: Record<FocusArea, string> = {
@@ -43,20 +56,43 @@ const FOCUS_LABELS: Record<FocusArea, string> = {
   kinh_dien: 'Kinh Điển Căn Bản',
 };
 
+const MALE_VOICE_NAME = 'Charon'; // Same genuine neural male voice as Thầy Trần in Chinesestudy
 const GREETING_TEXT =
   'A Di Đà Phật, con ngồi xuống đây nghỉ một chút đi. Con cứ nói tự nhiên, Thầy đang lắng nghe con đây.';
+const MISSING_KEY_HINT =
+  'Chưa gắn GEMINI_API_KEY nên tạm dùng chế độ nội tại. Thêm cùng mã GEMINI_API_KEY của Chinesestudy vào Vercel hoặc ô Khóa AI để bật giọng nam AI trực tiếp (Thầy Trần / Charon).';
+
+function base64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary = window.atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function getClientGeminiKey(): string {
+  try {
+    return (
+      localStorage.getItem('gemini_api_key') ||
+      (import.meta.env.VITE_GEMINI_API_KEY as string) ||
+      ''
+    ).trim();
+  } catch {
+    return '';
+  }
+}
 
 export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   isOpen,
   focusArea,
   onClose,
   onAskQuestion,
+  onAppendTurn,
 }) => {
+  const [engine, setEngine] = useState<VoiceEngine>('idle');
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [isPaused, setIsPaused] = useState(false);
   const [isVoiceOutEnabled, setIsVoiceOutEnabled] = useState(true);
-  const [bargeInArmed, setBargeInArmed] = useState(false);
-  const [bargeLevel, setBargeLevel] = useState(0);
+  const [micLevel, setMicLevel] = useState(0);
   const [wasInterrupted, setWasInterrupted] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [lastUserText, setLastUserText] = useState('');
@@ -64,17 +100,32 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const [errorHint, setErrorHint] = useState<string | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [manualText, setManualText] = useState('');
-  const [voiceSupported] = useState(() => isVoiceInputSupported());
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const bargeInRef = useRef<BargeInController | null>(null);
-  const autoListenTimerRef = useRef<number | null>(null);
+  const engineRef = useRef<VoiceEngine>('idle');
+  const phaseRef = useRef<VoicePhase>('idle');
   const isOpenRef = useRef(isOpen);
   const isPausedRef = useRef(false);
   const voiceOutRef = useRef(isVoiceOutEnabled);
-  const phaseRef = useRef<VoicePhase>('idle');
-  const sessionActiveRef = useRef(false);
+  const focusAreaRef = useRef(focusArea);
+  const onAppendTurnRef = useRef(onAppendTurn);
+
+  // Shared Gemini Live / HTTP audio & mic resources (exact Chinesestudy pattern)
+  const playbackCtxRef = useRef<AudioContext | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const liveCtrlRef = useRef<GeminiLiveMonkController | null>(null);
+  const vadCtrlRef = useRef<HandsFreeMicController | null>(null);
+  const httpAudioSrcRef = useRef<AudioBufferSourceNode | null>(null);
+  const httpHistoryRef = useRef<Array<{ role: 'user' | 'ai'; text: string }>>([]);
+  const liveUserDraftRef = useRef('');
+  const liveAiDraftRef = useRef('');
+  const isThinkingRef = useRef(false);
   const micGrantedRef = useRef(false);
+
+  // Local fallback recognition & barge-in resources (used ONLY when no GEMINI_API_KEY is configured)
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const bargeInRef = useRef<BargeInController | null>(null);
+  const autoListenTimerRef = useRef<number | null>(null);
+  const localSessionActiveRef = useRef(false);
   const silentRetryCountRef = useRef(0);
   const networkRetryCountRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -84,20 +135,87 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    isPausedRef.current = isPaused;
-  }, [isPaused]);
+    focusAreaRef.current = focusArea;
+  }, [focusArea]);
+
+  useEffect(() => {
+    onAppendTurnRef.current = onAppendTurn;
+  }, [onAppendTurn]);
 
   useEffect(() => {
     voiceOutRef.current = isVoiceOutEnabled;
   }, [isVoiceOutEnabled]);
 
-  useEffect(() => {
-    phaseRef.current = phase;
-  }, [phase]);
+  const setEngineState = useCallback((next: VoiceEngine) => {
+    engineRef.current = next;
+    setEngine(next);
+  }, []);
 
   const setVoicePhase = useCallback((next: VoicePhase) => {
     phaseRef.current = next;
     setPhase(next);
+  }, []);
+
+  const ensurePlaybackCtx = useCallback((): AudioContext => {
+    if (!playbackCtxRef.current || playbackCtxRef.current.state === 'closed') {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      playbackCtxRef.current = new AudioCtx();
+    }
+    if (playbackCtxRef.current.state === 'suspended') {
+      void playbackCtxRef.current.resume().catch(() => {});
+    }
+    return playbackCtxRef.current;
+  }, []);
+
+  const ensureMicStream = useCallback(async (): Promise<{
+    stream: MediaStream | null;
+    error?: string;
+  }> => {
+    if (micStreamRef.current?.active) {
+      micGrantedRef.current = true;
+      return { stream: micStreamRef.current };
+    }
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      return {
+        stream: null,
+        error: 'Trình duyệt hiện chưa hỗ trợ thu micro trực tiếp. Con có thể gõ lời tâm sự bên dưới.',
+      };
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      micStreamRef.current = stream;
+      micGrantedRef.current = true;
+      return { stream };
+    } catch (firstErr) {
+      const name = firstErr instanceof Error ? firstErr.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        return {
+          stream: null,
+          error:
+            'Trình duyệt chưa được cấp quyền micro. Vui lòng cho phép micro ở thanh địa chỉ hoặc gõ câu hỏi bên dưới.',
+        };
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStreamRef.current = stream;
+        micGrantedRef.current = true;
+        return { stream };
+      } catch {
+        return {
+          stream: null,
+          error: 'Không tìm thấy hoặc chưa mở được micro. Con có thể gõ lời tâm sự bên dưới.',
+        };
+      }
+    }
   }, []);
 
   const clearAutoTimer = useCallback(() => {
@@ -112,11 +230,23 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       bargeInRef.current.stop();
       bargeInRef.current = null;
     }
-    setBargeInArmed(false);
-    setBargeLevel(0);
+    setMicLevel(0);
   }, []);
 
-  const stopListening = useCallback(() => {
+  const stopHttpAudio = useCallback(() => {
+    if (httpAudioSrcRef.current) {
+      try {
+        httpAudioSrcRef.current.onended = null;
+        httpAudioSrcRef.current.stop();
+        httpAudioSrcRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      httpAudioSrcRef.current = null;
+    }
+  }, []);
+
+  const stopLocalListening = useCallback(() => {
     clearAutoTimer();
     const rec = recognitionRef.current;
     recognitionRef.current = null;
@@ -127,31 +257,76 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         rec.onerror = null;
         rec.abort();
       } catch {
-        // Ignore abort errors
+        // ignore
       }
     }
   }, [clearAutoTimer]);
 
   const stopAll = useCallback(() => {
-    sessionActiveRef.current = false;
+    localSessionActiveRef.current = false;
+    isThinkingRef.current = false;
     silentRetryCountRef.current = 0;
     networkRetryCountRef.current = 0;
+    liveUserDraftRef.current = '';
+    liveAiDraftRef.current = '';
+
+    clearAutoTimer();
     stopBargeIn();
-    stopListening();
+    stopLocalListening();
     stopSpeaking();
-    setWasInterrupted(false);
+    stopHttpAudio();
+
+    if (vadCtrlRef.current) {
+      vadCtrlRef.current.destroy();
+      vadCtrlRef.current = null;
+    }
+    if (liveCtrlRef.current) {
+      liveCtrlRef.current.close();
+      liveCtrlRef.current = null;
+    }
+    if (micStreamRef.current) {
+      micStreamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {
+          // ignore
+        }
+      });
+      micStreamRef.current = null;
+    }
+    setEngineState('idle');
     setVoicePhase('idle');
-  }, [setVoicePhase, stopBargeIn, stopListening]);
+    setWasInterrupted(false);
+    setMicLevel(0);
+  }, [clearAutoTimer, setEngineState, setVoicePhase, stopBargeIn, stopHttpAudio, stopLocalListening]);
 
-  const handleUserQueryRef = useRef<(q: string) => Promise<void>>(async () => {});
-  const beginListeningRef = useRef<(fromInterrupt?: boolean) => void>(() => {});
+  // Auto-unlock AudioContext on any tap while modal is open (Android Chrome/Samsung fix)
+  useEffect(() => {
+    if (!isOpen) return;
+    const unlock = () => {
+      if (playbackCtxRef.current?.state === 'suspended') {
+        void playbackCtxRef.current.resume().catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+  }, [isOpen]);
 
-  const scheduleListenAfter = useCallback(
+  // ===================== TIER 3: LOCAL SCRIPTURE FALLBACK (no GEMINI_API_KEY) =====================
+  const handleLocalQueryRef = useRef<(q: string) => Promise<void>>(async () => {});
+  const beginLocalListeningRef = useRef<(fromInterrupt?: boolean) => void>(() => {});
+
+  const scheduleLocalListenAfter = useCallback(
     (delayMs: number) => {
       clearAutoTimer();
       if (
         !isOpenRef.current ||
-        !sessionActiveRef.current ||
+        engineRef.current !== 'local' ||
+        !localSessionActiveRef.current ||
         isPausedRef.current ||
         !isVoiceInputSupported()
       ) {
@@ -161,24 +336,63 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         autoListenTimerRef.current = null;
         if (
           isOpenRef.current &&
-          sessionActiveRef.current &&
+          engineRef.current === 'local' &&
+          localSessionActiveRef.current &&
           !isPausedRef.current &&
           phaseRef.current !== 'thinking' &&
           phaseRef.current !== 'speaking'
         ) {
-          beginListeningRef.current(false);
+          beginLocalListeningRef.current(false);
         }
       }, delayMs);
     },
     [clearAutoTimer]
   );
 
-  const beginListening = useCallback(
+  const armLocalBargeIn = useCallback(() => {
+    stopBargeIn();
+    if (
+      !isOpenRef.current ||
+      engineRef.current !== 'local' ||
+      isPausedRef.current ||
+      !localSessionActiveRef.current ||
+      !micGrantedRef.current ||
+      !isVoiceInputSupported()
+    ) {
+      return;
+    }
+    bargeInRef.current = startBargeInDetector({
+      graceMs: 450,
+      sustainMs: 220,
+      onLevel: (lvl) => {
+        if (isOpenRef.current) setMicLevel(lvl);
+      },
+      onSpeechDetected: () => {
+        bargeInRef.current = null;
+        if (!isOpenRef.current) return;
+        setMicLevel(0);
+        clearAutoTimer();
+        stopSpeaking();
+        silentRetryCountRef.current = 0;
+        setWasInterrupted(true);
+        setVoicePhase('listening');
+        setSpokenSubtitle('Ừ, con cứ nói đi, Thầy dừng lại lắng nghe con đây.');
+        autoListenTimerRef.current = window.setTimeout(() => {
+          autoListenTimerRef.current = null;
+          if (isOpenRef.current && localSessionActiveRef.current && !isPausedRef.current) {
+            beginLocalListeningRef.current(true);
+          }
+        }, 80);
+      },
+    });
+  }, [clearAutoTimer, setVoicePhase, stopBargeIn]);
+
+  const beginLocalListening = useCallback(
     (fromInterrupt = false) => {
       if (!isOpenRef.current || isPausedRef.current) return;
       stopBargeIn();
       stopSpeaking();
-      stopListening();
+      stopLocalListening();
       setErrorHint(null);
       setTranscript('');
       setWasInterrupted(fromInterrupt);
@@ -196,9 +410,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         return;
       }
 
-      sessionActiveRef.current = true;
+      localSessionActiveRef.current = true;
       let handledTerminal = false;
-
       const rec = startVietnameseVoiceInput({
         onStart: () => {
           if (!isOpenRef.current) return;
@@ -218,58 +431,46 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           silentRetryCountRef.current = 0;
           setWasInterrupted(false);
           setTranscript('');
-          handleUserQueryRef.current(finalText);
+          void handleLocalQueryRef.current(finalText);
         },
         onError: (code, message) => {
           if (handledTerminal) return;
           handledTerminal = true;
           recognitionRef.current = null;
           if (!isOpenRef.current) return;
-
-          // Keep hands-free listening alive across silence without requiring button taps
-          if (code === 'no-speech' && sessionActiveRef.current && !isPausedRef.current) {
+          if (code === 'no-speech' && localSessionActiveRef.current && !isPausedRef.current) {
             silentRetryCountRef.current += 1;
-            const delay = silentRetryCountRef.current > 5 ? 650 : 380;
-            scheduleListenAfter(delay);
+            scheduleLocalListenAfter(silentRetryCountRef.current > 5 ? 650 : 380);
             return;
           }
-
           if (
             code === 'network' &&
-            sessionActiveRef.current &&
+            localSessionActiveRef.current &&
             !isPausedRef.current &&
             networkRetryCountRef.current < 2
           ) {
             networkRetryCountRef.current += 1;
-            scheduleListenAfter(1100);
+            scheduleLocalListenAfter(1100);
             return;
           }
-
           setErrorHint(message);
           setWasInterrupted(false);
           setVoicePhase('idle');
-          sessionActiveRef.current = false;
+          localSessionActiveRef.current = false;
           isPausedRef.current = true;
           setIsPaused(true);
-          if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'unsupported') {
-            micGrantedRef.current = false;
-          }
         },
         onEnd: () => {
-          if (recognitionRef.current === rec) {
-            recognitionRef.current = null;
-          }
+          if (recognitionRef.current === rec) recognitionRef.current = null;
           if (handledTerminal || !isOpenRef.current) return;
-          // Some mobile browsers end recognition silently after a pause without no-speech error
           if (
-            sessionActiveRef.current &&
+            localSessionActiveRef.current &&
             !isPausedRef.current &&
             phaseRef.current !== 'thinking' &&
             phaseRef.current !== 'speaking'
           ) {
             silentRetryCountRef.current += 1;
-            const delay = silentRetryCountRef.current > 5 ? 650 : 380;
-            scheduleListenAfter(delay);
+            scheduleLocalListenAfter(silentRetryCountRef.current > 5 ? 650 : 380);
           } else if (phaseRef.current === 'listening') {
             setVoicePhase('idle');
           }
@@ -277,164 +478,20 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       });
       recognitionRef.current = rec;
     },
-    [scheduleListenAfter, setVoicePhase, stopBargeIn, stopListening]
+    [scheduleLocalListenAfter, setVoicePhase, stopBargeIn, stopLocalListening]
   );
 
   useEffect(() => {
-    beginListeningRef.current = beginListening;
-  }, [beginListening]);
+    beginLocalListeningRef.current = beginLocalListening;
+  }, [beginLocalListening]);
 
-  // Auto-start hands-free listening immediately upon opening — zero button presses required
-  useEffect(() => {
-    isOpenRef.current = isOpen;
-    if (!isOpen) {
-      stopAll();
-      return;
-    }
-
-    isPausedRef.current = false;
-    setIsPaused(false);
-    sessionActiveRef.current = true;
-    silentRetryCountRef.current = 0;
-    networkRetryCountRef.current = 0;
-    setTranscript('');
-    setLastUserText('');
-    setSpokenSubtitle(GREETING_TEXT);
-    setErrorHint(null);
-    setVoiceNotice(null);
-    setWasInterrupted(false);
-    beginListening(false);
-
-    return () => {
-      stopAll();
-    };
-  }, [beginListening, isOpen, stopAll]);
-
-  const scheduleNextListen = useCallback(() => {
-    clearAutoTimer();
-    stopBargeIn();
-    if (
-      !isOpenRef.current ||
-      !sessionActiveRef.current ||
-      isPausedRef.current ||
-      !isVoiceInputSupported()
-    ) {
-      setVoicePhase('idle');
-      return;
-    }
-    setVoicePhase('idle');
-    scheduleListenAfter(360);
-  }, [clearAutoTimer, scheduleListenAfter, setVoicePhase, stopBargeIn]);
-
-  const armBargeIn = useCallback(() => {
-    stopBargeIn();
-    if (
-      !isOpenRef.current ||
-      isPausedRef.current ||
-      !sessionActiveRef.current ||
-      !micGrantedRef.current ||
-      !isVoiceInputSupported()
-    ) {
-      return;
-    }
-
-    setBargeInArmed(true);
-    bargeInRef.current = startBargeInDetector({
-      graceMs: 450,
-      sustainMs: 220,
-      onLevel: (lvl) => {
-        if (isOpenRef.current) setBargeLevel(lvl);
-      },
-      onSpeechDetected: () => {
-        bargeInRef.current = null;
-        if (!isOpenRef.current) return;
-        // User spoke over Thầy: cut playback immediately and switch straight to listening
-        setBargeInArmed(false);
-        setBargeLevel(0);
-        clearAutoTimer();
-        stopSpeaking();
-        silentRetryCountRef.current = 0;
-        setWasInterrupted(true);
-        setVoicePhase('listening');
-        setSpokenSubtitle('Ừ, con cứ nói đi, Thầy dừng lại lắng nghe con đây.');
-
-        autoListenTimerRef.current = window.setTimeout(() => {
-          autoListenTimerRef.current = null;
-          if (isOpenRef.current && sessionActiveRef.current && !isPausedRef.current) {
-            beginListeningRef.current(true);
-          }
-        }, 80);
-      },
-    });
-  }, [clearAutoTimer, setVoicePhase, stopBargeIn]);
-
-  const speakNaturalLine = useCallback(
-    (line: string, afterSpeakListen: boolean) => {
-      if (!voiceOutRef.current) {
-        if (afterSpeakListen) {
-          scheduleNextListen();
-        } else {
-          setVoicePhase('idle');
-        }
-        return;
-      }
-
-      setVoicePhase('speaking');
-      speakBuddhistMaster(
-        line,
-        () => {
-          if (!isOpenRef.current) return;
-          setVoicePhase('speaking');
-          if (afterSpeakListen) {
-            armBargeIn();
-          }
-        },
-        () => {
-          if (!isOpenRef.current) return;
-          stopBargeIn();
-          if (afterSpeakListen) {
-            scheduleNextListen();
-          } else {
-            setVoicePhase('idle');
-          }
-        },
-        () => {
-          if (!isOpenRef.current) return;
-          stopBargeIn();
-          setVoicePhase('idle');
-          if (afterSpeakListen) {
-            scheduleListenAfter(700);
-          }
-        },
-        {
-          alreadySpoken: true,
-          maxChars: 680,
-          onNoMaleVoice: (notice) => {
-            if (!isOpenRef.current) return;
-            stopBargeIn();
-            setVoiceNotice(notice);
-            setVoicePhase('idle');
-            if (afterSpeakListen && sessionActiveRef.current && !isPausedRef.current) {
-              scheduleListenAfter(1100);
-            }
-          },
-          onPlatformVoiceTip: (tip) => {
-            if (!isOpenRef.current) return;
-            setVoiceNotice(tip);
-          },
-        }
-      );
-    },
-    [armBargeIn, scheduleListenAfter, scheduleNextListen, setVoicePhase, stopBargeIn]
-  );
-
-  const handleUserQuery = useCallback(
+  const handleLocalUserQuery = useCallback(
     async (question: string) => {
       const clean = question.trim();
       if (!clean || !isOpenRef.current) return;
 
       stopBargeIn();
-      stopListening();
+      stopLocalListening();
       stopSpeaking();
       setErrorHint(null);
       setWasInterrupted(false);
@@ -449,66 +506,496 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         spokenReply =
           'A Di Đà Phật, Thầy nghe chưa rõ lắm, con thong thả nói lại một lần nữa nhé.';
       }
-
       if (!isOpenRef.current) return;
 
       setSpokenSubtitle(spokenReply);
-      speakNaturalLine(spokenReply, true);
+      if (!voiceOutRef.current) {
+        setVoicePhase('idle');
+        scheduleLocalListenAfter(360);
+        return;
+      }
+
+      setVoicePhase('speaking');
+      void speakBuddhistMaster(
+        spokenReply,
+        () => {
+          if (!isOpenRef.current) return;
+          setVoicePhase('speaking');
+          armLocalBargeIn();
+        },
+        () => {
+          if (!isOpenRef.current) return;
+          stopBargeIn();
+          setVoicePhase('idle');
+          scheduleLocalListenAfter(360);
+        },
+        () => {
+          if (!isOpenRef.current) return;
+          stopBargeIn();
+          setVoicePhase('idle');
+          scheduleLocalListenAfter(700);
+        },
+        {
+          alreadySpoken: true,
+          maxChars: 680,
+          onNoMaleVoice: (notice) => {
+            if (!isOpenRef.current) return;
+            stopBargeIn();
+            setVoiceNotice((prev) => prev || notice);
+            setVoicePhase('idle');
+            if (localSessionActiveRef.current && !isPausedRef.current) {
+              scheduleLocalListenAfter(1100);
+            }
+          },
+          onPlatformVoiceTip: (tip) => {
+            if (!isOpenRef.current) return;
+            setVoiceNotice((prev) => prev || tip);
+          },
+        }
+      );
     },
-    [onAskQuestion, setVoicePhase, speakNaturalLine, stopBargeIn, stopListening]
+    [armLocalBargeIn, onAskQuestion, scheduleLocalListenAfter, setVoicePhase, stopBargeIn, stopLocalListening]
   );
 
   useEffect(() => {
-    handleUserQueryRef.current = handleUserQuery;
-  }, [handleUserQuery]);
+    handleLocalQueryRef.current = handleLocalUserQuery;
+  }, [handleLocalUserQuery]);
 
-  // Tapping the monk portrait is strictly an optional gentle gesture (interrupt or resume)
+  const startLocalFallback = useCallback(
+    (showMissingKeyHint: boolean) => {
+      setEngineState('local');
+      if (showMissingKeyHint) {
+        setVoiceNotice(MISSING_KEY_HINT);
+      }
+      localSessionActiveRef.current = true;
+      isPausedRef.current = false;
+      setIsPaused(false);
+      beginLocalListening(false);
+    },
+    [beginLocalListening, setEngineState]
+  );
+
+  // ===================== TIER 2: HTTP SPEAKING TURN (handsFreeMic + Gemini Charon TTS) =====================
+  const callHttpTurnRef = useRef<
+    (payload: {
+      isGreeting?: boolean;
+      text?: string;
+      audioBase64?: string;
+      audioMimeType?: string;
+    }) => Promise<void>
+  >(async () => {});
+
+  const callHttpTurn = useCallback(
+    async (payload: {
+      isGreeting?: boolean;
+      text?: string;
+      audioBase64?: string;
+      audioMimeType?: string;
+    }) => {
+      if (!isOpenRef.current) return;
+      stopHttpAudio();
+      vadCtrlRef.current?.pause();
+      isThinkingRef.current = true;
+      setErrorHint(null);
+      setVoicePhase('thinking');
+      if (payload.text) {
+        setLastUserText(payload.text);
+        setSpokenSubtitle('Thầy đang lắng nghe điều con vừa nói...');
+      }
+
+      const resumeVadIfReady = () => {
+        if (!isOpenRef.current || engineRef.current !== 'http' || isPausedRef.current) return;
+        setVoicePhase(vadCtrlRef.current ? 'listening' : 'idle');
+        vadCtrlRef.current?.resume();
+      };
+
+      try {
+        const clientApiKey = getClientGeminiKey();
+        const res = await fetch('/api/ai/speaking-turn', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            voiceName: MALE_VOICE_NAME,
+            scriptureContext: buildCompactScriptureContext(focusAreaRef.current),
+            history: httpHistoryRef.current.slice(-6),
+            ...(clientApiKey ? { clientApiKey } : {}),
+            ...payload,
+          }),
+        });
+        const data = (await res.json()) as {
+          userTranscript?: string;
+          spokenReplyVi?: string;
+          teacherAudioBase64?: string | null;
+          teacherAudioMimeType?: string | null;
+          missingKey?: boolean;
+          fallbackLocal?: boolean;
+          error?: string;
+        };
+
+        if (!isOpenRef.current) return;
+
+        if (data.missingKey) {
+          vadCtrlRef.current?.destroy();
+          vadCtrlRef.current = null;
+          isThinkingRef.current = false;
+          startLocalFallback(true);
+          if (payload.text) {
+            await handleLocalQueryRef.current(payload.text);
+          }
+          return;
+        }
+
+        if (data.fallbackLocal || !data.spokenReplyVi) {
+          isThinkingRef.current = false;
+          if (payload.text) {
+            await handleLocalQueryRef.current(payload.text);
+          } else {
+            resumeVadIfReady();
+          }
+          return;
+        }
+
+        const userText = (data.userTranscript || payload.text || '').trim();
+        if (userText && !payload.isGreeting) {
+          setLastUserText(userText);
+          httpHistoryRef.current.push({ role: 'user', text: userText });
+          onAppendTurnRef.current?.('user', userText);
+        }
+
+        const replyText = data.spokenReplyVi.trim();
+        httpHistoryRef.current.push({ role: 'ai', text: replyText });
+        onAppendTurnRef.current?.('assistant', replyText);
+        setSpokenSubtitle(replyText);
+        isThinkingRef.current = false;
+
+        if (voiceOutRef.current && data.teacherAudioBase64) {
+          const ctx = ensurePlaybackCtx();
+          if (ctx.state === 'suspended') {
+            await ctx.resume().catch(() => {});
+          }
+          const decoded = await ctx.decodeAudioData(
+            base64ToArrayBuffer(data.teacherAudioBase64)
+          );
+          if (!isOpenRef.current) return;
+          const src = ctx.createBufferSource();
+          src.buffer = decoded;
+          src.connect(ctx.destination);
+          httpAudioSrcRef.current = src;
+          setVoicePhase('speaking');
+          src.onended = () => {
+            if (httpAudioSrcRef.current === src) httpAudioSrcRef.current = null;
+            resumeVadIfReady();
+          };
+          src.start(0);
+          return;
+        }
+
+        resumeVadIfReady();
+      } catch {
+        isThinkingRef.current = false;
+        resumeVadIfReady();
+      }
+    },
+    [ensurePlaybackCtx, setVoicePhase, startLocalFallback, stopHttpAudio]
+  );
+
+  useEffect(() => {
+    callHttpTurnRef.current = callHttpTurn;
+  }, [callHttpTurn]);
+
+  const startHttpFallbackMode = useCallback(
+    async (stream: MediaStream | null, sharedCtx: AudioContext | null, skipGreeting = false) => {
+      setEngineState('http');
+      if (stream && !vadCtrlRef.current) {
+        const controller = createHandsFreeMic({
+          stream,
+          sharedCtx,
+          onLevel: (lvl) => {
+            if (isOpenRef.current) setMicLevel(lvl);
+          },
+          onSpeechState: (speaking) => {
+            if (!isOpenRef.current) return;
+            if (speaking && phaseRef.current === 'speaking') {
+              // Interrupt HTTP TTS playback immediately when user cuts in
+              stopHttpAudio();
+              setWasInterrupted(true);
+            }
+            if (speaking && !isThinkingRef.current) {
+              setVoicePhase('listening');
+            }
+          },
+          onUtterance: (wavBase64) => {
+            if (
+              engineRef.current !== 'http' ||
+              isPausedRef.current ||
+              isThinkingRef.current
+            ) {
+              return;
+            }
+            setWasInterrupted(false);
+            void callHttpTurnRef.current({
+              audioBase64: wavBase64,
+              audioMimeType: 'audio/wav',
+            });
+          },
+          minSpeechMs: 160,
+          endSilenceMs: 450,
+          maxUtteranceMs: 18000,
+        });
+        vadCtrlRef.current = controller;
+        setVoicePhase('listening');
+      } else {
+        setVoicePhase('idle');
+      }
+      if (!skipGreeting) {
+        await callHttpTurnRef.current({ isGreeting: true });
+      }
+    },
+    [setEngineState, setVoicePhase, stopHttpAudio]
+  );
+
+  // ===================== TIER 1: GEMINI LIVE (Chinesestudy Thầy Trần / Charon) =====================
+  const startConversation = useCallback(async () => {
+    if (!isOpenRef.current) return;
+    stopAll();
+    isPausedRef.current = false;
+    setIsPaused(false);
+    setErrorHint(null);
+    setVoiceNotice(null);
+    setTranscript('');
+    setLastUserText('');
+    setSpokenSubtitle(GREETING_TEXT);
+    setVoicePhase('connecting');
+
+    const playbackCtx = ensurePlaybackCtx();
+    const clientApiKey = getClientGeminiKey();
+
+    // Pre-check if any Gemini key exists (server env or user's AI Key box) before grabbing AudioWorklet
+    let probeMissingKey = false;
+    try {
+      const probeRes = await fetch('/api/ai/live-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          voiceName: MALE_VOICE_NAME,
+          ...(clientApiKey ? { clientApiKey } : {}),
+        }),
+      });
+      const probeData = (await probeRes.json()) as { missingKey?: boolean };
+      if (probeData.missingKey) probeMissingKey = true;
+    } catch {
+      // Network issue — fall back cleanly
+      startLocalFallback(false);
+      return;
+    }
+
+    if (!isOpenRef.current) return;
+    if (probeMissingKey) {
+      startLocalFallback(true);
+      return;
+    }
+
+    const { stream, error: micError } = await ensureMicStream();
+    if (!isOpenRef.current) {
+      stream?.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    if (!stream) {
+      setErrorHint(
+        micError ||
+          'Chưa mở được micro trên thiết bị. Con vẫn có thể gõ lời tâm sự bên dưới để nghe Thầy đáp.'
+      );
+      await startHttpFallbackMode(null, playbackCtx, true);
+      return;
+    }
+
+    try {
+      const controller = await connectGeminiLiveMonkSession({
+        voiceName: MALE_VOICE_NAME,
+        systemInstruction: buildMonkLiveSystemInstruction(focusAreaRef.current),
+        initialGreetingPrompt:
+          'Chào ngắn đúng 1 câu tiếng Việt ấm áp như vị sư hiền từ vừa mở lời lắng nghe: "A Di Đà Phật, con ngồi xuống thong thả, có chuyện gì cứ kể Thầy nghe nhé." Không đọc dấu ngoặc kép.',
+        focusArea: focusAreaRef.current,
+        clientApiKey,
+        playbackCtx,
+        inputCtx: playbackCtx,
+        micStream: stream,
+        onStatus: (st) => {
+          if (!isOpenRef.current) return;
+          if (st === 'live') {
+            setEngineState('live');
+            setVoicePhase('listening');
+          } else if (st === 'closed' && engineRef.current === 'live') {
+            setEngineState('idle');
+            setVoicePhase('idle');
+          }
+        },
+        onUserLevel: (lvl) => {
+          if (isOpenRef.current) setMicLevel(lvl);
+        },
+        onUserTranscript: (chunk, final) => {
+          if (!isOpenRef.current) return;
+          if (chunk) {
+            liveUserDraftRef.current = `${liveUserDraftRef.current}${chunk}`;
+            setTranscript(liveUserDraftRef.current.trim());
+          }
+          if (final && liveUserDraftRef.current.trim()) {
+            const text = liveUserDraftRef.current.trim();
+            liveUserDraftRef.current = '';
+            setTranscript('');
+            setLastUserText(text);
+            onAppendTurnRef.current?.('user', text);
+          }
+        },
+        onAiTranscript: (chunk, final) => {
+          if (!isOpenRef.current) return;
+          if (chunk) {
+            liveAiDraftRef.current = `${liveAiDraftRef.current}${chunk}`;
+            setSpokenSubtitle(liveAiDraftRef.current.trim());
+          }
+          if (final && liveAiDraftRef.current.trim()) {
+            const reply = liveAiDraftRef.current.trim();
+            liveAiDraftRef.current = '';
+            setSpokenSubtitle(reply);
+            onAppendTurnRef.current?.('assistant', reply);
+          }
+        },
+        onAiSpeaking: (speaking) => {
+          if (!isOpenRef.current) return;
+          if (speaking) {
+            setVoicePhase('speaking');
+          } else if (engineRef.current === 'live' && !isPausedRef.current) {
+            setVoicePhase('listening');
+          }
+        },
+        onError: (msg) => {
+          if (isOpenRef.current) setErrorHint(msg);
+        },
+      });
+      liveCtrlRef.current = controller;
+      setEngineState('live');
+    } catch (err) {
+      if (!isOpenRef.current) return;
+      if (err instanceof Error && err.message === MISSING_GEMINI_KEY_ERROR) {
+        startLocalFallback(true);
+        return;
+      }
+      // Seamless automatic fallback to Chinesestudy's HTTP speaking-turn with Charon male voice
+      await startHttpFallbackMode(stream, playbackCtx, false);
+    }
+  }, [
+    ensureMicStream,
+    ensurePlaybackCtx,
+    setEngineState,
+    setVoicePhase,
+    startHttpFallbackMode,
+    startLocalFallback,
+    stopAll,
+  ]);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+    if (!isOpen) {
+      stopAll();
+      return;
+    }
+    httpHistoryRef.current = [];
+    void startConversation();
+    return () => {
+      stopAll();
+    };
+  }, [isOpen, startConversation, stopAll]);
+
   const handlePortraitTap = () => {
     unlockSpeechAudio();
+    if (playbackCtxRef.current?.state === 'suspended') {
+      void playbackCtxRef.current.resume().catch(() => {});
+    }
+
+    if (engineRef.current === 'live') {
+      if (phase === 'speaking') {
+        liveCtrlRef.current?.interruptPlayback();
+        setWasInterrupted(true);
+        setVoicePhase('listening');
+      }
+      return;
+    }
+
+    if (engineRef.current === 'http') {
+      if (phase === 'speaking') {
+        stopHttpAudio();
+        setWasInterrupted(true);
+        if (!isPausedRef.current && vadCtrlRef.current) {
+          vadCtrlRef.current.resume();
+          setVoicePhase('listening');
+        }
+      }
+      return;
+    }
 
     if (phase === 'thinking') return;
-
     if (phase === 'speaking') {
       stopBargeIn();
       stopSpeaking();
       isPausedRef.current = false;
       setIsPaused(false);
-      beginListening(true);
+      beginLocalListening(true);
       return;
     }
-
     if (phase === 'listening' && transcript.trim()) {
-      stopListening();
-      handleUserQuery(transcript.trim());
+      stopLocalListening();
+      void handleLocalUserQuery(transcript.trim());
       return;
     }
-
     if (isPaused || phase === 'idle') {
       isPausedRef.current = false;
       setIsPaused(false);
-      sessionActiveRef.current = true;
-      beginListening(false);
+      localSessionActiveRef.current = true;
+      beginLocalListening(false);
     }
   };
 
   const handleTogglePause = () => {
     unlockSpeechAudio();
-    if (isPaused) {
-      isPausedRef.current = false;
-      setIsPaused(false);
-      sessionActiveRef.current = true;
-      silentRetryCountRef.current = 0;
-      networkRetryCountRef.current = 0;
-      beginListening(false);
-    } else {
-      isPausedRef.current = true;
-      setIsPaused(true);
-      sessionActiveRef.current = false;
+    const nextPaused = !isPaused;
+    isPausedRef.current = nextPaused;
+    setIsPaused(nextPaused);
+
+    if (engineRef.current === 'live') {
+      liveCtrlRef.current?.setMuted(nextPaused);
+      if (nextPaused) {
+        liveCtrlRef.current?.interruptPlayback();
+        setVoicePhase('idle');
+      } else {
+        setVoicePhase('listening');
+      }
+      return;
+    }
+
+    if (engineRef.current === 'http') {
+      if (nextPaused) {
+        vadCtrlRef.current?.pause();
+        stopHttpAudio();
+        setVoicePhase('idle');
+      } else if (vadCtrlRef.current) {
+        vadCtrlRef.current.resume();
+        setVoicePhase('listening');
+      }
+      return;
+    }
+
+    if (nextPaused) {
+      localSessionActiveRef.current = false;
       stopBargeIn();
-      stopListening();
+      stopLocalListening();
       stopSpeaking();
       setWasInterrupted(false);
       setVoicePhase('idle');
+    } else {
+      localSessionActiveRef.current = true;
+      silentRetryCountRef.current = 0;
+      networkRetryCountRef.current = 0;
+      beginLocalListening(false);
     }
   };
 
@@ -517,13 +1004,32 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     const clean = manualText.trim();
     if (!clean || phase === 'thinking') return;
     unlockSpeechAudio();
+    if (playbackCtxRef.current?.state === 'suspended') {
+      void playbackCtxRef.current.resume().catch(() => {});
+    }
     setManualText('');
+
+    if (engineRef.current === 'live' && liveCtrlRef.current) {
+      setLastUserText(clean);
+      onAppendTurnRef.current?.('user', clean);
+      liveAiDraftRef.current = '';
+      setSpokenSubtitle('Thầy đang lắng nghe điều con vừa nói...');
+      setVoicePhase('thinking');
+      liveCtrlRef.current.sendText(clean);
+      return;
+    }
+
+    if (engineRef.current === 'http') {
+      void callHttpTurn({ text: clean });
+      return;
+    }
+
     if (micGrantedRef.current) {
       isPausedRef.current = false;
       setIsPaused(false);
-      sessionActiveRef.current = true;
+      localSessionActiveRef.current = true;
     }
-    handleUserQuery(clean);
+    void handleLocalUserQuery(clean);
   };
 
   const handleClose = () => {
@@ -534,32 +1040,38 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   if (!isOpen) return null;
 
   const statusText =
-    phase === 'listening'
+    phase === 'connecting'
+      ? 'Đang kết nối trực tiếp với Thầy...'
+      : phase === 'listening'
       ? wasInterrupted
         ? 'Thầy dừng lại lắng nghe con...'
+        : engine === 'live'
+        ? 'Trò chuyện trực tiếp (giọng nam Charon) · Đang nghe'
+        : engine === 'http'
+        ? 'Trò chuyện AI trực tiếp · Đang nghe'
         : 'Đang mở micro · Thầy đang lắng nghe con'
       : phase === 'thinking'
       ? 'Thầy đang nghĩ câu trả lời...'
       : phase === 'speaking'
-      ? bargeInArmed
-        ? 'Thầy đang nói — con cứ nói chen vào để ngắt lời'
-        : 'Nhà sư đang trò chuyện cùng con...'
+      ? 'Thầy đang nói — con cứ nói chen vào để ngắt lời'
       : isPaused
       ? 'Đã tạm dừng micro'
-      : voiceSupported
-      ? 'Trò chuyện tự do đang bật'
       : 'Nhập lời tâm sự bên dưới để nói cùng Thầy';
 
   const statusBadgeClass =
     phase === 'listening'
       ? 'bg-emerald-900/60 border-emerald-400/50 text-emerald-100'
-      : phase === 'thinking'
+      : phase === 'thinking' || phase === 'connecting'
       ? 'bg-amber-900/60 border-amber-400/50 text-amber-100'
       : phase === 'speaking'
       ? 'bg-[#5D4037]/80 border-[#C5A059]/70 text-[#FFF5DC]'
       : 'bg-[#2C1E17]/70 border-[#C5A059]/40 text-[#EFE6D8]';
 
-  const bargeScale = phase === 'speaking' && bargeInArmed ? 1 + bargeLevel * 0.08 : 1;
+  const bargeScale = phase === 'speaking' ? 1 + micLevel * 0.08 : 1;
+  const canPauseMic =
+    engine === 'live' ||
+    engine === 'http' ||
+    (engine === 'local' && isVoiceInputSupported());
 
   return (
     <div
@@ -600,9 +1112,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
               if (!next) {
                 stopBargeIn();
                 stopSpeaking();
-                if (phaseRef.current === 'speaking') {
-                  scheduleNextListen();
-                }
+                stopHttpAudio();
+                liveCtrlRef.current?.interruptPlayback();
               }
             }}
             title={isVoiceOutEnabled ? 'Tắt giọng đọc của Thầy' : 'Bật giọng đọc của Thầy'}
@@ -631,13 +1142,13 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         </div>
       </div>
 
-      {/* Main Centerpiece — Pure Hands-Free Conversation with Meditating Monk */}
+      {/* Main Centerpiece — Pure Hands-Free AI Teacher Engine with Meditating Monk Portrait */}
       <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-4 py-2.5 gap-3">
         {/* Live Status Pill */}
         <div
           className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium tracking-wide transition-all shrink-0 text-center ${statusBadgeClass}`}
         >
-          {phase === 'thinking' ? (
+          {phase === 'thinking' || phase === 'connecting' ? (
             <Sparkles className="w-3.5 h-3.5 animate-spin text-amber-300 shrink-0" />
           ) : phase === 'listening' ? (
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
@@ -657,7 +1168,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         <button
           type="button"
           onClick={handlePortraitTap}
-          disabled={phase === 'thinking'}
+          disabled={phase === 'thinking' || phase === 'connecting'}
           className="relative flex items-center justify-center shrink-0 cursor-pointer focus:outline-hidden disabled:cursor-default"
           title={
             phase === 'speaking'
@@ -682,19 +1193,19 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             </>
           )}
 
-          {phase === 'speaking' && bargeInArmed && bargeLevel > 0.12 && (
+          {phase === 'speaking' && micLevel > 0.12 && (
             <div
               className="absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full border-2 border-emerald-400/70 pointer-events-none transition-transform duration-100"
               style={{
                 transform: `scale(${bargeScale})`,
-                opacity: Math.min(0.85, bargeLevel * 1.1),
+                opacity: Math.min(0.85, micLevel * 1.1),
               }}
             />
           )}
 
           <div
             className={`relative w-44 h-44 sm:w-52 sm:h-52 rounded-full p-1.5 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] shadow-2xl transition-all duration-700 ${
-              phase === 'speaking' || phase === 'thinking'
+              phase === 'speaking' || phase === 'thinking' || phase === 'connecting'
                 ? 'animate-subtle-glow'
                 : phase === 'listening'
                 ? 'shadow-[0_0_36px_rgba(52,211,153,0.35)]'
@@ -742,9 +1253,9 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           )}
         </div>
 
-        {/* Quiet Minimal Secondary Controls (no push-to-talk or stop-speaking button) */}
+        {/* Quiet Minimal Secondary Controls */}
         <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
-          {voiceSupported && (
+          {canPauseMic && (
             <button
               type="button"
               onClick={handleTogglePause}

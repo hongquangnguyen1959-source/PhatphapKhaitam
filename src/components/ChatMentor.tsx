@@ -388,6 +388,20 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
     return spokenReply;
   };
 
+  const handleAppendVoiceTurn = (role: 'user' | 'assistant', text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    const msg: ChatMessage = {
+      id: `${role}-live-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      role,
+      content: clean,
+      timestamp: Date.now(),
+    };
+    const nextMessages = [...messagesRef.current, msg];
+    messagesRef.current = nextMessages;
+    setMessages(nextMessages);
+  };
+
   const handleSpeech = (id: string, text: string) => {
     if (speakingId === id) {
       stopSpeaking();
@@ -913,6 +927,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         focusArea={focusArea}
         onClose={() => setIsVoiceModalOpen(false)}
         onAskQuestion={handleVoiceConversation}
+        onAppendTurn={handleAppendVoiceTurn}
       />
     </div>
   );

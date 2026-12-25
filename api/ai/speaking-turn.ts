@@ -1,0 +1,328 @@
+import { GoogleGenAI, Modality, ThinkingLevel } from '@google/genai';
+import { getSharedServerApiKey } from '../config-key';
+
+export const config = {
+  maxDuration: 35,
+};
+
+function resolveRequestApiKey(body: Record<string, unknown>): string {
+  const clientKey =
+    typeof body.clientApiKey === 'string' ? body.clientApiKey.trim() : '';
+  const serverKey = getSharedServerApiKey();
+  if (serverKey && serverKey.length > 10) {
+    const first = serverKey
+      .split(',')
+      .map((k) => k.trim())
+      .find((k) => k.length > 10);
+    if (first) return first;
+  }
+  if (clientKey && clientKey.length > 10) return clientKey;
+  return '';
+}
+
+function safeParseJson<T>(text: string | undefined, fallback: T): T {
+  if (!text) return fallback;
+  const trimmed = text.trim();
+  try {
+    return JSON.parse(trimmed) as T;
+  } catch {
+    const match = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (match?.[1]) {
+      try {
+        return JSON.parse(match[1].trim()) as T;
+      } catch {
+        return fallback;
+      }
+    }
+    const start = trimmed.indexOf('{');
+    const end = trimmed.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(trimmed.slice(start, end + 1)) as T;
+      } catch {
+        return fallback;
+      }
+    }
+    return fallback;
+  }
+}
+
+function pcm16ToWav(pcmRaw: Buffer, sampleRate = 24000, channels = 1): Buffer {
+  const sampleCount = Math.floor(pcmRaw.length / 2);
+  const processed = Buffer.allocUnsafe(sampleCount * 2);
+  let peak = 0;
+  for (let i = 0; i < sampleCount; i++) {
+    const abs = Math.abs(pcmRaw.readInt16LE(i * 2));
+    if (abs > peak) peak = abs;
+  }
+  const gain = peak > 400 ? Math.min(2.2, Math.max(0.85, 29000 / peak)) : 1.0;
+  for (let i = 0; i < sampleCount; i++) {
+    const clamped = Math.max(
+      -32768,
+      Math.min(32767, Math.round(pcmRaw.readInt16LE(i * 2) * gain))
+    );
+    processed.writeInt16LE(clamped, i * 2);
+  }
+  const byteRate = sampleRate * channels * 2;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + processed.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(channels * 2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(processed.length, 40);
+  return Buffer.concat([header, processed]);
+}
+
+async function synthesizeGeminiMaleVietnamese(
+  apiKey: string,
+  text: string,
+  voiceName = 'Charon'
+): Promise<{ audioBase64: string; mimeType: string } | null> {
+  const audioAi = new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+  const candidates = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
+
+  for (const model of candidates) {
+    try {
+      const response = await Promise.race([
+        audioAi.models.generateContent({
+          model,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: text.slice(0, 700),
+                  speechMetadata: {
+                    style:
+                      'calm, warm, compassionate elderly Vietnamese Buddhist monk, clear natural adult male voice',
+                  },
+                } as never,
+              ],
+            },
+          ],
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName },
+              },
+              languageCode: 'vi-VN',
+            },
+          } as never,
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('GEMINI_TTS_TIMEOUT')), 10000)
+        ),
+      ]);
+
+      const parts = response.candidates?.[0]?.content?.parts || [];
+      for (const part of parts) {
+        const inline = part?.inlineData;
+        if (inline && typeof inline.data === 'string' && inline.data.length > 100) {
+          const rawBuf = Buffer.from(inline.data, 'base64');
+          const mime = (inline.mimeType || 'audio/wav').toLowerCase();
+          const isRiffWav =
+            rawBuf.length > 44 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
+          if (
+            !isRiffWav &&
+            (mime.includes('pcm') || mime.includes('l16') || mime === 'audio/raw')
+          ) {
+            const rateMatch = mime.match(/rate=(\d+)/i);
+            const rate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+            const wav = pcm16ToWav(rawBuf, rate, 1);
+            return { audioBase64: wav.toString('base64'), mimeType: 'audio/wav' };
+          }
+          return {
+            audioBase64: rawBuf.toString('base64'),
+            mimeType: isRiffWav ? 'audio/wav' : inline.mimeType || 'audio/mpeg',
+          };
+        }
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+interface SpeakingTurnReply {
+  userTranscript?: string;
+  spokenReplyVi: string;
+}
+
+/**
+ * Ported from Chinesestudy/api/ai/speaking-turn.ts & adapted for Thầy Khai Tâm:
+ * Accepts raw mic WAV or typed text + scripture context, replies naturally in Vietnamese
+ * like a real Buddhist monk, and synthesizes genuine MALE audio via Gemini TTS (Charon).
+ * NEVER falls back to female Google Translate TTS.
+ */
+export default async function handler(req: any, res: any) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', ['POST']);
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  let body: Record<string, unknown> = req.body;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = {};
+    }
+  }
+  body = body || {};
+
+  const apiKey = resolveRequestApiKey(body);
+  if (!apiKey) {
+    return res.status(200).json({
+      missingKey: true,
+      fallbackLocal: true,
+      message: 'Chưa cấu hình GEMINI_API_KEY trên Vercel hoặc trong ô Khóa AI.',
+    });
+  }
+
+  try {
+    const voiceName =
+      typeof body.voiceName === 'string' && body.voiceName.trim()
+        ? body.voiceName.trim()
+        : 'Charon';
+    const isGreeting = Boolean(body.isGreeting);
+    const userText = typeof body.text === 'string' ? body.text.trim() : '';
+    const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64.trim() : '';
+    const audioMimeType =
+      typeof body.audioMimeType === 'string' && body.audioMimeType.trim()
+        ? body.audioMimeType.trim()
+        : 'audio/wav';
+    const scriptureContext =
+      typeof body.scriptureContext === 'string'
+        ? body.scriptureContext.slice(0, 14000)
+        : '';
+    const history = Array.isArray(body.history)
+      ? (body.history as Array<{ role?: string; text?: string }>)
+      : [];
+
+    if (!isGreeting && !userText && !audioBase64) {
+      return res.status(400).json({ error: 'Thiếu nội dung giọng nói hoặc văn bản.' });
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    const recentHistory = history
+      .slice(-6)
+      .map((h) => `${h.role === 'user' ? 'Con' : 'Thầy'}: ${h.text || ''}`)
+      .join('\n');
+
+    const systemInstruction = `Bạn là Thầy Khai Tâm — một vị nhà sư Việt Nam lớn tuổi, hiền từ, trầm tĩnh, thấu cảm sâu sắc và am tường 4 bộ kinh sách trong ứng dụng: Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ Tông & Đức Phật A Di Đà, cùng Kinh Điển Căn Bản (Kinh Pháp Cú, Thập Thiện Nghiệp Đạo, Kim Cang, Lăng Nghiêm, Bát Nhã Tâm Kinh).
+
+QUY TẮC TRÒ CHUYỆN TRỰC TIẾP:
+- Trò chuyện tự nhiên như hai người thật đang ngồi uống trà đối diện nhau: xưng "Thầy", gọi người hỏi là "con".
+- TUYỆT ĐỐI KHÔNG lặp lại/đọc lại câu hỏi của người dùng.
+- TUYỆT ĐỐI KHÔNG dùng tiêu đề, dấu đầu dòng, dấu sao markdown hay giọng văn thuyết giáo dài dòng.
+- Nếu người dùng chỉ chào hỏi, hỏi thăm, xin phép tâm sự hoặc thử micro (chưa hỏi vấn đề cụ thể), chỉ đáp ấm áp 1–2 câu mời họ trải lòng — KHÔNG giảng kinh vội.
+- Khi người dùng tâm sự hoặc đặt câu hỏi đời sống/Phật pháp, trả lời trực diện, ấm áp, súc tích (2–4 câu dễ nghe), nương vào ý kinh sách có sẵn bên dưới khi thật sự phù hợp.
+- Nếu có file âm thanh giọng nói, chép lại ngắn gọn điều người dùng nói vào "userTranscript" (rỗng nếu isGreeting).
+${scriptureContext ? `\nKHO KINH SÁCH NỘI TẠI:\n${scriptureContext}` : ''}
+
+Trả về ĐÚNG JSON:
+{
+  "userTranscript": "câu người dùng vừa nói (rỗng nếu isGreeting hoặc đã có text)",
+  "spokenReplyVi": "lời Thầy đáp tự nhiên bằng tiếng Việt thuần túy để đọc thành tiếng"
+}`;
+
+    const parts: Array<
+      { text: string } | { inlineData: { mimeType: string; data: string } }
+    > = [];
+    if (audioBase64) {
+      parts.push({ inlineData: { mimeType: audioMimeType, data: audioBase64 } });
+    }
+    const promptText = isGreeting
+      ? 'Chào ngắn đúng 1 câu tiếng Việt ấm áp như vị sư hiền từ đang ngồi thiền mở lời lắng nghe: "A Di Đà Phật, con cứ ngồi xuống thong thả, có chuyện gì cứ kể tự nhiên cho Thầy nghe nhé."'
+      : `${recentHistory ? `LỊCH SỬ:\n${recentHistory}\n\n` : ''}${
+          userText
+            ? `Con nói: ${userText}\nHãy đáp tự nhiên, không lặp lại câu trên.`
+            : 'Hãy nghe ghi âm giọng người nói, chép userTranscript rồi đáp tự nhiên như Thầy Khai Tâm đang ngồi trò chuyện cùng con (không lặp lại câu hỏi của họ).'
+        }`;
+    parts.push({ text: promptText });
+
+    const modelCandidates = audioBase64
+      ? ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+      : ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+
+    let parsed: SpeakingTurnReply | null = null;
+    for (const model of modelCandidates) {
+      try {
+        const thinkingLevel = model.includes('3.8-flash')
+          ? ThinkingLevel.LOW
+          : model.includes('3.5-flash-lite')
+            ? ThinkingLevel.MINIMAL
+            : undefined;
+        const response = await Promise.race([
+          ai.models.generateContent({
+            model,
+            contents: [{ role: 'user', parts }],
+            config: {
+              systemInstruction,
+              responseMimeType: 'application/json',
+              ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
+            },
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('GEMINI_TIMEOUT')), 20000)
+          ),
+        ]);
+        parsed = safeParseJson<SpeakingTurnReply | null>(response.text, null);
+        if (parsed?.spokenReplyVi) break;
+      } catch {
+        continue;
+      }
+    }
+
+    if (!parsed?.spokenReplyVi) {
+      return res.status(200).json({
+        error: 'Không nhận được phản hồi từ Gemini lúc này.',
+        fallbackLocal: true,
+      });
+    }
+
+    const spokenReplyVi = parsed.spokenReplyVi
+      .replace(/[#*`_>~]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Synthesize strictly genuine MALE voice via Gemini TTS (Charon) — zero female fallback
+    const teacherAudio = await synthesizeGeminiMaleVietnamese(
+      apiKey,
+      spokenReplyVi,
+      voiceName
+    );
+
+    return res.status(200).json({
+      userTranscript: (parsed.userTranscript || userText || '').trim(),
+      spokenReplyVi,
+      teacherAudioBase64: teacherAudio?.audioBase64 || null,
+      teacherAudioMimeType: teacherAudio?.mimeType || null,
+      voiceName,
+      sourceGender: teacherAudio ? 'male' : 'none',
+    });
+  } catch (err: any) {
+    return res.status(200).json({
+      error: err?.message || 'Lỗi xử lý hội thoại AI.',
+      fallbackLocal: true,
+    });
+  }
+}

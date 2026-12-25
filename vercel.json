@@ -6,6 +6,9 @@
   "functions": {
     "api/*.ts": {
       "maxDuration": 60
+    },
+    "api/ai/*.ts": {
+      "maxDuration": 35
     }
   },
   "headers": [

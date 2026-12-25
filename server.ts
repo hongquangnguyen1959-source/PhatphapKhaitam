@@ -8,6 +8,8 @@ import { getTailoredDiscourse } from './src/utils/fallbackDiscourse';
 import { generateLocalLedgerReflection } from './src/utils/localReflection';
 import { getSharedServerApiKey, saveSharedServerApiKey } from './api/config-key';
 import { synthesizeOfficialMaleVoice } from './api/tts';
+import liveTokenHandler from './api/ai/live-token';
+import speakingTurnHandler from './api/ai/speaking-turn';
 
 dotenv.config();
 
@@ -320,6 +322,15 @@ app.post('/api/tts', async (req: Request, res: Response) => {
       message: err?.message || 'Không thể tạo giọng nam máy chủ lúc này.',
     });
   }
+});
+
+// API: Gemini Live ephemeral token & HTTP speaking-turn (ported from Chinesestudy)
+app.post('/api/ai/live-token', (req: Request, res: Response) => {
+  void liveTokenHandler(req, res);
+});
+
+app.post('/api/ai/speaking-turn', (req: Request, res: Response) => {
+  void speakingTurnHandler(req, res);
 });
 
 // Setup static serving or Vite middleware

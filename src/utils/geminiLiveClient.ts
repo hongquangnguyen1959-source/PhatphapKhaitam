@@ -1,0 +1,770 @@
+import {
+  ActivityHandling,
+  Behavior,
+  EndSensitivity,
+  GoogleGenAI,
+  LiveServerMessage,
+  Modality,
+  StartSensitivity,
+  ThinkingLevel,
+  Type,
+} from '@google/genai';
+import { FocusArea } from '../types';
+import { findRelevantScripturePassages } from './scriptureMatcher';
+
+export const MISSING_GEMINI_KEY_ERROR = 'MISSING_GEMINI_KEY';
+
+export interface GeminiLiveMonkOptions {
+  /** Prebuilt Gemini neural voice name — strictly male 'Charon' (from Chinesestudy's Thầy Trần). */
+  voiceName?: string;
+  systemInstruction: string;
+  initialGreetingPrompt?: string;
+  focusArea?: FocusArea;
+  clientApiKey?: string;
+  playbackCtx: AudioContext;
+  inputCtx?: AudioContext | null;
+  micStream: MediaStream;
+  onStatus: (status: 'connecting' | 'live' | 'closed' | 'error') => void;
+  onUserTranscript: (chunk: string, final?: boolean) => void;
+  onAiTranscript: (chunk: string, final?: boolean) => void;
+  onAiSpeaking: (speaking: boolean) => void;
+  onUserLevel: (level: number) => void;
+  onError?: (err: string) => void;
+}
+
+export interface GeminiLiveMonkController {
+  sendText: (text: string) => void;
+  setMuted: (muted: boolean) => void;
+  interruptPlayback: () => void;
+  close: () => void;
+}
+
+/**
+ * Ported from Chinesestudy/src/lib/geminiLiveClient.ts:
+ * Stateful phase-continuous resampler to 16kHz Int16 PCM eliminating phase jumps/clicks
+ * between frames on 44.1kHz mobile microphones.
+ */
+function createContinuousPcm16Resampler(targetRate = 16000) {
+  let cursor = 0;
+  let dcMean = 0;
+
+  return (input: Float32Array, inputRate: number): string => {
+    if (input.length === 0) return '';
+    let frameSum = 0;
+    for (let i = 0; i < input.length; i++) frameSum += input[i];
+    dcMean = dcMean * 0.96 + (frameSum / input.length) * 0.04;
+
+    let out: Int16Array;
+
+    if (inputRate === targetRate) {
+      out = new Int16Array(input.length);
+      for (let i = 0; i < input.length; i++) {
+        const s = Math.max(-1, Math.min(1, input[i] - dcMean));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+    } else {
+      const ratio = inputRate / targetRate;
+      const halfWin = Math.max(0.5, ratio * 0.5);
+      const samples: number[] = [];
+      let pos = cursor;
+
+      while (pos < input.length) {
+        const lo = Math.max(0, Math.floor(pos - halfWin));
+        const hi = Math.min(input.length - 1, Math.ceil(pos + halfWin));
+        let acc = 0;
+        let wSum = 0;
+        for (let j = lo; j <= hi; j++) {
+          const dist = Math.abs(j - pos);
+          const w = Math.max(0, 1 - dist / (halfWin + 0.5));
+          if (w > 0) {
+            acc += (input[j] - dcMean) * w;
+            wSum += w;
+          }
+        }
+        const val =
+          wSum > 0
+            ? acc / wSum
+            : input[Math.min(input.length - 1, Math.max(0, Math.floor(pos)))] - dcMean;
+        samples.push(val);
+        pos += ratio;
+      }
+
+      cursor = pos - input.length;
+
+      out = new Int16Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+    }
+
+    const bytes = new Uint8Array(out.buffer);
+    let binary = '';
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + step));
+    }
+    return btoa(binary);
+  };
+}
+
+function decodeBase64Pcm24(
+  base64: string,
+  ctx: AudioContext,
+  sampleRate = 24000
+): AudioBuffer {
+  const binary = atob(base64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const sampleCount = Math.floor(bytes.byteLength / 2);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, sampleCount * 2);
+  const audioBuffer = ctx.createBuffer(1, sampleCount, sampleRate);
+  const channel = audioBuffer.getChannelData(0);
+  for (let i = 0; i < sampleCount; i++) {
+    channel[i] = view.getInt16(i * 2, true) / 32768;
+  }
+  return audioBuffer;
+}
+
+/**
+ * Connects directly from browser to Gemini Live WebSocket via short-lived ephemeral token
+ * minted at /api/ai/live-token (exact architecture from Chinesestudy's Thầy Trần voice teacher).
+ * Streams 16kHz PCM mic audio continuously, plays 24kHz genuine neural male voice (Charon),
+ * and supports instant native + client-side barge-in interruption.
+ */
+export async function connectGeminiLiveMonkSession(
+  opts: GeminiLiveMonkOptions
+): Promise<GeminiLiveMonkController> {
+  const {
+    voiceName = 'Charon',
+    systemInstruction,
+    initialGreetingPrompt,
+    focusArea = 'all',
+    clientApiKey = '',
+    playbackCtx,
+    inputCtx: externalInputCtx,
+    micStream,
+    onStatus,
+    onUserTranscript,
+    onAiTranscript,
+    onAiSpeaking,
+    onUserLevel,
+    onError,
+  } = opts;
+
+  const resampleTo16k = createContinuousPcm16Resampler(16000);
+  onStatus('connecting');
+
+  // 1. Mint short-lived ephemeral token (8s timeout)
+  const tokenAbort = new AbortController();
+  const tokenTimer = window.setTimeout(() => tokenAbort.abort(), 8000);
+  let tokenRes: Response;
+  try {
+    tokenRes = await fetch('/api/ai/live-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        voiceName,
+        systemInstruction,
+        ...(clientApiKey ? { clientApiKey } : {}),
+      }),
+      signal: tokenAbort.signal,
+    });
+  } finally {
+    window.clearTimeout(tokenTimer);
+  }
+
+  const tokenData = (await tokenRes.json()) as {
+    token?: string | null;
+    model?: string;
+    apiVersion?: string;
+    missingKey?: boolean;
+    error?: string;
+  };
+
+  if (tokenData.missingKey) {
+    throw new Error(MISSING_GEMINI_KEY_ERROR);
+  }
+  if (!tokenRes.ok || !tokenData.token) {
+    throw new Error(tokenData.error || 'LIVE_TOKEN_FAILED');
+  }
+
+  const modelCandidates = Array.from(
+    new Set([tokenData.model || 'gemini-4-live', 'gemini-live-1', 'gemini-3.8-live'])
+  );
+  const apiVersion = tokenData.apiVersion || 'v1beta';
+
+  let closed = false;
+  let muted = false;
+  let nextStartTime = playbackCtx.currentTime;
+  const activeSources = new Set<AudioBufferSourceNode>();
+  let speakingEndTimer: number | null = null;
+  let isAiSpeakingActive = false;
+  let aiStartedSpeakingAt = 0;
+  let suppressAiAudioUntilTurnEnd = false;
+  let suppressSafetyTimer: number | null = null;
+  let bargeInHotFrames = 0;
+  let noiseFloor = 0.004;
+  let workletFramesReceived = 0;
+  let workletWatchdog: number | null = null;
+  let inputCtx: AudioContext | null = null;
+  let ownsInputCtx = false;
+  let workletNode: AudioWorkletNode | null = null;
+  let workletBlobUrl: string | null = null;
+  let processor: ScriptProcessorNode | null = null;
+  let micSource: MediaStreamAudioSourceNode | null = null;
+  let silentGain: GainNode | null = null;
+  let sessionRef: Awaited<ReturnType<GoogleGenAI['live']['connect']>> | null = null;
+
+  const setAiSpeaking = (speaking: boolean) => {
+    if (speaking && !isAiSpeakingActive) {
+      aiStartedSpeakingAt = performance.now();
+    }
+    isAiSpeakingActive = speaking;
+    if (!speaking) bargeInHotFrames = 0;
+    onAiSpeaking(speaking);
+  };
+
+  const clearSuppressTimer = () => {
+    if (suppressSafetyTimer) {
+      window.clearTimeout(suppressSafetyTimer);
+      suppressSafetyTimer = null;
+    }
+  };
+
+  const releaseSuppression = () => {
+    suppressAiAudioUntilTurnEnd = false;
+    clearSuppressTimer();
+  };
+
+  const stopQueuedAudio = () => {
+    for (const src of activeSources) {
+      try {
+        src.onended = null;
+        src.stop();
+        src.disconnect();
+      } catch {
+        // ignore
+      }
+    }
+    activeSources.clear();
+    nextStartTime = playbackCtx.currentTime;
+    if (speakingEndTimer) {
+      window.clearTimeout(speakingEndTimer);
+      speakingEndTimer = null;
+    }
+    setAiSpeaking(false);
+  };
+
+  const interruptAndSuppress = () => {
+    stopQueuedAudio();
+    suppressAiAudioUntilTurnEnd = true;
+    clearSuppressTimer();
+    suppressSafetyTimer = window.setTimeout(() => {
+      suppressAiAudioUntilTurnEnd = false;
+      suppressSafetyTimer = null;
+    }, 1800);
+    onAiTranscript('', true);
+  };
+
+  const cleanupMic = () => {
+    if (workletWatchdog) {
+      window.clearTimeout(workletWatchdog);
+      workletWatchdog = null;
+    }
+    try {
+      workletNode?.port.close();
+      workletNode?.disconnect();
+      processor?.disconnect();
+      micSource?.disconnect();
+      silentGain?.disconnect();
+    } catch {
+      // ignore
+    }
+    if (workletBlobUrl) {
+      URL.revokeObjectURL(workletBlobUrl);
+      workletBlobUrl = null;
+    }
+    workletNode = null;
+    processor = null;
+    micSource = null;
+    silentGain = null;
+    if (inputCtx && ownsInputCtx) {
+      inputCtx.onstatechange = null;
+      try {
+        void inputCtx.close();
+      } catch {
+        // ignore
+      }
+    }
+    inputCtx = null;
+    ownsInputCtx = false;
+  };
+
+  const handleMicChunk = (
+    ch: Float32Array,
+    sampleRate: number,
+    session: Awaited<ReturnType<GoogleGenAI['live']['connect']>>
+  ) => {
+    if (closed || muted) {
+      onUserLevel(0);
+      bargeInHotFrames = 0;
+      return;
+    }
+    let sum = 0;
+    for (let i = 0; i < ch.length; i++) sum += ch[i] * ch[i];
+    const rms = Math.sqrt(sum / ch.length);
+
+    if (!isAiSpeakingActive && rms < Math.max(0.025, noiseFloor * 2.5)) {
+      noiseFloor = noiseFloor * 0.94 + rms * 0.06;
+    }
+
+    onUserLevel(Math.min(1, rms * 14));
+
+    // Adaptive client-side barge-in: cuts playback immediately when user speaks over Thầy
+    const bargeThreshold = Math.max(0.036, Math.min(0.072, noiseFloor * 3.5));
+    if (isAiSpeakingActive && performance.now() - aiStartedSpeakingAt > 350) {
+      if (rms > bargeThreshold) {
+        bargeInHotFrames++;
+        if (bargeInHotFrames >= 3) {
+          bargeInHotFrames = 0;
+          interruptAndSuppress();
+        }
+      } else {
+        bargeInHotFrames = Math.max(0, bargeInHotFrames - 1);
+      }
+    } else {
+      bargeInHotFrames = 0;
+    }
+
+    try {
+      const b64 = resampleTo16k(ch, sampleRate);
+      if (b64) {
+        session.sendRealtimeInput({
+          audio: { data: b64, mimeType: 'audio/pcm;rate=16000' },
+        });
+      }
+    } catch {
+      // socket closing
+    }
+  };
+
+  const attachScriptProcessorFallback = (
+    ctx: AudioContext,
+    src: MediaStreamAudioSourceNode,
+    gain: GainNode,
+    session: Awaited<ReturnType<GoogleGenAI['live']['connect']>>
+  ) => {
+    if (closed || processor) return;
+    try {
+      processor = ctx.createScriptProcessor(1024, 1, 1);
+      src.connect(processor);
+      processor.connect(gain);
+      processor.onaudioprocess = (e) => {
+        handleMicChunk(e.inputBuffer.getChannelData(0), ctx.sampleRate, session);
+      };
+    } catch {
+      // ignore
+    }
+  };
+
+  const startMicStreaming = async (
+    session: Awaited<ReturnType<GoogleGenAI['live']['connect']>>
+  ) => {
+    cleanupMic();
+    workletFramesReceived = 0;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+
+    if (externalInputCtx && externalInputCtx.state !== 'closed') {
+      inputCtx = externalInputCtx;
+      ownsInputCtx = false;
+    } else if (playbackCtx && playbackCtx.state !== 'closed') {
+      inputCtx = playbackCtx;
+      ownsInputCtx = false;
+    } else {
+      inputCtx = new AudioCtx();
+      ownsInputCtx = true;
+    }
+
+    if (ownsInputCtx) {
+      inputCtx.onstatechange = () => {
+        if (!closed && inputCtx?.state === 'suspended') {
+          void inputCtx.resume().catch(() => {});
+        }
+      };
+    }
+    if (inputCtx.state === 'suspended') {
+      try {
+        await Promise.race([
+          inputCtx.resume(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
+        ]);
+      } catch {
+        // continue gracefully
+      }
+    }
+
+    const ctx = inputCtx;
+    const src = ctx.createMediaStreamSource(micStream);
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(ctx.destination);
+    micSource = src;
+    silentGain = gain;
+
+    let workletAttached = false;
+    if (typeof AudioWorkletNode !== 'undefined' && ctx.audioWorklet) {
+      try {
+        const workletCode = `
+          class PcmCaptureProcessor extends AudioWorkletProcessor {
+            constructor() {
+              super();
+              this._buf = [];
+              this._size = 0;
+              this._target = Math.max(256, Math.round(sampleRate * 0.02));
+            }
+            process(inputs) {
+              const input = inputs[0]?.[0];
+              if (!input) return true;
+              this._buf.push(new Float32Array(input));
+              this._size += input.length;
+              if (this._size >= this._target) {
+                const out = new Float32Array(this._size);
+                let offset = 0;
+                for (let i = 0; i < this._buf.length; i++) {
+                  out.set(this._buf[i], offset);
+                  offset += this._buf[i].length;
+                }
+                this.port.postMessage(out, [out.buffer]);
+                this._buf = [];
+                this._size = 0;
+              }
+              return true;
+            }
+          }
+          registerProcessor('pcm-capture-processor', PcmCaptureProcessor);
+        `;
+        workletBlobUrl = URL.createObjectURL(
+          new Blob([workletCode], { type: 'application/javascript' })
+        );
+        await Promise.race([
+          ctx.audioWorklet.addModule(workletBlobUrl),
+          new Promise<never>((_, reject) =>
+            window.setTimeout(() => reject(new Error('WORKLET_TIMEOUT')), 1200)
+          ),
+        ]);
+        if (closed) return;
+        const node = new AudioWorkletNode(ctx, 'pcm-capture-processor');
+        node.port.onmessage = (ev: MessageEvent<Float32Array>) => {
+          workletFramesReceived++;
+          if (workletWatchdog) {
+            window.clearTimeout(workletWatchdog);
+            workletWatchdog = null;
+          }
+          if (ev.data) {
+            handleMicChunk(ev.data, ctx.sampleRate, session);
+          }
+        };
+        src.connect(node);
+        node.connect(gain);
+        workletNode = node;
+        workletAttached = true;
+
+        workletWatchdog = window.setTimeout(() => {
+          workletWatchdog = null;
+          if (!closed && workletFramesReceived === 0) {
+            try {
+              workletNode?.port.close();
+              workletNode?.disconnect();
+            } catch {
+              // ignore
+            }
+            workletNode = null;
+            attachScriptProcessorFallback(ctx, src, gain, session);
+          }
+        }, 450);
+      } catch {
+        // Fallback immediately below
+      }
+    }
+
+    if (!workletAttached && !closed) {
+      attachScriptProcessorFallback(ctx, src, gain, session);
+    }
+  };
+
+  // Connect directly to Gemini Live WebSocket with short-lived ephemeral token
+  const browserAi = new GoogleGenAI({
+    apiKey: tokenData.token,
+    httpOptions: { apiVersion },
+  });
+
+  let connectedSession: Awaited<ReturnType<GoogleGenAI['live']['connect']>> | null = null;
+  let lastConnectErr: unknown = null;
+
+  for (const model of modelCandidates) {
+    if (closed) break;
+    let openTimer: number | null = null;
+    try {
+      let opened = false;
+      let setupDone = false;
+      let rejectOpen: ((e: unknown) => void) | null = null;
+      const openPromise = new Promise<void>((_, reject) => {
+        rejectOpen = reject;
+        openTimer = window.setTimeout(() => {
+          if (!opened) reject(new Error('LIVE_OPEN_TIMEOUT'));
+        }, 5500);
+      });
+
+      const sessPromise = browserAi.live.connect({
+        model,
+        config: {
+          responseModalities: [Modality.AUDIO],
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+          },
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.MINIMAL,
+          },
+          realtimeInputConfig: {
+            activityHandling: ActivityHandling.START_OF_ACTIVITY_INTERRUPTS,
+            automaticActivityDetection: {
+              startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_HIGH,
+              endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH,
+              prefixPaddingMs: 200,
+              silenceDurationMs: 260,
+            },
+          },
+          inputAudioTranscription: {
+            languageCodes: ['vi-VN'],
+          },
+          outputAudioTranscription: {
+            languageCodes: ['vi-VN'],
+          },
+          systemInstruction,
+          tools: [
+            {
+              functionDeclarations: [
+                {
+                  name: 'search_scriptures',
+                  behavior: Behavior.BLOCKING,
+                  description:
+                    'Tra cứu trích đoạn, điển tích và lời dạy gốc trong 4 bộ kinh sách có sẵn của ứng dụng (Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ Tông & Phật A Di Đà, Kinh Pháp Cú & Thập Thiện Nghiệp Đạo).',
+                  parameters: {
+                    type: Type.OBJECT,
+                    properties: {
+                      query: {
+                        type: Type.STRING,
+                        description:
+                          'Từ khóa tiếng Việt cần tra cứu (vd: nóng giận, cải quá, niệm phật, khiêm đức, đố kỵ, gia đình)',
+                      },
+                    },
+                    required: ['query'],
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        callbacks: {
+          onopen: () => {
+            opened = true;
+            onStatus('live');
+          },
+          onmessage: (message: LiveServerMessage) => {
+            if (closed) return;
+            if (message.setupComplete) setupDone = true;
+
+            // 1. Handle local 0ms scripture lookup tool
+            const toolCalls = message.toolCall?.functionCalls;
+            if (toolCalls?.length && sessionRef) {
+              const responses = toolCalls.map((fc) => {
+                const args = (fc.args || {}) as { query?: string };
+                const q = String(args.query || '');
+                const matches = findRelevantScripturePassages(q, undefined, focusArea)
+                  .slice(0, 3)
+                  .map((m) => ({
+                    book: m.bookTitle,
+                    chapter: m.chapterTitle,
+                    heading: m.sectionHeading,
+                    quote: m.quote || '',
+                    lesson: m.practicalLesson,
+                    story: m.originalStory ? m.originalStory.slice(0, 260) : '',
+                  }));
+                return {
+                  id: fc.id,
+                  name: fc.name,
+                  response: {
+                    found: matches.length,
+                    passages: matches,
+                  },
+                };
+              });
+              try {
+                sessionRef.sendToolResponse({ functionResponses: responses });
+              } catch {
+                // ignore
+              }
+            }
+
+            // 2. Live transcripts & 24kHz PCM neural male audio chunks
+            const content = message.serverContent;
+            if (content?.inputTranscription?.text) {
+              releaseSuppression();
+              onUserTranscript(content.inputTranscription.text, false);
+            }
+            if (content?.outputTranscription?.text && !suppressAiAudioUntilTurnEnd) {
+              onAiTranscript(content.outputTranscription.text, false);
+            }
+
+            const parts = content?.modelTurn?.parts ?? [];
+            for (const part of parts) {
+              if (part.inlineData?.data) {
+                if (suppressAiAudioUntilTurnEnd) continue;
+                if (playbackCtx.state === 'suspended') {
+                  void playbackCtx.resume().catch(() => {});
+                }
+                const rateMatch = (part.inlineData.mimeType || '').match(/rate=(\d+)/i);
+                const pcmRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+                const buf = decodeBase64Pcm24(part.inlineData.data, playbackCtx, pcmRate);
+                const src = playbackCtx.createBufferSource();
+                src.buffer = buf;
+                src.connect(playbackCtx.destination);
+                const startAt =
+                  activeSources.size === 0
+                    ? Math.max(playbackCtx.currentTime + 0.025, nextStartTime)
+                    : Math.max(playbackCtx.currentTime, nextStartTime);
+                src.start(startAt);
+                nextStartTime = startAt + buf.duration;
+                activeSources.add(src);
+                setAiSpeaking(true);
+
+                src.onended = () => {
+                  activeSources.delete(src);
+                  if (activeSources.size === 0) {
+                    if (speakingEndTimer) window.clearTimeout(speakingEndTimer);
+                    speakingEndTimer = window.setTimeout(() => setAiSpeaking(false), 60);
+                  }
+                };
+              }
+            }
+
+            if (content?.interrupted) {
+              stopQueuedAudio();
+              releaseSuppression();
+              onAiTranscript('', true);
+            }
+            if (content?.turnComplete) {
+              releaseSuppression();
+              onUserTranscript('', true);
+              onAiTranscript('', true);
+            }
+          },
+          onerror: (err: unknown) => {
+            if (!opened) {
+              rejectOpen?.(err);
+              return;
+            }
+            onError?.('Kết nối thoại trực tiếp bị gián đoạn.');
+            onStatus('error');
+          },
+          onclose: () => {
+            if (!opened) {
+              rejectOpen?.(new Error('LIVE_CLOSED_BEFORE_OPEN'));
+              return;
+            }
+            if (!closed) {
+              onStatus('closed');
+            }
+          },
+        },
+      });
+
+      const sess = await Promise.race([
+        sessPromise,
+        openPromise.then(() => {
+          throw new Error('LIVE_OPEN_FAILED');
+        }),
+      ]);
+      if (openTimer) {
+        window.clearTimeout(openTimer);
+        openTimer = null;
+      }
+
+      if (!opened && !setupDone) {
+        await Promise.race([
+          openPromise.catch((e) => {
+            throw e;
+          }),
+          new Promise<void>((resolve) => {
+            const check = () => {
+              if (opened || setupDone) resolve();
+              else window.setTimeout(check, 40);
+            };
+            check();
+          }),
+        ]);
+      }
+
+      connectedSession = sess;
+      sessionRef = sess;
+      break;
+    } catch (err) {
+      if (openTimer) {
+        window.clearTimeout(openTimer);
+        openTimer = null;
+      }
+      lastConnectErr = err;
+    }
+  }
+
+  if (!connectedSession) {
+    cleanupMic();
+    throw lastConnectErr instanceof Error
+      ? lastConnectErr
+      : new Error('Không thể kết nối Gemini Live trực tiếp.');
+  }
+
+  await startMicStreaming(connectedSession);
+  if (initialGreetingPrompt) {
+    try {
+      connectedSession.sendRealtimeInput({ text: initialGreetingPrompt });
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    sendText: (text: string) => {
+      if (closed || !sessionRef) return;
+      stopQueuedAudio();
+      releaseSuppression();
+      sessionRef.sendRealtimeInput({ text });
+    },
+    setMuted: (nextMuted: boolean) => {
+      muted = nextMuted;
+      if (muted) onUserLevel(0);
+    },
+    interruptPlayback: () => {
+      interruptAndSuppress();
+    },
+    close: () => {
+      closed = true;
+      releaseSuppression();
+      stopQueuedAudio();
+      cleanupMic();
+      try {
+        sessionRef?.close();
+      } catch {
+        // ignore
+      }
+      sessionRef = null;
+      onStatus('closed');
+    },
+  };
+}
