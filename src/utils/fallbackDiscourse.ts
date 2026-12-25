@@ -7,13 +7,154 @@
 // 4. Kinh Điển Căn Bản (Kinh Pháp Cú, Kinh Thập Thiện Nghiệp Đạo, Kim Cang, Lăng Nghiêm)
 // =========================================================================
 
-export function getTailoredDiscourse(userQuery: string, focusArea?: string): string {
+import {
+  findBestSuggestedQuestion,
+  findRelatedQuestions,
+  findRelevantScripturePassages,
+  normalizeVietnamese,
+} from './scriptureMatcher';
+
+export interface DiscourseHistoryMessage {
+  id?: string;
+  role: string;
+  content: string;
+}
+
+const FOLLOW_UP_PATTERNS = [
+  'nói rõ hơn',
+  'giải thích rõ hơn',
+  'giảng sâu hơn',
+  'sâu hơn nữa',
+  'chi tiết hơn',
+  'cụ thể hơn',
+  'cho ví dụ',
+  'ví dụ thực tế',
+  'tóm tắt lại',
+  'tóm lại',
+  'ý nghĩa là gì',
+  'ý đó là sao',
+  'phần trên',
+  'điều vừa nói',
+  'làm sao thực hành',
+  'áp dụng thế nào',
+  'kể tiếp',
+  'nói thêm',
+  'tiếp tục',
+];
+
+function isFollowUpQuestion(raw: string): boolean {
+  const norm = normalizeVietnamese(raw);
+  if (norm.length > 90) return false;
+  return (
+    FOLLOW_UP_PATTERNS.some((p) => norm.includes(normalizeVietnamese(p))) ||
+    (norm.split(' ').length <= 5 && ['ro hon', 'them di', 'vi du', 'cu the', 'sau hon', 'tai sao vay', 'vay sao'].some((p) => norm.includes(p)))
+  );
+}
+
+function findPreviousTopicQuery(history?: DiscourseHistoryMessage[]): string {
+  if (!Array.isArray(history) || history.length === 0) return '';
+  const userMessages = history.filter(
+    (m) => m && m.role === 'user' && typeof m.content === 'string' && m.content.trim().length > 0
+  );
+  // Skip the current trailing message if it matches the follow-up itself
+  for (let i = userMessages.length - 1; i >= 0; i--) {
+    const candidate = userMessages[i].content.trim();
+    if (!isFollowUpQuestion(candidate)) {
+      return candidate;
+    }
+  }
+  return '';
+}
+
+function buildGroundedFollowUp(
+  raw: string,
+  previousQuery: string,
+  focusArea?: string
+): string {
+  const passages = findRelevantScripturePassages(previousQuery, undefined, focusArea);
+  const primary = passages[0];
+  const secondary = passages[1];
+  const related = findRelatedQuestions(previousQuery, focusArea, 3);
+
+  const quotesBlock = passages
+    .map((p) => {
+      const q = p.quote || p.practicalLesson;
+      return `> *"${q}"*\n*(Trích: ${p.bookTitle} - ${p.chapterTitle})*`;
+    })
+    .join('\n\n');
+
+  const storyBlock = primary?.originalStory
+    ? `\n2. **Điển Tích Nguyên Bản Trong Kinh Sách (${primary.sectionHeading}):**\n   - ${primary.originalStory}\n`
+    : '';
+
+  const secondBlock = secondary
+    ? `\n3. **Góc Nhìn Liên Thông Từ "${secondary.sectionHeading}" (${secondary.bookTitle}):**\n   - ${secondary.content.split('\n').filter(Boolean)[0]}\n   - *Bài học ứng dụng:* ${secondary.practicalLesson}\n`
+    : '';
+
+  const relatedBlock =
+    related.length > 0
+      ? `\n**Câu Hỏi Liên Quan Để Đạo Hữu Đàm Đạo Thêm:**\n${related.map((r) => `- ${r.question}`).join('\n')}`
+      : '';
+
+  return `**Nam Mô A Di Đà Phật.**
+
+Để giải thích sâu và cụ thể hơn về vấn đề đạo hữu vừa hỏi (*"${previousQuery}"*), bần đạo xin mở trực tiếp phần kinh văn trong ứng dụng để soi chiếu thêm:
+
+**Trích Đoạn Kinh Điển Soi Chiếu:**
+${quotesBlock}
+
+**Luận Giải & Ví Dụ Cụ Thể Từ Kinh Sách Trong App:**
+1. **Nội Dung Trọng Tâm — ${primary.sectionHeading} (${primary.chapterTitle}):**
+   - ${primary.content.replace(/\n+/g, '\n   - ')}${storyBlock}${secondBlock}
+
+**Lộ Trình Hành Trì Áp Dụng Ngay:**
+- **Cốt lõi thực hành:** ${primary.practicalLesson}
+- **Bước 1 (Nhận diện):** Ghi nhớ câu nói cốt tủy trên mỗi khi đối diện hoàn cảnh tương tự trong gia đình hoặc công việc.
+- **Bước 2 (Chuyển niệm):** Nếu ý niệm cũ trỗi dậy, dừng lại 3 giây, hít thở sâu và niệm thầm *Nam Mô A Di Đà Phật* để thay thế bằng chánh niệm.
+- **Bước 3 (Phản tỉnh mỗi tối):** Mở mục **Công Quá Cách** trong app để tự chấm điểm công/quá và theo dõi sự chuyển biến của tâm mình.${relatedBlock}`;
+}
+
+export function getTailoredDiscourse(
+  userQuery: string,
+  focusArea?: string,
+  conversationHistory?: DiscourseHistoryMessage[],
+  _internalRetry = false
+): string {
   const raw = (userQuery || '').trim();
   const query = raw.toLowerCase();
+  const normQuery = normalizeVietnamese(raw);
+  const rawAlpha = raw.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const isUnaccentedInput = normQuery.length > 0 && rawAlpha === normQuery;
 
-  // Helper to test if query contains any of given keywords
-  const has = (...keywords: string[]) => keywords.some((k) => query.includes(k));
-  const hasAll = (...keywords: string[]) => keywords.every((k) => query.includes(k));
+  // Check accent-sensitive match first; fall back to accent-folded match for unaccented input or multi-word phrases
+  const has = (...keywords: string[]) =>
+    keywords.some((k) => {
+      const kl = k.toLowerCase();
+      if (query.includes(kl)) return true;
+      if (isUnaccentedInput) {
+        const kn = normalizeVietnamese(k);
+        if (kn.length < 4) return false;
+        const escaped = kn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`).test(normQuery);
+      }
+      return false;
+    });
+  const hasAll = (...keywords: string[]) => keywords.every((k) => has(k));
+
+  // Follow-up question handling grounded in prior conversation + SCRIPTURES_DATA
+  if (!_internalRetry && isFollowUpQuestion(raw) && conversationHistory && conversationHistory.length > 0) {
+    const previousQuery = findPreviousTopicQuery(conversationHistory);
+    if (previousQuery) {
+      return buildGroundedFollowUp(raw, previousQuery, focusArea);
+    }
+  }
+
+  // Empty query safety
+  if (!raw) {
+    return `**Nam Mô A Di Đà Phật.**
+
+Xin mời đạo hữu gõ câu hỏi hoặc chọn một chuyên đề gợi ý (*Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ A Di Đà*, *Kinh Điển Căn Bản*). Bần đạo luôn sẵn sàng dựa trên kinh sách trong ứng dụng để giải đáp trọn vẹn cho đạo hữu.`;
+  }
 
   // =========================================================================
   // 0. CHÀO HỎI / GIỚI THIỆU THẦY KHAI TÂM & TỦ KINH SÁCH
@@ -172,7 +313,7 @@ Về lý do Khổng tiên sinh đoán số chuẩn xác từng li từng tí, nh
   // 1.3. lp-3: Lập nguyện 3000 việc thiện & Công Quá Cách
   if (
     has('3000 việc thiện', '3.000 việc thiện', 'lập nguyện 3000', 'viên thiên khải', 'cầu sinh con') ||
-    (has('công quá cách') && has('liễu phàm', '3000'))
+    (has('công quá cách') && has('3000', '3.000', 'cầu con', 'cử nhân') && !has('hiện đại', 'bận rộn', 'mỗi tối'))
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -284,7 +425,8 @@ Viên Liễu Phàm chia phương pháp sửa lỗi thành **Ba Tầng Bậc** t�
 
   // 1.7. lp-7: Điềm lành khi nghiệp chướng sắp tiêu trừ
   if (
-    has('điềm lành', 'tội chướng sắp tiêu', 'nghiệp cũ tiêu trừ', 'mộng cảnh', 'dấu hiệu tiêu nghiệp')
+    has('điềm lành', 'tội chướng sắp tiêu', 'nghiệp cũ tiêu trừ', 'mộng cảnh', 'dấu hiệu tiêu nghiệp') &&
+    !has('88 tuổi', 'du tiên sinh', 'du tịnh ý')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -344,8 +486,9 @@ Trong Thiên 3 *Tích Thiện Chi Phương*, Viên Liễu Phàm giảng giải t
 
   // 1.9. lp-9: Âm đức vs Dương thiện
   if (
-    has('âm đức', 'dương thiện', 'tích âm đức') ||
-    (has('khen ngợi') && has('tiêu mòn phước'))
+    (has('âm đức', 'dương thiện', 'tích âm đức') ||
+    (has('khen ngợi') && has('tiêu mòn phước'))) &&
+    !has('lâm chung', 'tận lực làm đến trọn đời', 'táo thần', '88 tuổi')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -506,8 +649,8 @@ Nhận diện rõ ràng để ngày mai tinh tấn hơn, kiên trì 100 ngày v�
 
   // 2.1. dy-1: Thảm cảnh của Du Đô (9 con chết 7, vợ mù, nghèo khó)
   if (
-    has('du đô', '9 con chết 7', 'con chết', 'vợ mù', 'thảm cảnh', 'oán hận trời') ||
-    (has('du tịnh ý') && has('nghèo', 'khổ', 'bất công'))
+    has('9 con chết 7', 'con chết', 'vợ mù', 'thảm cảnh', 'bần hàn', 'oán hận trời') ||
+    (has('du đô', 'du tịnh ý') && has('nghèo', 'bần hàn', 'bất công', 'chết', 'thất lạc') && !has('a côi', 'sáng lại', 'kỳ tích'))
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -521,7 +664,7 @@ Về nguyên nhân vì sao Du Đô tiên sinh tài hoa, lập hội tích thiệ
 *(Trích: Táo Thần Trương Nhất điểm hóa Du Đô)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-1. **Bi Kịch Khốc Liệt:** Du Đô học rộng tài cao, cùng bạn bè lập hội Văn Xương, phóng sinh,惜字 (trân quý chữ nghĩa giấy mực). Thế nhưng 7 lần thi đều rớt, 4 con trai chết yểu, con trai thứ ba (A Côi) 8 tuổi mất tích, 3 con gái chết, vợ khóc mù hai mắt, gia cảnh bần hàn.
+1. **Bi Kịch Khốc Liệt:** Du Đô học rộng tài cao, cùng bạn bè lập hội Văn Xương, phóng sinh, tích tự (trân quý chữ nghĩa giấy mực). Thế nhưng 7 lần thi đều rớt, 4 con trai chết yểu, con trai thứ ba (A Côi) 8 tuổi mất tích, 3 con gái chết, vợ khóc mù hai mắt, gia cảnh bần hàn.
 2. **Sự Thật Phía Sau:** Không phải trời Phật bất công, mà là **Thiện Hạnh Bên Ngoài Chỉ Là Giả Tạo, Bên Trong Chứa Đầy Ý Ác Thâm Căn**. Luật nhân quả không nhìn vào danh tiếng bề ngoài mà soi thấu tận đáy sâu tâm thức.
 
 **Lộ Trình Hành Trì Chuyển Hóa:**
@@ -532,7 +675,7 @@ Về nguyên nhân vì sao Du Đô tiên sinh tài hoa, lập hội tích thiệ
   // 2.2. dy-2: Ý ác thâm căn, hư danh lộng lẫy
   if (
     has('ý ác thâm căn', 'hư danh lộng lẫy', 'bóc trần') ||
-    (has('táo thần') && has('quở trách'))
+    (has('táo thần') && has('quở trách') && !has('phóng sinh'))
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -559,8 +702,8 @@ Táo Thần chỉ rõ 4 gốc rễ độc tố trong tâm Du Đô:
 
   // 2.3. dy-3: Khẩu nghiệp của Du Đô
   if (
-    has('khẩu nghiệp', 'châm biếm', 'giễu cợt', 'ăn nói sắc sảo') &&
-    (has('du đô') || has('du tịnh ý') || has('táo thần'))
+    has('khẩu nghiệp', 'châm biếm', 'giễu cợt', 'ăn nói sắc sảo', 'khẩu đức', 'nói lời cay độc') &&
+    !has('ý ác thâm căn')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -598,8 +741,7 @@ Lòng từ bi không phải là thứ để trình diễn ngoài đường phố
 
   // 2.5. dy-5: Tà niệm nơi phòng kín
   if (
-    has('tà niệm phòng kín', 'tà niệm', 'dâm tà') &&
-    (has('du đô') || has('táo thần') || has('du tịnh ý'))
+    has('tà niệm phòng kín', 'tội dâm tà', 'dâm tà', 'tà dâm', 'tà niệm')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -615,8 +757,8 @@ Phật pháp dạy: Ý nghiệp là cội nguồn của Thân và Khẩu. Một 
 
   // 2.6. dy-6: Tâm tật đố ghen tị
   if (
-    has('tâm tật đố', 'tật đố ghen tị', 'ghen tị') &&
-    (has('du đô') || has('táo thần') || has('du tịnh ý'))
+    has('tâm tật đố', 'tật đố', 'ghen tị', 'ghen ghét', 'ganh ghét', 'đố kỵ', 'ấm ức khi thấy người khác') &&
+    !has('danh hiệu', 'chặt đứt', 'tịnh ý đạo nhân')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -643,7 +785,7 @@ Về sự khác biệt cốt tử giữa làm thiện cầu danh bên ngoài và
 > *"Người quân tử làm thiện như uống nước khi khát, hoàn toàn tự nhiên, chẳng hề mong cầu ai biết đến. Kẻ tiểu nhân làm một chút việc lành đã muốn thiên hạ ca tụng, đó là mua danh chứ đâu phải tích đức!"*
 *(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký)*
 
-> *"Thiện có Chân có Giả: Làm thiện vì danh lợi là Giả, làm thiện vì lòng濟 thế cứu người vô điều kiện mới là Chân."*
+> *"Thiện có Chân có Giả: Làm thiện vì danh lợi là Giả, làm thiện vì lòng tế thế cứu người vô điều kiện mới là Chân."*
 *(Trích: Liễu Phàm Tứ Huấn - Thiên 3: Tích Thiện Chi Phương)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
@@ -750,8 +892,9 @@ Về cách dứt trừ tâm lý oán trời trách đất, thực hành âm đ�
 
   // 3.1. ad-1: Bổn nguyện 18 & Ý nghĩa A Di Đà Phật
   if (
-    has('nguyện thứ 18', 'nguyện 18', '48 đại nguyện', 'ý nghĩa của câu danh hiệu', 'tại sao niệm a di đà') ||
-    (has('a di đà') && has('tiếp dẫn', 'bổn nguyện', '10 niệm'))
+    (has('nguyện thứ 18', 'nguyện 18', '48 đại nguyện', 'ý nghĩa của câu danh hiệu', 'tại sao niệm a di đà') ||
+    (has('a di đà') && has('tiếp dẫn', 'bổn nguyện', '10 niệm'))) &&
+    !has('hoài nghi', 'nghi ngờ')
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
@@ -928,7 +1071,7 @@ Về đạo lý **"Tâm tịnh ắt cõi Phật tịnh"**, cách hóa giải tâ
 1. **Sống Như Ở Cực Lạc Ngay Giữa Ta-bà:**
    - Khi tâm còn tham lam, sân giận, đố kỵ thì dù ở lầu cao gác tía cũng là đang ở trong lửa địa ngục, ngạ quỷ. Khi tâm buông xả, từ bi, tràn ngập câu Phật hiệu thì ngay giữa chợ đời ồn ào cũng hóa thành liên trì thanh mát.
 2. **Hóa Giải Hoài Nghi:**
-   - Hoài nghi sinh ra do thiếu闻 tư (nghe và suy ngẫm kinh điển) và do nghiệp chướng che mờ. Hãy đọc kỹ lời Phật Thích Ca tuyên thệ bằng tướng "Quảng trường thiệt" (lưỡi rộng dài trùm khắp tam thiên đại thiên thế giới) trong *Kinh A Di Đà* và chiêm nghiệm gương vãng sinh có thật của chư Tổ để củng cố chánh tín.
+   - Hoài nghi sinh ra do thiếu văn tư (nghe và suy ngẫm kinh điển) và do nghiệp chướng che mờ. Hãy đọc kỹ lời Phật Thích Ca tuyên thệ bằng tướng "Quảng trường thiệt" (lưỡi rộng dài trùm khắp tam thiên đại thiên thế giới) trong *Kinh A Di Đà* và chiêm nghiệm gương vãng sinh có thật của chư Tổ để củng cố chánh tín.
 3. **Pháp Hồi Hướng Viên Mãn:**
    - Một giọt nước nếu để riêng sẽ mau khô cạn; nhưng nếu đem giọt nước ấy hòa vào biển cả (hồi hướng cho khắp pháp giới chúng sinh và cầu sinh Tịnh Độ) thì giọt nước ấy sẽ vĩnh viễn không bao giờ cạn!
 
@@ -949,15 +1092,15 @@ Về giáo lý **"Đới Nghiệp Vãng Sinh"** và **"Chín Phẩm Sen Vàng (C
 > *"Phàm phu mang theo nghiệp cũ (Đới nghiệp) nhờ sức Tín Nguyện trì danh mà sinh về Cực Lạc; hoa sen nở ra liền chứng ngôi Bất Thối Chuyển."*
 *(Trích: Kinh Quán Vô Lượng Thọ - Thập Lục Quán Kinh)*
 
-> *"Chín phẩm sen vàng chia làm Thượng, Trung, Hạ; tùy theo tâm chí thành, giới hạnh và công đức tu thiện mà感 ứng phẩm vị tương ưng."*
+> *"Chín phẩm sen vàng chia làm Thượng, Trung, Hạ; tùy theo tâm chí thành, giới hạnh và công đức tu thiện mà cảm ứng phẩm vị tương ưng."*
 *(Trích: Kinh Quán Vô Lượng Thọ)*
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
 1. **Hiểu Đúng Về "Đới Nghiệp Vãng Sinh":**
-   - Giống như cây tre có con sâu đục bên trong: nếu muốn bắt con sâu phải bổ dọc từng đốt tre ra thì cực kỳ khó (như tự lực断 sạch phiền não trong ba cõi); nhưng pháp môn Tịnh Độ dạy con sâu chỉ cần đục thủng vách ống tre chui thẳng ra ngoài (Hoành siêu tam giới – mang theo nghiệp cũ về nương tựa Phật A Di Đà trước, rồi ở cõi Cực Lạc nghiệp tự tiêu).
+   - Giống như cây tre có con sâu đục bên trong: nếu muốn bắt con sâu phải bổ dọc từng đốt tre ra thì cực kỳ khó (như tự lực đoạn sạch phiền não trong ba cõi); nhưng pháp môn Tịnh Độ dạy con sâu chỉ cần đục thủng vách ống tre chui thẳng ra ngoài (Hoành siêu tam giới – mang theo nghiệp cũ về nương tựa Phật A Di Đà trước, rồi ở cõi Cực Lạc nghiệp tự tiêu).
    - **Lưu ý cốt tử:** Chỉ được mang *Cựu nghiệp* (nghiệp lỡ tạo trong quá khứ đã biết sám hối), tuyệt đối không được cố tình tạo *Tân nghiệp* (biết ác mà cứ làm rồi ỷ lại vào Phật).
 2. **Làm Sao Đạt Thượng Phẩm Vãng Sinh?**
-   - Trong *Quán Kinh*, Phật dạy người muốn sinh Thượng Phẩm phải具足: (1) Hiếu dưỡng phụ mẫu, phụng sự sư trưởng; (2) Tâm từ bi không sát hại, tu Thập Thiện Nghiệp; (3) Phát tâm Bồ-đề sâu rộng, chí thành niệm Phật.
+   - Trong *Quán Kinh*, Phật dạy người muốn sinh Thượng Phẩm phải cụ túc: (1) Hiếu dưỡng phụ mẫu, phụng sự sư trưởng; (2) Tâm từ bi không sát hại, tu Thập Thiện Nghiệp; (3) Phát tâm Bồ-đề sâu rộng, chí thành niệm Phật.
 
 **Lộ Trình Hành Trì Chuyển Hóa:**
 - **Bước 1:** Đoạn trừ lỗi lầm hiện tại theo gương Liễu Phàm và Du Tịnh Ý để nâng cao phẩm vị hoa sen của chính mình.
@@ -1371,7 +1514,7 @@ Về con đường vượt qua khủng hoảng tài chính, nợ nần, bế t�
 Về cách hóa giải nỗi lo âu, trầm cảm, mất ngủ, sự bất an và áp lực tinh thần nặng nề:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-> *"Tâm không挂 ngại (vướng bận); vì không挂 ngại nên không có sợ hãi, xa lìa mọi mộng tưởng điên đảo, đạt đến cứu cánh Niết-bàn."*
+> *"Tâm không quái ngại (vướng bận); vì không quái ngại nên không có sợ hãi, xa lìa mọi mộng tưởng điên đảo, đạt đến cứu cánh Niết-bàn."*
 *(Trích: Bát Nhã Ba La Mật Đa Tâm Kinh)*
 
 > *"Ưng vô sở trụ nhi sinh kỳ tâm."*
@@ -1397,7 +1540,7 @@ Về cách hóa giải nỗi lo âu, trầm cảm, mất ngủ, sự bất an v�
   ) {
     return `**Nam Mô A Di Đà Phật.**
 
-Về ý nghĩa chân thật của việc **Ăn chay, Phóng sinh** và戒 trừ sát nghiệp theo kinh điển cùng lời dạy của Viên Liễu Phàm và Táo Thần:
+Về ý nghĩa chân thật của việc **Ăn chay, Phóng sinh** và giới trừ sát nghiệp theo kinh điển cùng lời dạy của Viên Liễu Phàm và Táo Thần:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 > *"Tất cả chúng sinh đều sợ gậy gộc, tất cả đều sợ cái chết. Lấy lòng mình suy ra lòng người, chớ nên giết hại, chớ bảo người giết."*
@@ -1502,67 +1645,72 @@ Về cái nhìn chuẩn xác của Phật giáo và *Liễu Phàm Tứ Huấn* �
   }
 
   // =========================================================================
+  // 5.95. RE-ROUTE PARAPHRASED OR UNACCENTED SUGGESTED QUESTIONS
+  // =========================================================================
+  if (!_internalRetry) {
+    const matchedSuggested = findBestSuggestedQuestion(raw, focusArea);
+    if (matchedSuggested && normalizeVietnamese(matchedSuggested.question) !== normQuery) {
+      return getTailoredDiscourse(matchedSuggested.question, matchedSuggested.focusArea, undefined, true);
+    }
+  }
+
+  // =========================================================================
   // 6. DYNAMIC COMPASSIONATE SCRIPTURE-GROUNDED ENGINE (CÂU HỎI BẤT KỲ)
-  // (Phân tích ngữ nghĩa chuyên sâu câu hỏi bất kỳ của người dùng, chọn lọc
-  // đúng trọng tâm kinh điển và đưa ra lời giải đáp trực diện, chính xác)
+  // (Trực tiếp truy xuất SCRIPTURES_DATA trong app để trích dẫn nguyên văn
+  // điển tích, lời dạy và gợi ý câu hỏi liên quan — không cần API bên ngoài)
   // =========================================================================
 
   const cleanQuery = raw.replace(/[?!.,]/g, '').trim();
+  const matchedSections = findRelevantScripturePassages(raw, undefined, focusArea);
+  const primary = matchedSections[0];
+  const secondary = matchedSections[1];
+  const relatedQuestions = findRelatedQuestions(raw, focusArea, 3);
 
-  // Select tailored scripture quotes based on focusArea or subtle keywords in query
-  let primaryQuotes = `> *"Ý dẫn đầu các pháp, Ý làm chủ, ý tạo. Nếu với ý thanh tịnh, nói năng hay hành động, an lạc bước theo sau, như bóng không rời hình."*
-*(Trích: Kinh Pháp Cú - Kệ số 2, Phẩm Song Yếu)*
+  const primaryQuotes = matchedSections
+    .map((sec) => {
+      const q = sec.quote || sec.practicalLesson;
+      return `> *"${q}"*
+*(Trích: ${sec.bookTitle} - ${sec.chapterTitle})*`;
+    })
+    .join('\n\n');
 
-> *"Mệnh do ngã tác, phúc tự kỷ cầu. Lời thánh hiền dạy không chút dối trá."*
-*(Trích: Liễu Phàm Tứ Huấn - Thiên 1: Lập Mệnh Chi Học)*`;
+  const primaryExcerptLines = primary.content
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((l) => `   - ${l.replace(/^-\s*/, '')}`)
+    .join('\n');
 
-  if (focusArea === 'du_tinh_y' || has('ý niệm', 'tâm ý', 'giả dối', 'táo thần', 'du đô')) {
-    primaryQuotes = `> *"Ý ác thâm căn, hư danh lộng lẫy! Làm việc thiện cốt ở tâm chí thành, đâu phải thứ để mua chuộc quỷ thần!"*
-*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký - Lời Táo Thần Trương Nhất)*
+  const storyBlock = primary.originalStory
+    ? `\n   - *Điển tích liên quan:* ${primary.originalStory}`
+    : '';
 
-> *"Ý dẫn đầu các pháp, Ý làm chủ, ý tạo. Nếu với ý thanh tịnh, nói năng hay hành động, an lạc bước theo sau, như bóng không rời hình."*
-*(Trích: Kinh Pháp Cú - Kệ số 2, Phẩm Song Yếu)*`;
-  } else if (focusArea === 'a_di_da' || has('niệm phật', 'tịnh độ', 'cực lạc', 'vãng sinh', 'a di đà')) {
-    primaryQuotes = `> *"Một câu A Di Đà Phật, niệm niệm trừ diệt tám mươi ức kiếp tội nặng sinh tử."*
-*(Trích: Kinh Quán Vô Lượng Thọ)*
+  const secondaryBlock = secondary
+    ? `\n\n2. **Liên Thông Từ "${secondary.sectionHeading}" (${secondary.bookTitle}):**\n   - ${secondary.content.split('\n').map((l) => l.trim()).filter(Boolean)[0]}\n   - *Bài học thực tiễn:* ${secondary.practicalLesson}`
+    : '';
 
-> *"Đôn luân tận phận, nhàn tà tồn thành, chư ác mạc tác, chúng thiện phụng hành, tín nguyện niệm Phật, cầu sinh Tây Phương."*
-*(Trích: Ấn Quang Đại Sư Gia Ngôn Lục)*`;
-  } else if (focusArea === 'kinh_dien' || has('kinh', 'phật dạy', 'giác ngộ', 'giải thoát')) {
-    primaryQuotes = `> *"Thập thiện nghiệp là cội rễ của an lạc thế gian và giải thoát xuất thế gian. Trong mười nghiệp ấy, Ý nghiệp là cội nguồn chỉ huy tất cả."*
-*(Trích: Kinh Thập Thiện Nghiệp Đạo)*
-
-> *"Ưng vô sở trụ nhi sinh kỳ tâm."*
-*(Trích: Kinh Kim Cang Bát Nhã Ba La Mật)*`;
-  }
+  const relatedBlock =
+    relatedQuestions.length > 0
+      ? `\n\n**Chủ Đề Liên Quan Có Sẵn Trong Ứng Dụng:**\n${relatedQuestions.map((rq) => `- ${rq.question}`).join('\n')}`
+      : '';
 
   return `**Nam Mô A Di Đà Phật.**
 
-Kính chào thiện tri thức. Lắng lòng trước câu hỏi và trăn trở của đạo hữu về vấn đề: **"${raw}"**, bần đạo xin cùng đạo hữu soi chiếu thấu đáo dưới ánh sáng của Tam Tạng Giáo Điển và 4 bộ kinh sách báu trong ứng dụng:
+Kính chào thiện tri thức. Lắng lòng trước câu hỏi của đạo hữu về vấn đề: **"${raw}"**, bần đạo xin đối chiếu trực tiếp với kho tàng kinh sách có sẵn trong ứng dụng để khai thị:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
 ${primaryQuotes}
 
-> *"Từ nay về sau, phải dứt khoát quét sạch mọi vọng niệm tham sân, đố kỵ, hư danh... Chỉ cần có lợi cho người thì tận tâm tận lực làm với tấm lòng chí thành trọn đời."*
-*(Trích: Du Tịnh Ý Công Ngộ Táo Thần Ký)*
-
 **Luận Giải & Dẫn Ý Sâu Sắc:**
-1. **Nhìn Thấu Bản Chất Vấn Đề "${cleanQuery}" Qua Lăng Kính Nhân Quả & Duyên Khởi:**
-   - Trong đạo Phật, không có bất kỳ hoàn cảnh hay khúc mắc nào tự nhiên sinh ra mà không có nhân duyên. Vấn đề *"${cleanQuery}"* mà đạo hữu đang suy ngẫm chính là sự tương tác giữa **Nhân (tâm niệm, hành vi trong quá khứ và hiện tại)** với **Duyên (hoàn cảnh, con người xung quanh)**.
-   - Khi giữ được chánh kiến sáng suốt, đạo hữu sẽ không bị ngoại cảnh làm cho hoang mang hay oán trách, mà nắm quyền chủ động xoay chuyển ngay từ nơi tâm thức của chính mình.
-
-2. **Soi Chiếu Từ "Liễu Phàm Tứ Huấn" (Phương Pháp Sửa Mình & Lập Mệnh):**
-   - Thiền sư Vân Cốc khai thị cho Viên Liễu Phàm: Người biết tu sửa không bao giờ chịu khuất phục trước nghịch cảnh. Để giải quyết trọn vẹn vấn đề này, đạo hữu hãy khởi lên **Ba Tâm Sửa Lỗi**: *Sỉ tâm* (nhìn nhận trung thực phần thiếu sót của mình), *Úy tâm* (kính sợ luật nhân quả vi tế), và *Dũng tâm* (dứt khoát thay đổi thói quen cũ ngay hôm nay).
-   - Hãy lấy tiêu chuẩn **"Lợi người là Chân thiện, Khiêm cung là gốc phước"** làm kim chỉ nam trong mọi quyết định.
-
-3. **Soi Chiếu Từ "Du Tịnh Ý Công" & "Tịnh Độ Tông" (Tịnh Hóa Ý Niệm Gốc):**
-   - Táo Thần Trương Nhất nhắc nhở chúng ta: Mọi sự chuyển hóa bền vững đều bắt đầu từ việc làm trong sạch **Ý nghiệp** nơi phòng kín – dẹp bỏ sự so đo, nóng nảy và mong cầu hư danh.
-   - Kết hợp cùng lời dạy của Tổ sư Ấn Quang: Làm tròn bổn phận đạo nghĩa trước mắt, giữ lòng chân thành từ ái và nương tựa câu hồng danh *Nam Mô A Di Đà Phật* để tâm trí luôn sáng suốt, định tĩnh.
+1. **Soi Chiếu "${cleanQuery}" Từ "${primary.sectionHeading}" (${primary.chapterTitle}):**
+${primaryExcerptLines}${storyBlock}
+   - *Bài học cốt lõi:* ${primary.practicalLesson}${secondaryBlock}
 
 **Lộ Trình Hành Trì Chuyển Hóa (4 Bước Thiết Thực):**
-- **Bước 1 (Tĩnh Tâm Quán Chiếu):** Dành 5–10 phút hít thở sâu chánh niệm, niệm 10 câu *Nam Mô A Di Đà Phật* theo pháp Thập Niệm Ký Số để tâm lắng dịu mọi xao động.
-- **Bước 2 (Tùy Tâm Nhi Cải):** Xác định rõ trong việc *"${cleanQuery}"* này, đâu là điều mình có thể chủ động làm tốt hơn bằng lòng từ bi, nhẫn nhịn và trung thực; đâu là vọng tưởng lo âu cần buông xả.
-- **Bước 3 (Bồi Đắp Âm Đức):** Thực hành những việc lành cụ thể giúp ích cho gia đình, đồng nghiệp và người xung quanh một cách âm thầm không cầu báo đáp.
-- **Bước 4 (Ghi Sổ Phản Tỉnh & Hồi Hướng):** Mỗi tối kiểm điểm lại tâm niệm trong mục **Công Quá Cách (Sổ Tâm)** và hồi hướng công đức lành cho tất cả chúng sinh đồng an lạc.`;
+- **Bước 1 (Tĩnh Tâm Quán Chiếu):** Dành 5 phút hít thở sâu chánh niệm hoặc vào mục **Thiền Định** thỉnh chuông, niệm 10 câu *Nam Mô A Di Đà Phật* để lắng dịu xao động trước khi quyết định.
+- **Bước 2 (Tùy Tâm Nhi Cải):** Soi lại *"${cleanQuery}"* dưới ánh sáng nhân quả — điều gì thuộc về tâm niệm và hành xử của mình thì chủ động sửa đổi bằng lòng từ bi, nhẫn nhịn và trung thực.
+- **Bước 3 (Bồi Đắp Âm Đức):** Thực hiện việc lành thiết thực ngay trong gia đình và công việc mà không mong cầu danh tiếng hay sự đáp đền.
+- **Bước 4 (Ghi Sổ Phản Tỉnh & Hồi Hướng):** Mỗi tối mở mục **Công Quá Cách** trong app để tự kiểm điểm ý niệm, sau đó hồi hướng công đức lành cho tất cả chúng sinh đồng an lạc.${relatedBlock}`;
 }
 

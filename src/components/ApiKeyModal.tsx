@@ -24,23 +24,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
     if (trimmed) {
       localStorage.setItem('gemini_api_key', trimmed);
       setIsSaved(true);
-      fetch('/api/config-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: trimmed }),
-      }).catch(() => {});
       onKeySaved(trimmed);
       setTimeout(() => {
         onClose();
-      }, 800);
+      }, 600);
     } else {
       localStorage.removeItem('gemini_api_key');
       setIsSaved(false);
-      fetch('/api/config-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: '' }),
-      }).catch(() => {});
       onKeySaved('');
     }
   };
@@ -49,11 +39,6 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
     localStorage.removeItem('gemini_api_key');
     setApiKey('');
     setIsSaved(false);
-    fetch('/api/config-key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey: '' }),
-    }).catch(() => {});
     onKeySaved('');
   };
 
@@ -75,9 +60,11 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
           </div>
           <div>
             <h3 className="font-serif font-bold text-lg text-[#2C241D]">
-              Cấu Hình Khóa Trí Tuệ AI
+              Chế Độ AI Nội Tại & Khóa Gemini (Tùy Chọn)
             </h3>
-            <p className="text-xs text-[#8C6D37]">Kết nối trực tiếp với Google Gemini AI</p>
+            <p className="text-xs text-emerald-700 font-medium">
+              Mặc định app tự giải đáp 100% từ kinh điển có sẵn — không cần API Key.
+            </p>
           </div>
         </div>
 

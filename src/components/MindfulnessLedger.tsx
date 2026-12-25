@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LedgerEntry } from '../types';
 import { playZenBell } from '../utils/audio';
+import { generateLocalLedgerReflection } from '../utils/localReflection';
 import { ScrollText, Sparkles, Plus, Trash2, CheckCircle2, AlertTriangle, ArrowRight, HeartHandshake } from 'lucide-react';
 
 export const MindfulnessLedger: React.FC = () => {
@@ -63,46 +64,52 @@ export const MindfulnessLedger: React.FC = () => {
     };
 
     try {
-      const storedKey =
+      const storedKey = (
         localStorage.getItem('gemini_api_key') ||
         (import.meta.env.VITE_GEMINI_API_KEY as string) ||
-        '';
-      const response = await fetch('/api/reflect-ledger', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        ''
+      ).trim();
+
+      if (storedKey.length > 10) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const response = await fetch('/api/reflect-ledger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            goodDeeds,
+            mentalFaults,
+            notes,
+            clientApiKey: storedKey,
+          }),
+        });
+        clearTimeout(timeoutId);
+
+        const contentType = response.headers.get('content-type') || '';
+        if (response.ok && contentType.includes('application/json')) {
+          const reflection = await response.json();
+          if (
+            reflection &&
+            typeof reflection.insight === 'string' &&
+            Array.isArray(reflection.practiceAdvice) &&
+            typeof reflection.encouragement === 'string'
+          ) {
+            newEntry.aiReflection = reflection;
+          }
+        }
+      }
+    } catch {
+      // Silently fall back to built-in scripture-grounded reflection
+    } finally {
+      if (!newEntry.aiReflection) {
+        newEntry.aiReflection = generateLocalLedgerReflection({
           goodDeeds,
           mentalFaults,
           notes,
-          clientApiKey: storedKey || undefined,
-        }),
-      });
-
-      const contentType = response.headers.get('content-type') || '';
-      if (response.ok && contentType.includes('application/json')) {
-        const reflection = await response.json();
-        newEntry.aiReflection = reflection;
-      } else {
-        throw new Error('Fallback required for static host');
+        });
       }
-    } catch {
-      newEntry.aiReflection = {
-        insight: `Đạo hữu đã có công phu tỉnh thức đáng quý khi nhận diện chân thật: việc lành "${goodDeeds.slice(0, 50) || 'hướng thiện'}" và chỗ vướng mắc nơi ý niệm "${mentalFaults.slice(0, 50) || 'tâm vi tế'}". Nhận diện được lỗi lầm chính là bước đầu của giác ngộ. Trong việc tu tâm, khó nhất không phải là tránh né điều ác lộ liễu bên ngoài, mà là soi thấu những tì vết vi tế đang ẩn nấp dưới lớp vỏ bọc thói quen thường nhật.`,
-        storyParallel: `Xưa kia Du Tịnh Ý Công gặp Táo Thần, điều đau đớn nhất không phải là không làm việc thiện, mà là không nhìn ra tâm tật đố, khẩu nghiệp châm chọc và tâm cầu danh ngấm ngầm bên trong. Đạo hữu đã biết tự soi gương tâm thức, dám nhìn thẳng vào chỗ bất thiện của mình, chính là đang noi gương Tịnh Ý Đạo Nhân chuyển họa thành phúc vậy.`,
-        multiAngleReview: {
-          langNghiemLens: `Theo Kinh Lăng Nghiêm, ý niệm bất thiện chỉ là bụi trần (vọng niệm khách trần) chợt đến chợt đi, không phải là bản tánh thanh tịnh xưa nay của đạo hữu. Khi niệm ác dấy khởi, chỉ cần "biết mà không theo", không đồng hóa mình với cơn giận hay lòng đố kỵ thì tự nhiên mây tan trăng sáng.`,
-          liaoFanLens: `Trong Liễu Phàm Tứ Huấn, Tiên sinh dạy ba tâm sửa lỗi: Sỉ tâm (hổ thẹn trước thánh hiền), Úy tâm (kính sợ quỷ thần) và Dũng tâm (dũng mãnh đoạn trừ). Đạo hữu đã phát khởi được cái mầm của Sỉ tâm khi dám ghi lại lỗi lầm này, hãy dùng thêm Dũng tâm để dứt khoát chuyển hóa.`,
-          duJingyiLens: `Táo Thần Trương Nhất từng điểm hóa Du Đô: Đừng để ngoài miệng nói thiện mà trong tâm vẫn dung dưỡng ý niệm sân si, cầu danh. Hãy noi gương Tịnh Ý Đạo Nhân: mỗi khi niệm xấu manh nha, lập tức xưng niệm Phật hiệu Nam Mô A Di Đà Phật để tịnh hóa từ gốc rễ.`
-        },
-        practiceAdvice: [
-          'Mỗi khi khởi tâm làm việc thiện, hãy tự hỏi: "Ta làm điều này vì lợi ích chân thật của người hay vì mong cầu được ghi nhận?". Giữ tâm vô cầu, tam luân không tịch.',
-          'Khi ý niệm bất thiện (sân giận, tật đố, chán nản) manh nha xuất hiện, hãy dừng lại 3 giây, hít sâu và niệm thầm một câu Nam Mô A Di Đà Phật để cắt đứt dòng liên tưởng.',
-          'Cuối ngày trước khi ngủ, tự vấn lương tâm theo pháp phản tỉnh của Liễu Phàm, tùy hỷ với việc thiện đã làm và sám hối thanh tịnh những sơ suất trong ngày.'
-        ],
-        encouragement: 'Tâm chuyển thì nghiệp chuyển; giữ tấc lòng thành kính trong từng việc nhỏ, phúc báo trời đất tự nhiên hồi đáp.'
-      };
-    } finally {
-      setEntries([newEntry, ...entries]);
+      setEntries((prev) => [newEntry, ...prev]);
       setActiveEntryId(newId);
       setGoodDeeds('');
       setMentalFaults('');

@@ -12,21 +12,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenA
   const [hasKey, setHasKey] = useState(false);
 
   useEffect(() => {
-    const checkKey = async () => {
-      const localKey = localStorage.getItem('gemini_api_key');
-      if (localKey) {
-        setHasKey(true);
-        return;
-      }
-      try {
-        const res = await fetch('/api/config-key');
-        if (res.ok) {
-          const data = await res.json();
-          setHasKey(Boolean(data.hasServerKey));
-        }
-      } catch {
-        setHasKey(false);
-      }
+    const checkKey = () => {
+      const localKey = (localStorage.getItem('gemini_api_key') || '').trim();
+      setHasKey(localKey.length > 10);
     };
     checkKey();
     window.addEventListener('storage', checkKey);
@@ -110,22 +98,22 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenA
             <span>Thiền Định</span>
           </button>
 
-          {/* Quick API Key Setup Button */}
+          {/* AI Engine Mode / Optional API Key Button */}
           <button
             onClick={onOpenApiKeyModal}
-            title={hasKey ? 'Khóa Gemini API đã lưu & kích hoạt' : 'Nhập mã khóa Google Gemini API'}
+            title={hasKey ? 'Đã cấu hình khóa Gemini API tùy chọn (tự động dự phòng về kinh điển nội tại)' : 'Đang chạy chế độ AI Nội Tại từ kinh điển trong app (không cần API Key)'}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all text-xs font-semibold cursor-pointer shrink-0 ml-0.5 ${
               hasKey
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 shadow-2xs'
-                : 'border-[#D5C7B2] bg-[#FAF7F2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+                : 'border-[#C5A059]/60 bg-[#F5EFE2] text-[#5D4037] hover:bg-[#EFE6D8]'
             }`}
           >
             <Key className="w-3.5 h-3.5 text-[#C5A059]" />
             <span className="hidden sm:inline">
-              {hasKey ? 'Khóa API Đã Lưu' : 'Nhập API Key'}
+              {hasKey ? 'Gemini AI' : 'AI Nội Tại'}
             </span>
             <span className="sm:hidden">
-              {hasKey ? 'API Đã Lưu' : 'Nhập API'}
+              {hasKey ? 'Gemini' : 'Nội Tại'}
             </span>
           </button>
 

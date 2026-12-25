@@ -1,16 +1,18 @@
-import { SCRIPTURES_DATA } from '../data/scriptures';
-import { ScriptureChapter } from '../types';
+import { ALL_SUGGESTED_QUESTIONS, SCRIPTURES_DATA } from '../data/scriptures';
+import { FocusArea, SuggestedQuestionItem } from '../types';
 
 export interface MatchedScriptureSection {
   bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
   bookTitle: string;
   chapterId: string;
   chapterTitle: string;
+  chapterSubTitle: string;
   sectionHeading: string;
   originalStory?: string;
   content: string;
   quote?: string;
   practicalLesson: string;
+  score?: number;
 }
 
 const BOOK_TITLES: Record<string, string> = {
@@ -20,21 +22,44 @@ const BOOK_TITLES: Record<string, string> = {
   kinh_dien: 'Tam Tạng Kinh Điển Căn Bản',
 };
 
+const VIETNAMESE_STOPWORDS = new Set([
+  'la', 'va', 'cua', 'cho', 'voi', 'trong', 'ngoai', 'nay', 'kia', 'do',
+  'lam', 'nhu', 'the', 'nao', 'sao', 'tai', 'vi', 'khi', 'neu', 'thi',
+  'ma', 'nhung', 'hoac', 'hay', 'cac', 'nhung', 'mot', 'nhieu', 'co',
+  'khong', 'duoc', 'bi', 'boi', 'tu', 'den', 've', 'gi', 'ai', 'dau',
+  'con', 'toi', 'minh', 'thay', 'ban', 'da', 'dang', 'se', 'rat', 'qua',
+  'nhat', 'hon', 'chi', 'cung', 'van', 'de', 'xin', 'hoi', 'giang', 'noi',
+  'ra', 'vao', 'len', 'xuong', 'lai', 'di', 'theo', 'tren', 'duoi', 'nguoi',
+  'nha', 'ta', 'minh', 'chung', 'hay', 'bi', 'de', 'o', 'boi', 'vi', 'day',
+]);
+
 /**
- * Intelligent engine that finds the top 1-2 most relevant scripture passages
- * directly from SCRIPTURES_DATA to support the discourse/answer.
+ * Normalizes Vietnamese text for accent-insensitive and punctuation-insensitive matching.
  */
-export function findRelevantScripturePassages(
-  userQuery: string,
-  responseText?: string,
-  focusArea?: string
-): MatchedScriptureSection[] {
-  const query = (userQuery || '').toLowerCase();
-  const resp = (responseText || '').toLowerCase();
-  const combinedText = `${query} ${resp}`;
+export function normalizeVietnamese(text: string): string {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
+/**
+ * Extracts meaningful tokens (accent-folded, stopwords removed).
+ */
+export function extractMeaningfulTokens(text: string): string[] {
+  const normalized = normalizeVietnamese(text);
+  if (!normalized) return [];
+  const rawTokens = normalized.split(' ').filter((w) => w.length >= 2);
+  const filtered = rawTokens.filter((w) => !VIETNAMESE_STOPWORDS.has(w));
+  return Array.from(new Set(filtered.length > 0 ? filtered : rawTokens));
+}
+
+function getAllSections(): MatchedScriptureSection[] {
   const allSections: MatchedScriptureSection[] = [];
-
   for (const chapter of SCRIPTURES_DATA) {
     for (const section of chapter.sections) {
       allSections.push({
@@ -42,6 +67,7 @@ export function findRelevantScripturePassages(
         bookTitle: BOOK_TITLES[chapter.bookId] || chapter.bookId,
         chapterId: chapter.id,
         chapterTitle: chapter.title,
+        chapterSubTitle: chapter.subTitle,
         sectionHeading: section.heading,
         originalStory: section.originalStory,
         content: section.content,
@@ -50,92 +76,281 @@ export function findRelevantScripturePassages(
       });
     }
   }
+  return allSections;
+}
 
-  // Scoring function based on keyword relevance
+/**
+ * Maps a citation string (e.g. "Liễu Phàm Tứ Huấn - Thiên 3") to the exact book & chapter id.
+ */
+export function getChapterForCitation(citationText: string): {
+  bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+  chapterId: string;
+} {
+  const norm = normalizeVietnamese(citationText);
+
+  if (
+    norm.includes('lieu pham') ||
+    norm.includes('van coc') ||
+    norm.includes('khong tien sinh') ||
+    norm.includes('cong qua') ||
+    norm.includes('thien 1') ||
+    norm.includes('thien 2') ||
+    norm.includes('thien 3') ||
+    norm.includes('thien 4')
+  ) {
+    if (norm.includes('thien 2') || norm.includes('cai qua') || norm.includes('sua loi') || norm.includes('si tam') || norm.includes('tuy tam')) {
+      return { bookId: 'lieu_pham', chapterId: 'lieu-pham-2' };
+    }
+    if (norm.includes('thien 3') || norm.includes('tich thien') || norm.includes('am duc') || norm.includes('chan thien') || norm.includes('man thien') || norm.includes('nan thien')) {
+      return { bookId: 'lieu_pham', chapterId: 'lieu-pham-3' };
+    }
+    if (norm.includes('thien 4') || norm.includes('khiem') || norm.includes('kinh dich')) {
+      return { bookId: 'lieu_pham', chapterId: 'lieu-pham-4' };
+    }
+    return { bookId: 'lieu_pham', chapterId: 'lieu-pham-1' };
+  }
+
+  if (norm.includes('du tinh y') || norm.includes('du do') || norm.includes('tao than') || norm.includes('tinh y dao nhan') || norm.includes('a coi')) {
+    return { bookId: 'du_tinh_y', chapterId: 'du-tinh-y-1' };
+  }
+
+  if (
+    norm.includes('a di da') ||
+    norm.includes('vo luong tho') ||
+    norm.includes('an quang') ||
+    norm.includes('tinh do') ||
+    norm.includes('cuc lac') ||
+    norm.includes('cuu pham') ||
+    norm.includes('ngau ich')
+  ) {
+    return { bookId: 'a_di_da', chapterId: 'a-di-da-1' };
+  }
+
+  return { bookId: 'kinh_dien', chapterId: 'kinh-dien-1' };
+}
+
+/**
+ * Intelligent engine that finds the top 1-2 most relevant scripture passages
+ * directly from SCRIPTURES_DATA using accent-insensitive semantic & token scoring.
+ */
+export function findRelevantScripturePassages(
+  userQuery: string,
+  responseText?: string,
+  focusArea?: string
+): MatchedScriptureSection[] {
+  const normQuery = normalizeVietnamese(userQuery);
+  const normCombined = normalizeVietnamese(`${userQuery || ''} ${responseText || ''}`);
+  const queryTokens = extractMeaningfulTokens(userQuery);
+
+  const allSections = getAllSections();
+
   const scoredSections = allSections.map((sec) => {
     let score = 0;
 
-    // Bonus if matches active focusArea
     if (focusArea && focusArea !== 'all' && sec.bookId === focusArea) {
-      score += 4;
+      score += 5;
     }
 
-    // Match keywords in heading, quote, content, and originalStory
-    const secHeading = sec.sectionHeading.toLowerCase();
-    const secQuote = (sec.quote || '').toLowerCase();
-    const secContent = sec.content.toLowerCase();
-    const secStory = (sec.originalStory || '').toLowerCase();
+    const secHeading = normalizeVietnamese(sec.sectionHeading);
+    const secChapter = normalizeVietnamese(`${sec.chapterTitle} ${sec.chapterSubTitle}`);
+    const secQuote = normalizeVietnamese(sec.quote || '');
+    const secContent = normalizeVietnamese(sec.content);
+    const secStory = normalizeVietnamese(sec.originalStory || '');
+    const secLesson = normalizeVietnamese(sec.practicalLesson);
 
-    // Check specific thematic topics:
+    const has = (...terms: string[]) => terms.some((t) => normCombined.includes(normalizeVietnamese(t)));
+
     // 1. Số mệnh / Cải mệnh / Khổng tiên sinh / Vân Cốc
-    if (combinedText.includes('số mệnh') || combinedText.includes('vận mệnh') || combinedText.includes('khổng tiên sinh') || combinedText.includes('vân cốc') || combinedText.includes('lập mệnh')) {
-      if (secHeading.includes('vân cốc') || secHeading.includes('khổng tiên sinh') || secHeading.includes('lập mệnh')) score += 10;
+    if (has('so menh', 'van menh', 'dinh menh', 'khong tien sinh', 'van coc', 'lap menh', 'hoang cuc', 'bao di', '3000 viec thien', '3 000 viec thien', 'boi toan', 'tu vi', 'so phan')) {
+      if (secHeading.includes('van coc') || secHeading.includes('khong tien sinh') || secHeading.includes('3000 viec thien')) score += 12;
+      if (sec.chapterId === 'lieu-pham-1') score += 4;
     }
 
-    // 2. Sửa lỗi / Cải quá / Ba tâm / Ba bậc / Hổ thẹn
-    if (combinedText.includes('sửa lỗi') || combinedText.includes('cải quá') || combinedText.includes('sỉ tâm') || combinedText.includes('hổ thẹn') || combinedText.includes('tùy tâm')) {
-      if (secHeading.includes('ba loại tâm') || secHeading.includes('ba tầng bậc')) score += 10;
+    // 2. Sửa lỗi / Cải quá / Ba tâm / Ba bậc / Hổ thẹn / Sân giận / Công quá cách
+    if (has('sua loi', 'cai qua', 'si tam', 'uy tam', 'dung tam', 'ho then', 'tuy tam', 'tuy ly', 'tuy su', 'cong qua cach', 'kiem diem', 'thoi quen xau')) {
+      if (secHeading.includes('ba loai tam') || secHeading.includes('ba tang bac')) score += 14;
+      if (sec.chapterId === 'lieu-pham-2') score += 4;
     }
 
-    // 3. Thiện ác / Chân giả / Âm đức / Bố thí / Mãn bán thiện
-    if (combinedText.includes('chân thiện') || combinedText.includes('giả thiện') || combinedText.includes('âm đức') || combinedText.includes('dương thiện') || combinedText.includes('bố thí') || combinedText.includes('làm việc thiện')) {
-      if (secHeading.includes('phân biệt các loại thiện') || secHeading.includes('mười phương pháp')) score += 10;
+    // 3. Thiện ác / Chân giả / Âm đức / Bố thí / Mãn bán thiện / 10 phương pháp
+    if (has('chan thien', 'gia thien', 'am duc', 'duong thien', 'bo thi', 'lam viec thien', 'man thien', 'ban thien', 'dai thien', 'nan thien', '10 phuong phap', 'muoi phuong phap', 'tu thien', 'lam lanh', 'cong duc', 'phuoc duc')) {
+      if (secHeading.includes('phan biet cac loai thien') || secHeading.includes('muoi phuong phap')) score += 14;
+      if (sec.chapterId === 'lieu-pham-3') score += 4;
     }
 
     // 4. Khiêm tốn / Khiêm nhường / Tự mãn / Quẻ Khiêm
-    if (combinedText.includes('khiêm') || combinedText.includes('tự mãn') || combinedText.includes('kiêu ngạo') || combinedText.includes('kinh dịch')) {
-      if (secHeading.includes('khiêm')) score += 10;
+    if (has('khiem', 'tu man', 'kieu ngao', 'kieu cang', 'kinh dich', 'khoe khoang', 'cong so', 'dong nghiep', 'thi phi')) {
+      if (secHeading.includes('khiem')) score += 14;
     }
 
-    // 5. Du Tịnh Ý / Táo Thần / Khẩu nghiệp / Ý ác / A Côi / Mắt mù
-    if (combinedText.includes('du tịnh ý') || combinedText.includes('du đô') || combinedText.includes('táo thần') || combinedText.includes('ý ác') || combinedText.includes('khẩu nghiệp') || combinedText.includes('a côi')) {
-      if (sec.bookId === 'du_tinh_y') score += 8;
-      if (secHeading.includes('táo thần') || secHeading.includes('sám hối')) score += 6;
+    // 5. Du Tịnh Ý / Táo Thần / Khẩu nghiệp / Ý ác / A Côi / Mắt mù / Tật đố / Oán trời
+    if (has('du tinh y', 'du do', 'du luong than', 'tao than', 'truong nhat', 'y ac', 'khau nghiep', 'a coi', 'mat mu', 'oan troi', 'tat do', 'ghen ti', 'ganh ghet', 'cau danh', 'phong sinh gia tao', 'ta niem', 'dam ta', '88 tuoi')) {
+      if (sec.bookId === 'du_tinh_y') score += 10;
+      if (has('oan troi', 'tham canh', '9 con', 'ngheo') && secHeading.includes('tham canh')) score += 10;
+      if (has('y ac', 'khau nghiep', 'ta niem', 'tat do', 'ghen ti', 'ganh ghet', 'phong sinh gia') && secHeading.includes('tao than hien linh')) score += 12;
+      if (has('sam hoi', 'tinh y dao nhan', '3 nam') && secHeading.includes('dai sam hoi')) score += 12;
+      if (has('a coi', 'mat mu', '88 tuoi', 'doan tu', 'truong cu chinh') && secHeading.includes('ky tich')) score += 12;
     }
 
-    // 6. Niệm Phật / A Di Đà / Vãng sinh / Tịnh Độ / Ấn Quang / Thập Niệm
-    if (combinedText.includes('a di đà') || combinedText.includes('niệm phật') || combinedText.includes('vãng sinh') || combinedText.includes('cực lạc') || combinedText.includes('ấn quang')) {
-      if (sec.bookId === 'a_di_da') score += 8;
-      if (secHeading.includes('bổn nguyện') || secHeading.includes('ấn quang')) score += 6;
+    // 6. Niệm Phật / A Di Đà / Vãng sinh / Tịnh Độ / Ấn Quang / Thập Niệm / Lâm chung
+    if (has('a di da', 'niem phat', 'vang sinh', 'cuc lac', 'an quang', 'tinh do', 'bon nguyen', 'thap niem', 'lam chung', 'hoi huong', 'doi nghiep', 'chin pham', 'cuu pham', 'hoai nghi')) {
+      if (sec.bookId === 'a_di_da') score += 10;
+      if (has('bon nguyen', 'nguyen 18', 'nguyen thu 18', '48', 'niem phat', 'vang sinh', 'doi nghiep', 'chin pham') && secHeading.includes('bon nguyen')) score += 10;
+      if (has('an quang', 'tinh nghiep', 'tinh khong', 'thap niem', 'lam chung', 'lien he') && secHeading.includes('an quang')) score += 10;
     }
 
-    // 7. Kinh Pháp Cú / Ý dẫn đầu / Thập Thiện / Thân Khẩu Ý
-    if (combinedText.includes('pháp cú') || combinedText.includes('ý dẫn đầu') || combinedText.includes('thập thiện') || combinedText.includes('nghiệp lành')) {
-      if (sec.bookId === 'kinh_dien') score += 8;
-      if (secHeading.includes('song yếu') || secHeading.includes('thập thiện nghiệp')) score += 6;
+    // 7. Kinh Pháp Cú / Ý dẫn đầu / Thập Thiện / Thân Khẩu Ý / Nhân quả / Nghiệp / Gia đình / Đời sống
+    if (has('phap cu', 'y dan dau', 'song yeu', 'thap thien', 'nghiep lanh', 'than khau y', 'sat sinh', 'an chay', 'phong sinh', 'noi doi', 'nhan qua', 'karma', 'nghiep', 'tu dieu de', 'bat chanh dao', 'vo thuong', 'luc do', 'hieu', 'cha me', 'bao an')) {
+      if (sec.bookId === 'kinh_dien') score += 10;
+      if (has('phap cu', 'y dan dau', 'song yeu', 'buon', 'dau kho', 'lo au', 'mat ngu', 'gian', 'san', 'tam', 'tinh y') && secHeading.includes('song yeu')) score += 10;
+      if (has('thap thien', 'sat sinh', 'khau', 'y nghiep', 'an chay', 'phong sinh', 'noi xau', 'thi phi') && secHeading.includes('thap thien')) score += 10;
     }
 
-    // 8. Cơn giận / Sân hận / Nóng nảy
-    if (combinedText.includes('giận') || combinedText.includes('sân') || combinedText.includes('bực')) {
-      if (secHeading.includes('song yếu') || secHeading.includes('ba tầng bậc') || secStory.includes('táo thần')) score += 6;
+    // 8. Cơn giận / Sân hận / Nóng nảy / Bị vu khống / Tổn thương / Gia đình / Tình yêu
+    if (has('gian', 'san', 'buc', 'nong nay', 'vu khong', 'bat cong', 'ghet', 'han', 'cai nhau', 'vo chong', 'chia tay', 'that tinh', 'tinh yeu')) {
+      if (secHeading.includes('song yeu')) score += 7;
+      if (secHeading.includes('ba tang bac')) score += 6;
+      if (secHeading.includes('tao than hien linh')) score += 5;
     }
 
-    // 9. Thiền định / Hơi thở / Tê chân / Buồn ngủ
-    if (combinedText.includes('thiền') || combinedText.includes('hơi thở') || combinedText.includes('tê chân')) {
-      if (secHeading.includes('ba tầng bậc') || secHeading.includes('song yếu') || secHeading.includes('vân cốc')) score += 5;
+    // 9. Thiền định / Lo âu / Trầm cảm / Mất ngủ / Hơi thở / Hiện tại
+    if (has('thien', 'hoi tho', 'te chan', 'buon ngu', 'lo au', 'tram cam', 'mat ngu', 'ap luc', 'stress', 'met moi', 'hien tai', 'vong tuong')) {
+      if (secHeading.includes('ba tang bac') || secHeading.includes('song yeu') || secHeading.includes('van coc')) score += 6;
+      if (secHeading.includes('an quang')) score += 4;
     }
 
-    // Direct word overlap with heading and quote
-    const words = query.split(/\s+/).filter((w) => w.length > 2);
-    for (const w of words) {
-      if (secHeading.includes(w)) score += 3;
-      if (secQuote.includes(w)) score += 2;
-      if (secStory.includes(w)) score += 1;
+    // 10. Tài lộc / Sự nghiệp / Làm ăn / Nợ nần
+    if (has('tien', 'tai loc', 'no nan', 'pha san', 'that nghiep', 'lam an', 'su nghiep', 'cong viec', 'kinh doanh', 'giau')) {
+      if (secHeading.includes('3000 viec thien') || secHeading.includes('muoi phuong phap') || secHeading.includes('khiem')) score += 7;
+      if (secHeading.includes('van coc')) score += 5;
     }
 
-    return { section: sec, score };
+    // 11. Direct meaningful token overlap across heading, quote, story, content, lesson
+    for (const tok of queryTokens) {
+      if (secHeading.includes(tok)) score += 4;
+      if (secChapter.includes(tok)) score += 3;
+      if (secQuote.includes(tok)) score += 3;
+      if (secLesson.includes(tok)) score += 2;
+      if (secStory.includes(tok)) score += 1.5;
+      if (secContent.includes(tok)) score += 1;
+    }
+
+    // Phrase bonus if exact 2-word phrase from query appears in heading/quote
+    if (normQuery.length >= 6) {
+      if (secHeading.includes(normQuery)) score += 15;
+      if (secQuote.includes(normQuery)) score += 10;
+    }
+
+    return { section: { ...sec, score }, score };
   });
 
-  // Sort descending by score
   scoredSections.sort((a, b) => b.score - a.score);
 
-  // Return top 1 or 2 distinct sections
   const topMatches = scoredSections.filter((item) => item.score > 2).slice(0, 2);
 
-  // Fallback if no specific keyword matched strongly: return 1 section from Liễu Phàm or Pháp Cú
   if (topMatches.length === 0) {
-    return [allSections[0], allSections[3]]; // Lập Mệnh & Cải Quá
+    // Pick sensible default grounded in active focus area
+    if (focusArea === 'du_tinh_y') {
+      return allSections.filter((s) => s.bookId === 'du_tinh_y').slice(1, 3);
+    }
+    if (focusArea === 'a_di_da') {
+      return allSections.filter((s) => s.bookId === 'a_di_da').slice(0, 2);
+    }
+    if (focusArea === 'kinh_dien') {
+      return allSections.filter((s) => s.bookId === 'kinh_dien').slice(0, 2);
+    }
+    return [allSections[1], allSections[allSections.length - 2]].filter(Boolean); // Vân Cốc & Pháp Cú Kệ 1-2
   }
 
   return topMatches.map((m) => m.section);
+}
+
+/**
+ * Finds the best matching curated question from ALL_SUGGESTED_QUESTIONS (accent-insensitive).
+ * Only returns a match when similarity is high enough to be genuinely relevant.
+ */
+export function findBestSuggestedQuestion(
+  userQuery: string,
+  focusArea?: string
+): SuggestedQuestionItem | null {
+  const normQuery = normalizeVietnamese(userQuery);
+  if (!normQuery || normQuery.length < 4) return null;
+
+  const queryTokens = extractMeaningfulTokens(userQuery);
+  if (queryTokens.length === 0) return null;
+
+  let best: { item: SuggestedQuestionItem; score: number } | null = null;
+
+  for (const item of ALL_SUGGESTED_QUESTIONS) {
+    const normItemQ = normalizeVietnamese(item.question);
+    const normBadge = normalizeVietnamese(item.badge || '');
+
+    if (normQuery === normItemQ) {
+      return item;
+    }
+
+    const itemTokens = extractMeaningfulTokens(item.question);
+    const badgeTokens = extractMeaningfulTokens(item.badge || '');
+    const allItemTokens = new Set([...itemTokens, ...badgeTokens]);
+
+    let overlap = 0;
+    for (const t of queryTokens) {
+      if (allItemTokens.has(t)) overlap += 1;
+    }
+
+    if (overlap === 0) continue;
+
+    const queryCoverage = overlap / queryTokens.length;
+    const itemCoverage = overlap / Math.max(itemTokens.length, 1);
+    const badgeBonus = normBadge && normQuery.includes(normBadge) ? 0.35 : 0;
+    const focusBonus = focusArea && focusArea !== 'all' && item.focusArea === focusArea ? 0.08 : 0;
+
+    const score = queryCoverage * 0.55 + itemCoverage * 0.45 + badgeBonus + focusBonus;
+
+    if (!best || score > best.score) {
+      best = { item, score };
+    }
+  }
+
+  if (best && best.score >= 0.62) {
+    return best.item;
+  }
+  return null;
+}
+
+/**
+ * Finds top related suggested questions for deeper exploration inside the app.
+ */
+export function findRelatedQuestions(
+  userQuery: string,
+  focusArea?: FocusArea | string,
+  limit = 3
+): SuggestedQuestionItem[] {
+  const normQuery = normalizeVietnamese(userQuery);
+  const queryTokens = extractMeaningfulTokens(userQuery);
+
+  const scored = ALL_SUGGESTED_QUESTIONS.map((item) => {
+    const normItemQ = normalizeVietnamese(item.question);
+    if (normItemQ === normQuery) return { item, score: -1 };
+
+    let score = 0;
+    if (focusArea && focusArea !== 'all' && item.focusArea === focusArea) score += 1.5;
+
+    const itemTokens = new Set([
+      ...extractMeaningfulTokens(item.question),
+      ...extractMeaningfulTokens(item.badge || ''),
+      ...extractMeaningfulTokens(item.category || ''),
+    ]);
+
+    for (const t of queryTokens) {
+      if (itemTokens.has(t)) score += 2;
+    }
+    return { item, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored
+    .filter((s) => s.score > 0)
+    .slice(0, limit)
+    .map((s) => s.item);
 }
