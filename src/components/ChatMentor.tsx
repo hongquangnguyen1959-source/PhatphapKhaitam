@@ -22,7 +22,9 @@ import {
   Key,
   BookOpen,
   Quote,
-  ExternalLink
+  ExternalLink,
+  SlidersHorizontal,
+  X
 } from 'lucide-react';
 
 interface ChatMentorProps {
@@ -91,20 +93,14 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   onOpenApiKeyModal,
   onNavigateToLibrary,
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content: `**Nam Mô A Di Đà Phật.**\n\nChào mừng thiện tri thức đã hữu duyên ghé bước đến không gian vấn đạo Khai Tâm.\n\nĐức Phật từng dạy trong Kinh Pháp Cú:\n> *"Ý dẫn đầu các pháp, ý làm chủ, ý tạo. Với ý niệm thanh tịnh, an lạc bước theo sau như bóng không rời hình."*\n\nVà nơi các pháp bảo thù thắng:\n- Liễu Phàm Tứ Huấn: Khai thị đạo lý "Mệnh do ngã tác, phúc tự kỷ cầu", ba tâm sửa lỗi, ba bậc cải quá và mười phương tích thiện chuyển hóa vận mạng.\n- Du Tịnh Ý Công Ngộ Táo Thần Ký: Bóc trần cội rễ của "ý ác thâm căn" và thói giả thiện cầu danh bề ngoài, chỉ lối trở về với Tịnh Ý chí thành thuần khiết.\n- Tịnh Độ & Đức Phật A Di Đà: Bổn nguyện tiếp dẫn vãng sinh Tây Phương Cực Lạc, lấy việc đoạn ác tu thiện làm nền tảng tịnh nghiệp trang nghiêm.\n\nHôm nay nơi tâm đạo hữu đang có điều trăn trở về cuộc sống, nhân duyên, hay mối nghi nào về kinh điển giáo lý cần bần đạo cùng chia sẻ, đàm đạo?`,
-      timestamp: Date.now(),
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [input, setInput] = useState('');
   const [focusArea, setFocusArea] = useState<FocusArea>(selectedFocus);
   const [isLoading, setIsLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [isQuestionsVisible, setIsQuestionsVisible] = useState(false);
   const [hasCustomKey, setHasCustomKey] = useState(false);
   const [isApiKeyInputOpen, setIsApiKeyInputOpen] = useState(false);
@@ -419,49 +415,20 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   };
 
   const handleResetChat = () => {
-    setMessages([
-      {
-        id: 'welcome',
-        role: 'assistant',
-        content: `**Nam Mô A Di Đà Phật.**\n\nBần đạo đã lắng lòng thanh tịnh, sẵn sàng cùng đạo hữu đàm đạo và tháo gỡ mọi thắc mắc mới. Xin mời đạo hữu khởi xướng câu hỏi.`,
-        timestamp: Date.now(),
-      },
-    ]);
+    setMessages([]);
+    messagesRef.current = [];
+    setIsOptionsOpen(false);
+    setIsQuestionsVisible(false);
+    setIsApiKeyInputOpen(false);
   };
 
-  return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] max-w-5xl mx-auto w-full px-2 sm:px-4 py-2 sm:py-3">
-      {/* Top Header & Context Selection Bar */}
-      <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-xl p-2.5 mb-2 shadow-xs flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <span className="text-[11px] font-semibold text-[#8C6D37] flex items-center gap-1 shrink-0 mr-1">
-            <Compass className="w-3.5 h-3.5" />
-            Chuyên đề:
-          </span>
-          {[
-            { id: 'all', label: 'Toàn Thể' },
-            { id: 'lieu_pham', label: 'Liễu Phàm' },
-            { id: 'du_tinh_y', label: 'Du Tịnh Ý' },
-            { id: 'a_di_da', label: 'A Di Đà' },
-            { id: 'kinh_dien', label: 'Kinh Điển' },
-            { id: 'dao_hoc', label: 'Đạo Học' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFocusArea(tab.id as FocusArea)}
-              className={`px-2.5 py-1 text-xs rounded-md transition-all whitespace-nowrap cursor-pointer ${
-                focusArea === tab.id
-                  ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold shadow-2xs'
-                  : 'bg-[#EFE6D8]/60 text-[#6D5A4A] hover:bg-[#EFE6D8]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+  const hasMessages = messages.length > 0;
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Direct Voice Conversation Button */}
+  return (
+    <div className="flex flex-col h-full max-w-3xl mx-auto w-full px-3 sm:px-5 py-2 sm:py-3">
+      {/* Ultra-minimal top action strip — book categories & settings stay hidden until opened */}
+      <div className="flex items-center justify-between gap-2 pb-1.5 shrink-0">
+        {hasMessages ? (
           <button
             type="button"
             onClick={() => {
@@ -470,59 +437,121 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               setSpeakingId(null);
               setIsVoiceModalOpen(true);
             }}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#3E2723] text-[#FAF3E3] hover:bg-[#5D4037] border border-[#C5A059]/60 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
-            title="Mở phòng đàm đạo bằng giọng nói trực tiếp cùng Thầy Khai Tâm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#3E2723] text-[#FAF3E3] hover:bg-[#5D4037] border border-[#C5A059]/50 text-xs font-medium transition-all cursor-pointer"
           >
             <Mic className="w-3.5 h-3.5 text-[#E5C687]" />
-            <span className="hidden sm:inline">Nói chuyện trực tiếp</span>
-            <span className="sm:hidden">Đàm đạo</span>
+            <span>Nói chuyện với Thầy</span>
           </button>
+        ) : (
+          <span />
+        )}
 
-          {/* Inline API Key Toggle Button */}
+        <div className="flex items-center gap-1.5">
+          {hasMessages && (
+            <button
+              type="button"
+              onClick={handleResetChat}
+              title="Làm mới cuộc trò chuyện"
+              className="p-1.5 rounded-full border border-[#E7DFD5] bg-[#FAF7F2] hover:bg-[#EFE6D8] text-[#8C6D37] transition-all cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
-            onClick={() => setIsApiKeyInputOpen(!isApiKeyInputOpen)}
-            className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
-              hasCustomKey
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold'
-                : isApiKeyInputOpen
-                ? 'bg-[#E8DFC9] border-[#C5A059] text-[#3E2723] font-semibold'
-                : 'bg-[#F3ECE0] border-[#D5C7B2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+            type="button"
+            onClick={() => {
+              const next = !isOptionsOpen;
+              setIsOptionsOpen(next);
+              if (!next) {
+                setIsQuestionsVisible(false);
+                setIsApiKeyInputOpen(false);
+              }
+            }}
+            title={isOptionsOpen ? 'Ẩn tùy chọn' : 'Tùy chọn & chuyên đề'}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-xs transition-all cursor-pointer ${
+              isOptionsOpen
+                ? 'bg-[#3E2723] border-[#3E2723] text-[#FAF7F2]'
+                : 'bg-[#FAF7F2] border-[#E7DFD5] text-[#6D5A4A] hover:bg-[#EFE6D8]'
             }`}
-            title="Chế độ AI Nội Tại (không cần API) — nhấn để tùy chọn kết nối Gemini"
           >
-            <Key className="w-3.5 h-3.5 text-[#C5A059]" />
-            <span className="font-semibold text-[11px]">
-              {hasCustomKey ? 'Gemini AI + Nội Tại' : 'AI Nội Tại · Sẵn Sàng'}
-            </span>
-            {isApiKeyInputOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </button>
-
-          {/* Suggested Questions Drawer Button */}
-          <button
-            onClick={() => setIsQuestionsVisible(!isQuestionsVisible)}
-            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border transition-all cursor-pointer ${
-              isQuestionsVisible
-                ? 'bg-[#E8DFC9] border-[#C5A059] text-[#3E2723]'
-                : 'bg-[#FAF7F2] border-[#D5C7B2] text-[#6D5A4A] hover:bg-[#EFE6D8]'
-            }`}
-          >
-            <Sparkles className="w-3 h-3 text-[#C5A059]" />
-            <span>Gợi ý ({currentSuggestedQuestions.length})</span>
-            {isQuestionsVisible ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </button>
-
-          <button
-            onClick={handleResetChat}
-            title="Làm mới cuộc đàm đạo"
-            className="p-1 rounded-lg hover:bg-[#EFE6D8] text-[#8C6D37] transition-all cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
+            {isOptionsOpen ? (
+              <X className="w-3.5 h-3.5" />
+            ) : (
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8C6D37]" />
+            )}
           </button>
         </div>
       </div>
 
+      {/* Collapsible Options Drawer (hidden by default so opening screen stays completely serene) */}
+      {isOptionsOpen && (
+        <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-2xl p-3 mb-2 shadow-sm shrink-0 space-y-2.5 animate-fade-in">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span className="text-[11px] font-semibold text-[#8C6D37] flex items-center gap-1 shrink-0 mr-1">
+              <Compass className="w-3.5 h-3.5" />
+              Chuyên đề:
+            </span>
+            {[
+              { id: 'all', label: 'Toàn Thể' },
+              { id: 'lieu_pham', label: 'Liễu Phàm' },
+              { id: 'du_tinh_y', label: 'Du Tịnh Ý' },
+              { id: 'a_di_da', label: 'A Di Đà' },
+              { id: 'kinh_dien', label: 'Kinh Điển' },
+              { id: 'dao_hoc', label: 'Đạo Học' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFocusArea(tab.id as FocusArea)}
+                className={`px-2.5 py-1 text-xs rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                  focusArea === tab.id
+                    ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold'
+                    : 'bg-[#EFE6D8]/60 text-[#6D5A4A] hover:bg-[#EFE6D8]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsApiKeyInputOpen(!isApiKeyInputOpen)}
+              className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
+                hasCustomKey
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold'
+                  : isApiKeyInputOpen
+                  ? 'bg-[#E8DFC9] border-[#C5A059] text-[#3E2723] font-semibold'
+                  : 'bg-[#F3ECE0] border-[#D5C7B2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+              }`}
+            >
+              <Key className="w-3.5 h-3.5 text-[#C5A059]" />
+              <span className="text-[11px]">
+                {hasCustomKey ? 'Gemini AI + Nội Tại' : 'Khóa AI'}
+              </span>
+              {isApiKeyInputOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsQuestionsVisible(!isQuestionsVisible)}
+              className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
+                isQuestionsVisible
+                  ? 'bg-[#E8DFC9] border-[#C5A059] text-[#3E2723]'
+                  : 'bg-white border-[#D5C7B2] text-[#6D5A4A] hover:bg-[#EFE6D8]'
+              }`}
+            >
+              <Sparkles className="w-3 h-3 text-[#C5A059]" />
+              <span>Gợi ý ({currentSuggestedQuestions.length})</span>
+              {isQuestionsVisible ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Dedicated Inline API Key Input Drawer */}
-      {isApiKeyInputOpen && (
+      {isOptionsOpen && isApiKeyInputOpen && (
         <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-xl p-3 sm:p-4 mb-2 shadow-xs shrink-0 animate-fade-in text-[#3E2723]">
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="text-xs font-bold text-[#5D4037] flex items-center gap-1.5">
@@ -614,7 +643,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       )}
 
       {/* Expandable Suggested Questions Drawer */}
-      {isQuestionsVisible && (
+      {isOptionsOpen && isQuestionsVisible && (
         <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-xl p-3 mb-2 shadow-xs shrink-0 max-h-48 overflow-y-auto animate-fade-in text-[#3E2723]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#5D4037] flex items-center gap-1.5">
@@ -629,6 +658,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                 onClick={() => {
                   handleSend(q.question);
                   setIsQuestionsVisible(false);
+                  setIsOptionsOpen(false);
                 }}
                 className="text-left text-[11.5px] px-2.5 py-1.5 rounded-lg bg-white/80 hover:bg-[#EFE6D8] border border-[#E7DFD5] text-[#4A3B32] transition-all flex items-center justify-between group cursor-pointer"
               >
@@ -640,62 +670,53 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         </div>
       )}
 
-      {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto space-y-3 sm:space-y-4 pr-1 sm:pr-2 rounded-xl">
-        {/* Serene Meditating Monk Presence Card */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#2D1F17] via-[#3B291E] to-[#2D1F17] border border-[#C5A059]/45 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row items-center gap-3.5 sm:gap-4 text-[#FAF3E3]">
-          <button
-            type="button"
-            onClick={() => {
-              unlockSpeechAudio();
-              stopSpeaking();
-              setSpeakingId(null);
-              setIsVoiceModalOpen(true);
-            }}
-            className="relative shrink-0 group cursor-pointer focus:outline-hidden"
-            title="Nhấn để nói chuyện trực tiếp với Thầy Khai Tâm"
-          >
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-0.5 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] animate-subtle-glow">
-              <img
-                src="/master-meditating.jpg"
-                alt="Thầy Khai Tâm đang nhắm mắt ngồi thiền"
-                className="w-full h-full rounded-full object-cover object-center animate-master-breathe"
-              />
-            </div>
-            <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-[#C5A059] text-[#231812] flex items-center justify-center shadow-md ring-2 ring-[#2D1F17] group-hover:scale-105 transition-transform">
-              <Mic className="w-3.5 h-3.5" />
-            </span>
-          </button>
+      {/* Main Content Area: Calm Centered Monk Sanctuary when empty, Clean Conversation when chatting */}
+      <div
+        className={`flex-1 min-h-0 overflow-y-auto pr-1 sm:pr-2 ${
+          hasMessages ? 'space-y-3 sm:space-y-4' : 'flex flex-col items-center justify-center'
+        }`}
+      >
+        {!hasMessages && (
+          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#2D1F17] via-[#3B291E] to-[#261A13] border border-[#C5A059]/45 px-6 py-9 shadow-lg flex flex-col items-center text-center gap-5 text-[#FAF3E3]">
+            <button
+              type="button"
+              onClick={() => {
+                unlockSpeechAudio();
+                stopSpeaking();
+                setSpeakingId(null);
+                setIsVoiceModalOpen(true);
+              }}
+              className="relative shrink-0 cursor-pointer focus:outline-hidden"
+              title="Nhấn để nói chuyện trực tiếp với Thầy Khai Tâm"
+            >
+              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full p-1 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] animate-subtle-glow shadow-xl">
+                <img
+                  src="/master-meditating.jpg"
+                  alt="Thầy Khai Tâm đang nhắm mắt ngồi thiền"
+                  className="w-full h-full rounded-full object-cover object-center animate-master-breathe"
+                />
+              </div>
+            </button>
 
-          <div className="flex-1 text-center sm:text-left min-w-0">
-            <div className="flex items-center justify-center sm:justify-start gap-2">
-              <h3 className="font-serif font-bold text-sm sm:text-base text-[#F6E8C8] tracking-wide">
-                Thầy Khai Tâm · Tĩnh Tọa Lắng Nghe
-              </h3>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-900/55 border border-emerald-400/40 text-[10px] text-emerald-100 shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Sẵn sàng
-              </span>
-            </div>
-            <p className="text-xs text-[#DFCFAF] mt-1 leading-relaxed">
-              Đạo hữu có thể trò chuyện trực tiếp bằng giọng nói hai chiều hoặc nhắn tin cùng Thầy — mọi lời khai thị đều nương vào kinh điển nội tại trong ứng dụng.
-            </p>
+            <h2 className="font-serif font-bold text-xl text-[#F6E8C8] tracking-wide">
+              Thầy Khai Tâm
+            </h2>
+
+            <button
+              type="button"
+              onClick={() => {
+                unlockSpeechAudio();
+                stopSpeaking();
+                setSpeakingId(null);
+                setIsVoiceModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#B98E43] hover:from-[#EAD092] hover:to-[#C89B4D] text-[#231812] text-sm font-bold shadow-md transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Mic className="w-4 h-4" />
+              <span>Nói chuyện với Thầy</span>
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              unlockSpeechAudio();
-              stopSpeaking();
-              setSpeakingId(null);
-              setIsVoiceModalOpen(true);
-            }}
-            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#B98E43] hover:from-[#EAD092] hover:to-[#C89B4D] text-[#231812] text-xs font-bold shadow-md transition-all cursor-pointer whitespace-nowrap"
-          >
-            <Mic className="w-4 h-4" />
-            <span>Nói chuyện với Thầy</span>
-          </button>
-        </div>
+        )}
 
         {messages.map((msg) => (
           <div
@@ -719,9 +740,6 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                       className="w-6 h-6 rounded-full object-cover object-center ring-1 ring-[#C5A059]/70 shrink-0"
                     />
                     <span>THẦY KHAI TÂM</span>
-                    <span className="text-[10px] font-sans font-normal opacity-80">
-                      • {focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Phật A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Phật Pháp' : focusArea === 'dao_hoc' ? 'Đạo Đức Kinh & Đạo Học' : 'Toàn Thể Phật Pháp & Đạo Học'}
-                    </span>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -853,42 +871,23 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Quick Question Chips */}
-      {currentSuggestedQuestions.length > 0 && !isLoading && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 shrink-0">
-          <span className="text-[10px] text-[#8C6D37] font-semibold flex items-center gap-1 shrink-0">
-            <Sparkles className="w-3 h-3 text-[#C5A059]" />
-            Gợi ý:
-          </span>
-          {currentSuggestedQuestions.slice(0, 6).map((q) => (
-            <button
-              key={q.id}
-              onClick={() => handleSend(q.question)}
-              className="text-[11px] px-2.5 py-1 rounded-full bg-[#FAF7F2] hover:bg-[#EFE6D8] border border-[#E7DFD5] text-[#5D4A3A] transition-all whitespace-nowrap cursor-pointer shrink-0 shadow-2xs hover:border-[#C5A059]"
-            >
-              {q.badge ? `[${q.badge}] ` : ''}{q.question.length > 40 ? q.question.slice(0, 38) + '...' : q.question}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Input Message Form */}
-      <div className="pt-1 shrink-0">
+      {/* Minimal Input Message Form */}
+      <div className="pt-2 pb-1 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
           }}
-          className="relative flex items-center bg-[#FAF7F2] border border-[#D5C7B2] rounded-2xl shadow-xs focus-within:ring-2 focus-within:ring-[#8C6D37] focus-within:border-transparent transition-all p-1.5 sm:p-2"
+          className="relative flex items-center bg-[#FAF7F2] border border-[#D5C7B2] rounded-full shadow-xs focus-within:ring-2 focus-within:ring-[#8C6D37] focus-within:border-transparent transition-all p-1.5 pl-4"
         >
           <input
             ref={textareaRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={`Hỏi thầy về ${focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Phật A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Phật Pháp' : focusArea === 'dao_hoc' ? 'Đạo Đức Kinh & Đạo Học' : 'Toàn Thể Phật Pháp & Đạo Học'}...`}
+            placeholder="Hỏi Thầy..."
             disabled={isLoading}
-            className="flex-1 bg-transparent px-3 py-1.5 sm:py-2 text-sm text-[#2C241D] placeholder-[#9E8E81] focus:outline-hidden disabled:opacity-50"
+            className="flex-1 bg-transparent py-1.5 text-sm text-[#2C241D] placeholder-[#9E8E81] focus:outline-hidden disabled:opacity-50"
           />
 
           <button
@@ -899,8 +898,8 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               setSpeakingId(null);
               setIsVoiceModalOpen(true);
             }}
-            title="Nói chuyện trực tiếp bằng giọng nói với Thầy Khai Tâm"
-            className="p-2 sm:p-2.5 mr-1 rounded-xl bg-[#EFE6D8] text-[#5D4037] hover:bg-[#E5D5BA] border border-[#C5A059]/45 transition-all cursor-pointer shrink-0"
+            title="Nói chuyện trực tiếp với Thầy"
+            className="p-2 mr-1 rounded-full bg-[#EFE6D8] text-[#5D4037] hover:bg-[#E5D5BA] border border-[#C5A059]/45 transition-all cursor-pointer shrink-0"
           >
             <Mic className="w-4 h-4" />
           </button>
@@ -908,18 +907,12 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            className="p-2 sm:p-2.5 rounded-xl bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C241D] disabled:opacity-40 transition-all cursor-pointer shrink-0 shadow-2xs"
+            className="p-2 rounded-full bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C241D] disabled:opacity-40 transition-all cursor-pointer shrink-0 shadow-2xs"
+            title="Gửi câu hỏi"
           >
             <Send className="w-4 h-4" />
           </button>
         </form>
-
-        <div className="flex items-center justify-between text-[10px] text-[#8C7A6B] px-2 pt-1.5">
-          <span>Chuyên đề: <strong className="text-[#5D4037]">{focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Tịnh Độ & A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Phật Pháp' : focusArea === 'dao_hoc' ? 'Đạo Đức Kinh & Đạo Học' : 'Toàn Thể Phật Pháp & Đạo Học'}</strong></span>
-          <span className="flex items-center gap-1">
-            <span>Khai Tâm AI • Dựa trên kinh điển nội tại, không cần API</span>
-          </span>
-        </div>
       </div>
 
       {/* Immersive Live Voice Meditation Sanctuary */}
