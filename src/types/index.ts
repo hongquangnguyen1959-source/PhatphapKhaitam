@@ -1,4 +1,6 @@
-export type FocusArea = 'all' | 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+export type BookId = 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien' | 'dao_hoc';
+
+export type FocusArea = 'all' | BookId;
 
 export interface ChatMessage {
   id: string;
@@ -9,7 +11,7 @@ export interface ChatMessage {
 
 export interface ScriptureChapter {
   id: string;
-  bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+  bookId: BookId;
   title: string;
   subTitle: string;
   summary: string;

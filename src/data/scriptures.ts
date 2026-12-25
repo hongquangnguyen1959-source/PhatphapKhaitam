@@ -1,4 +1,5 @@
 import { ScriptureChapter, SuggestedQuestionItem } from '../types';
+import { EXTRA_SCRIPTURES_DATA, EXTRA_SUGGESTED_QUESTIONS } from './extraScriptures';
 
 export const SCRIPTURES_DATA: ScriptureChapter[] = [
   // =================== LIỄU PHÀM TỨ HUẤN ===================
@@ -173,7 +174,8 @@ export const SCRIPTURES_DATA: ScriptureChapter[] = [
         quote: 'Thập thiện nghiệp là cội rễ của an lạc thế gian và giải thoát xuất thế gian.'
       }
     ]
-  }
+  },
+  ...EXTRA_SCRIPTURES_DATA
 ];
 
 // Comprehensive Expanded Suggested Questions categorized by FocusArea for deep exploration
@@ -563,7 +565,8 @@ export const ALL_SUGGESTED_QUESTIONS: SuggestedQuestionItem[] = [
     focusArea: 'kinh_dien',
     badge: 'Hiếu Đạo Phật Giáo',
     question: 'Kinh Báo Ân Cha Mẹ và lời dạy của Đức Phật về chữ Hiếu: Đâu là cách báo hiếu vĩ đại và rốt ráo nhất cho cha mẹ hiện tiền và quá vãng?'
-  }
+  },
+  ...EXTRA_SUGGESTED_QUESTIONS
 ];
 
 // Helper to filter questions by focus area

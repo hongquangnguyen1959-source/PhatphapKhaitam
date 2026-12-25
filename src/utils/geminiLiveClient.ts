@@ -266,7 +266,7 @@ export async function connectGeminiLiveMonkSession(
     suppressSafetyTimer = window.setTimeout(() => {
       suppressAiAudioUntilTurnEnd = false;
       suppressSafetyTimer = null;
-    }, 1800);
+    }, 1200);
     onAiTranscript('', true);
   };
 
@@ -324,12 +324,12 @@ export async function connectGeminiLiveMonkSession(
 
     onUserLevel(Math.min(1, rms * 14));
 
-    // Adaptive client-side barge-in: cuts playback immediately when user speaks over Thầy
-    const bargeThreshold = Math.max(0.036, Math.min(0.072, noiseFloor * 3.5));
-    if (isAiSpeakingActive && performance.now() - aiStartedSpeakingAt > 350) {
+    // Adaptive client-side barge-in: resists loud phone speaker echo while still cutting off cleanly on real human speech
+    const bargeThreshold = Math.max(0.052, Math.min(0.11, noiseFloor * 4.2));
+    if (isAiSpeakingActive && performance.now() - aiStartedSpeakingAt > 500) {
       if (rms > bargeThreshold) {
         bargeInHotFrames++;
-        if (bargeInHotFrames >= 3) {
+        if (bargeInHotFrames >= 5) {
           bargeInHotFrames = 0;
           interruptAndSuppress();
         }
@@ -554,7 +554,7 @@ export async function connectGeminiLiveMonkSession(
                   name: 'search_scriptures',
                   behavior: Behavior.BLOCKING,
                   description:
-                    'Tra cứu trích đoạn, điển tích và lời dạy gốc trong 4 bộ kinh sách có sẵn của ứng dụng (Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ Tông & Phật A Di Đà, Kinh Pháp Cú & Thập Thiện Nghiệp Đạo).',
+                    'Tra cứu trích đoạn, điển tích và lời dạy gốc trong toàn bộ kho kinh sách có sẵn của ứng dụng (Liễu Phàm Tứ Huấn, Du Tịnh Ý Công, Tịnh Độ & A Di Đà, Kinh Pháp Cú, Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ, Đạo Đức Kinh, Trang Tử, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy).',
                   parameters: {
                     type: Type.OBJECT,
                     properties: {

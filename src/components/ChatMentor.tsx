@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChatMessage, FocusArea } from '../types';
+import { BookId, ChatMessage, FocusArea } from '../types';
 import { getQuestionsForFocusArea } from '../data/scriptures';
 import { getTailoredDiscourse } from '../utils/fallbackDiscourse';
 import { generateNaturalMonkReply } from '../utils/naturalMonkReply';
@@ -30,7 +30,7 @@ interface ChatMentorProps {
   onClearInitialPrompt?: () => void;
   selectedFocus?: FocusArea;
   onOpenApiKeyModal?: () => void;
-  onNavigateToLibrary?: (bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien', chapterId: string) => void;
+  onNavigateToLibrary?: (bookId: BookId, chapterId: string) => void;
 }
 
 const BUDDHIST_MASTER_SYSTEM_INSTRUCTION = `
@@ -444,6 +444,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
             { id: 'du_tinh_y', label: 'Du Tịnh Ý' },
             { id: 'a_di_da', label: 'A Di Đà' },
             { id: 'kinh_dien', label: 'Kinh Điển' },
+            { id: 'dao_hoc', label: 'Đạo Học' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -719,7 +720,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                     />
                     <span>THẦY KHAI TÂM</span>
                     <span className="text-[10px] font-sans font-normal opacity-80">
-                      • {focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Phật A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Căn Bản' : 'Toàn Thể Phật Pháp'}
+                      • {focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Phật A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Phật Pháp' : focusArea === 'dao_hoc' ? 'Đạo Đức Kinh & Đạo Học' : 'Toàn Thể Phật Pháp & Đạo Học'}
                     </span>
                   </div>
 
@@ -885,7 +886,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={`Hỏi thầy về ${focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Phật A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Căn Bản' : 'Toàn Thể Phật Pháp'}...`}
+            placeholder={`Hỏi thầy về ${focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Phật A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Phật Pháp' : focusArea === 'dao_hoc' ? 'Đạo Đức Kinh & Đạo Học' : 'Toàn Thể Phật Pháp & Đạo Học'}...`}
             disabled={isLoading}
             className="flex-1 bg-transparent px-3 py-1.5 sm:py-2 text-sm text-[#2C241D] placeholder-[#9E8E81] focus:outline-hidden disabled:opacity-50"
           />
@@ -914,7 +915,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         </form>
 
         <div className="flex items-center justify-between text-[10px] text-[#8C7A6B] px-2 pt-1.5">
-          <span>Chuyên đề: <strong className="text-[#5D4037]">{focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Tịnh Độ & A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Căn Bản' : 'Toàn Thể Phật Pháp'}</strong></span>
+          <span>Chuyên đề: <strong className="text-[#5D4037]">{focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Tịnh Độ & A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Phật Pháp' : focusArea === 'dao_hoc' ? 'Đạo Đức Kinh & Đạo Học' : 'Toàn Thể Phật Pháp & Đạo Học'}</strong></span>
           <span className="flex items-center gap-1">
             <span>Khai Tâm AI • Dựa trên kinh điển nội tại, không cần API</span>
           </span>

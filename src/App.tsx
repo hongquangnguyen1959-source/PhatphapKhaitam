@@ -5,13 +5,13 @@ import { ScriptureReader } from './components/ScriptureReader';
 import { MindfulnessLedger } from './components/MindfulnessLedger';
 import { ZenSanctuary } from './components/ZenSanctuary';
 import { ApiKeyModal } from './components/ApiKeyModal';
-import { FocusArea } from './types';
+import { BookId, FocusArea } from './types';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'chat' | 'library' | 'ledger' | 'sanctuary'>('chat');
   const [initialChatPrompt, setInitialChatPrompt] = useState<string | undefined>(undefined);
   const [chatFocus] = useState<FocusArea>('all');
-  const [selectedLibraryBook, setSelectedLibraryBook] = useState<'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien'>('lieu_pham');
+  const [selectedLibraryBook, setSelectedLibraryBook] = useState<BookId>('lieu_pham');
   const [selectedLibraryChapter, setSelectedLibraryChapter] = useState<string>('lieu-pham-1');
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
 
@@ -20,10 +20,7 @@ export default function App() {
     setActiveTab('chat');
   };
 
-  const handleNavigateToLibrary = (
-    bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien',
-    chapterId: string
-  ) => {
+  const handleNavigateToLibrary = (bookId: BookId, chapterId: string) => {
     setSelectedLibraryBook(bookId);
     setSelectedLibraryChapter(chapterId);
     setActiveTab('library');

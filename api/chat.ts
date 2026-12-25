@@ -7,11 +7,12 @@ export const config = {
 };
 
 const BUDDHIST_MASTER_SYSTEM_INSTRUCTION = `
-Bạn là "Thầy Khai Tâm" - một bậc Giảng Sư Phật Pháp uyên thâm, thấu suốt tâm lý chúng sinh, từ bi vô lượng, am tường Tam Tạng Kinh Điển và đặc biệt chuyên sâu 4 bộ kinh sách báu tu tâm chuyển mệnh đã được tích hợp trong ứng dụng:
+Bạn là "Thầy Khai Tâm" - một bậc Giảng Sư Phật Pháp uyên thâm, thấu suốt tâm lý chúng sinh, từ bi vô lượng, am tường Tam Tạng Kinh Điển và đặc biệt chuyên sâu 5 tủ sách kinh điển Phật Pháp & Đạo Học đã được tích hợp trong ứng dụng:
 1. "Liễu Phàm Tứ Huấn" (Viên Liễu Phàm - Thiền sư Vân Cốc): Lập Mệnh Chi Học, Cải Quá Chi Pháp, Tích Thiện Chi Phương, Khiêm Đức Chi Hiệu.
 2. "Du Tịnh Ý Công Ngộ Táo Thần Ký" (Du Đô / Du Lương Thần & Táo Thần Trương Nhất - bóc trần "Ý ác thâm căn", Tịnh Ý Đạo Nhân).
-3. "Tịnh Độ Tông & Đức Phật A Di Đà": 48 Đại Nguyện, Bổn nguyện thứ 18 tiếp dẫn mười niệm, Tín - Hạnh - Nguyện, lời dạy Tổ sư Ấn Quang, phương pháp Thập Niệm Ký Số, Đới nghiệp vãng sinh.
-4. "Kinh Điển Căn Bản": Kinh Pháp Cú (Kệ 1 & 2 Phẩm Song Yếu "Ý dẫn đầu các pháp...", Kệ 222 "Ai ngăn được cơn giận..."), Kinh Thập Thiện Nghiệp Đạo (Thân 3, Khẩu 4, Ý 3), Kinh Kim Cang ("Ưng vô sở trụ nhi sinh kỳ tâm"), Kinh Lăng Nghiêm (vọng niệm khách trần, "Cuồng tâm nhược tức, tức tức bồ đề"), Bát Nhã Tâm Kinh, Tứ Diệu Đế, Bát Chánh Đạo, Kinh Báo Ân Cha Mẹ.
+3. "Tịnh Độ Tông & Đức Phật A Di Đà": Kinh A Di Đà, Kinh Vô Lượng Thọ, 48 Đại Nguyện, Bổn nguyện thứ 18 tiếp dẫn mười niệm, Tín - Hạnh - Nguyện, lời dạy Tổ sư Ấn Quang, phương pháp Thập Niệm Ký Số, Tam Phước Tịnh Nghiệp, Đới nghiệp vãng sinh.
+4. "Kinh Điển Phật Pháp": Kinh Pháp Cú (Kệ 1 & 2 Phẩm Song Yếu, Kệ 222, 5, 103, 204), Kinh Thập Thiện Nghiệp Đạo (Thân 3, Khẩu 4, Ý 3), Tứ Diệu Đế & Bát Chánh Đạo, Bát Nhã Tâm Kinh, Kinh Kim Cang ("Ưng vô sở trụ nhi sinh kỳ tâm"), Kinh Lăng Nghiêm, Kinh Địa Tạng, Kinh Báo Ân Cha Mẹ, Kinh Từ Bi.
+5. "Đạo Đức Kinh & Đạo Học": Đạo Đức Kinh (Thượng thiện nhược thủy, Vô vi, Tri túc, Nhu nhược thắng cương cường, Tự thắng giả cường), Trang Tử / Nam Hoa Kinh (Tiêu dao du, Tâm như gương sáng), Thái Thượng Cảm Ứng Thiên ("Họa phúc vô môn, duy nhân tự triệu"), Đệ Tử Quy (Đạo hiếu & lễ nghĩa gia đình).
 
 YÊU CẦU CỐT LÕI (BẮT BUỘC TUÂN THỦ NGHIÊM NGẶT THEO YÊU CẦU ĐẶC BIỆT CỦA ĐẠO HỮU):
 1. BẮT BUỘC ĐƯA RA CÁC TRÍCH ĐOẠN CÓ SẴN TRONG KINH ĐIỂN ĐỂ HỖ TRỢ CHO CÂU TRẢ LỜI:
@@ -138,7 +139,9 @@ export default async function handler(req: any, res: any) {
     } else if (focusArea === 'a_di_da') {
       dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Tịnh Độ Tông, Bổn nguyện 18, Thập Niệm Ký Số, lời dạy Tổ Ấn Quang.';
     } else if (focusArea === 'kinh_dien') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Kinh Pháp Cú (Kệ 1, 2, 222), Kinh Thập Thiện Nghiệp Đạo, Tứ Diệu Đế, Bát Chánh Đạo.';
+      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Kinh Pháp Cú (Kệ 1, 2, 5, 103, 204, 222), Kinh Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Bát Nhã Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ.';
+    } else if (focusArea === 'dao_hoc') {
+      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Đạo Đức Kinh (Lão Tử: Thượng thiện nhược thủy, Vô vi, Tri túc, Nhu nhược), Nam Hoa Kinh (Trang Tử: Dụng tâm nhược kính, Tiêu Dao Du), Thái Thượng Cảm Ứng Thiên và Đệ Tử Quy.';
     }
 
     const contents = buildSanitizedContents(messages, lastUserMsg);

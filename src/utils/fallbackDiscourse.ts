@@ -153,7 +153,7 @@ export function getTailoredDiscourse(
   if (!raw) {
     return `**Nam Mô A Di Đà Phật.**
 
-Xin mời đạo hữu gõ câu hỏi hoặc chọn một chuyên đề gợi ý (*Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ A Di Đà*, *Kinh Điển Căn Bản*). Bần đạo luôn sẵn sàng dựa trên kinh sách trong ứng dụng để giải đáp trọn vẹn cho đạo hữu.`;
+Xin mời đạo hữu gõ câu hỏi hoặc chọn một chuyên đề gợi ý (*Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ A Di Đà*, *Kinh Điển Phật Pháp*, *Đạo Học*). Bần đạo luôn sẵn sàng dựa trên kinh sách trong ứng dụng để giải đáp trọn vẹn cho đạo hữu.`;
   }
 
   // =========================================================================
@@ -175,7 +175,7 @@ Kính chào thiện tri thức. Bần đạo là **Thầy Khai Tâm** – ngư�
 *(Trích: Liễu Phàm Tứ Huấn - Thiên 1: Lập Mệnh Chi Học)*
 
 **Khai Thị Từ Bần Đạo:**
-Cửa thiền luôn rộng mở đón người hữu duyên. Ứng dụng này đã được tích hợp đầy đủ tinh hoa của 4 bộ sách báu: *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công Ngộ Táo Thần Ký*, *Tịnh Độ Tông & Phật A Di Đà*, cùng *Kinh Điển Căn Bản (Pháp Cú, Thập Thiện)*.
+Cửa thiền luôn rộng mở đón người hữu duyên. Ứng dụng này đã được tích hợp đầy đủ tinh hoa của 5 tủ sách kinh điển (18 chương): *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công Ngộ Táo Thần Ký*, *Tịnh Độ Tông & Phật A Di Đà*, *Kinh Điển Phật Pháp* (Pháp Cú, Thập Thiện, Tứ Diệu Đế, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ), và *Đạo Đức Kinh & Đạo Học* (Lão Tử, Trang Tử, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy).
 
 Hôm nay trong lòng đạo hữu đang có trăn trở, ưu tư hay câu hỏi nào về tu tập, gia đình, công việc hay kinh điển, xin cứ tự nhiên giãi bày để Thầy trò ta cùng đàm đạo.`;
   }
@@ -193,10 +193,10 @@ Bần đạo là **Thầy Khai Tâm** – vị giảng sư Phật giáo ảo đ�
 *(Trích: Kinh Thập Thiện Nghiệp Đạo)*
 
 **Bốn Trụ Cột Tâm Linh Của Khai Tâm:**
-1. **Vấn Đạo (Hỏi đáp trực tiếp):** Giải tỏa mọi khúc mắc về giáo lý cải mệnh, thiền định, niệm Phật, hóa giải oán hận, áp lực cơm áo gạo tiền.
-2. **Kinh Điển (Tủ sách giác ngộ):** Đọc và nghiên cứu nguyên bản 4 bộ kinh báu: *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ Tông*, *Kinh Pháp Cú & Thập Thiện*.
+1. **Vấn Đạo (Hỏi đáp trực tiếp):** Giải tỏa mọi khúc mắc về giáo lý cải mệnh, thiền định, niệm Phật, đạo đức ứng xử, hóa giải oán hận, áp lực cơm áo gạo tiền.
+2. **Kinh Điển (Tủ sách giác ngộ):** Đọc và nghiên cứu 5 tủ sách lớn (18 chương): *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ Tông*, *Kinh Điển Phật Pháp*, và *Đạo Đức Kinh & Đạo Học*.
 3. **Công Quá Cách (Sổ kiểm điểm ý niệm):** Soi chiếu từng khởi tâm động niệm lành - dữ mỗi ngày theo phương pháp của Viên Liễu Phàm và Du Tịnh Ý.
-4. **Thiền Định & Chánh Niệm:** Thỉnh chuông gia trì, gõ mõ mộc ngư, điều hòa hơi thở an tịnh.
+4. **Thiền Định & Chánh Niệm:** Điều hòa hơi thở an tịnh và lắng lòng chiêm nghiệm.
 
 Nguyện chúc đạo hữu luôn thân an tâm lạc, trí huệ sáng soi!`;
   }

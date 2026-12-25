@@ -1,8 +1,8 @@
 import { ALL_SUGGESTED_QUESTIONS, SCRIPTURES_DATA } from '../data/scriptures';
-import { FocusArea, SuggestedQuestionItem } from '../types';
+import { BookId, FocusArea, SuggestedQuestionItem } from '../types';
 
 export interface MatchedScriptureSection {
-  bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+  bookId: BookId;
   bookTitle: string;
   chapterId: string;
   chapterTitle: string;
@@ -15,11 +15,12 @@ export interface MatchedScriptureSection {
   score?: number;
 }
 
-const BOOK_TITLES: Record<string, string> = {
+const BOOK_TITLES: Record<BookId, string> = {
   lieu_pham: 'Liễu Phàm Tứ Huấn',
   du_tinh_y: 'Du Tịnh Ý Công Ngộ Táo Thần Ký',
   a_di_da: 'Tịnh Độ Tông & Phật A Di Đà',
   kinh_dien: 'Tam Tạng Kinh Điển Căn Bản',
+  dao_hoc: 'Đạo Đức Kinh, Trang Tử & Đạo Học',
 };
 
 const VIETNAMESE_STOPWORDS = new Set([
@@ -83,10 +84,28 @@ function getAllSections(): MatchedScriptureSection[] {
  * Maps a citation string (e.g. "Liễu Phàm Tứ Huấn - Thiên 3") to the exact book & chapter id.
  */
 export function getChapterForCitation(citationText: string): {
-  bookId: 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien';
+  bookId: BookId;
   chapterId: string;
 } {
   const norm = normalizeVietnamese(citationText);
+
+  if (
+    norm.includes('dao duc kinh') ||
+    norm.includes('lao tu') ||
+    norm.includes('thuong thien nhuoc thuy') ||
+    norm.includes('vo vi')
+  ) {
+    if (norm.includes('tri tuc') || norm.includes('tu thang') || norm.includes('nhu nhuoc') || norm.includes('chuong 33') || norm.includes('chuong 44')) {
+      return { bookId: 'dao_hoc', chapterId: 'dao-hoc-2' };
+    }
+    return { bookId: 'dao_hoc', chapterId: 'dao-hoc-1' };
+  }
+  if (norm.includes('trang tu') || norm.includes('nam hoa') || norm.includes('tieu dao') || norm.includes('te vat') || norm.includes('nhuoc kinh')) {
+    return { bookId: 'dao_hoc', chapterId: 'dao-hoc-3' };
+  }
+  if (norm.includes('cam ung thien') || norm.includes('thai thuong') || norm.includes('de tu quy')) {
+    return { bookId: 'dao_hoc', chapterId: 'dao-hoc-4' };
+  }
 
   if (
     norm.includes('lieu pham') ||
@@ -121,9 +140,33 @@ export function getChapterForCitation(citationText: string): {
     norm.includes('tinh do') ||
     norm.includes('cuc lac') ||
     norm.includes('cuu pham') ||
-    norm.includes('ngau ich')
+    norm.includes('ngau ich') ||
+    norm.includes('thap niem') ||
+    norm.includes('tam phuoc')
   ) {
+    if (norm.includes('thap niem') || norm.includes('ky so') || norm.includes('nhat tam bat loan')) {
+      return { bookId: 'a_di_da', chapterId: 'a-di-da-2' };
+    }
+    if (norm.includes('vo luong tho') || norm.includes('tam phuoc') || norm.includes('tin hanh nguyen')) {
+      return { bookId: 'a_di_da', chapterId: 'a-di-da-3' };
+    }
     return { bookId: 'a_di_da', chapterId: 'a-di-da-1' };
+  }
+
+  if (norm.includes('tu dieu de') || norm.includes('bat chanh dao') || norm.includes('loc uyen')) {
+    return { bookId: 'kinh_dien', chapterId: 'kinh-dien-2' };
+  }
+  if (norm.includes('bat nha') || norm.includes('tam kinh') || norm.includes('kim cang') || norm.includes('vo so tru')) {
+    return { bookId: 'kinh_dien', chapterId: 'kinh-dien-3' };
+  }
+  if (norm.includes('lang nghiem') || norm.includes('dia tang') || norm.includes('khach tran')) {
+    return { bookId: 'kinh_dien', chapterId: 'kinh-dien-4' };
+  }
+  if (norm.includes('bao an') || norm.includes('cha me') || norm.includes('tu bi') || norm.includes('metta')) {
+    return { bookId: 'kinh_dien', chapterId: 'kinh-dien-5' };
+  }
+  if (norm.includes('ke 222') || norm.includes('ke 5') || norm.includes('ke 103') || norm.includes('ke 204') || norm.includes('tu thang')) {
+    return { bookId: 'kinh_dien', chapterId: 'kinh-dien-6' };
   }
 
   return { bookId: 'kinh_dien', chapterId: 'kinh-dien-1' };
@@ -199,11 +242,25 @@ export function findRelevantScripturePassages(
       if (has('an quang', 'tinh nghiep', 'tinh khong', 'thap niem', 'lam chung', 'lien he') && secHeading.includes('an quang')) score += 10;
     }
 
-    // 7. Kinh Pháp Cú / Ý dẫn đầu / Thập Thiện / Thân Khẩu Ý / Nhân quả / Nghiệp / Gia đình / Đời sống
-    if (has('phap cu', 'y dan dau', 'song yeu', 'thap thien', 'nghiep lanh', 'than khau y', 'sat sinh', 'an chay', 'phong sinh', 'noi doi', 'nhan qua', 'karma', 'nghiep', 'tu dieu de', 'bat chanh dao', 'vo thuong', 'luc do', 'hieu', 'cha me', 'bao an')) {
+    // 7. Kinh Pháp Cú / Ý dẫn đầu / Thập Thiện / Tứ Diệu Đế / Bát Nhã / Kim Cang / Lăng Nghiêm / Địa Tạng / Báo Ân
+    if (has('phap cu', 'y dan dau', 'song yeu', 'thap thien', 'nghiep lanh', 'than khau y', 'sat sinh', 'an chay', 'phong sinh', 'noi doi', 'nhan qua', 'karma', 'nghiep', 'tu dieu de', 'bat chanh dao', 'vo thuong', 'luc do', 'hieu', 'cha me', 'bao an', 'bat nha', 'tam kinh', 'kim cang', 'vo so tru', 'lang nghiem', 'khach tran', 'dia tang', 'tu bi', 'metta', 'ke 222', 'ke 103', 'ke 204', 'ke 5', 'biet du')) {
       if (sec.bookId === 'kinh_dien') score += 10;
       if (has('phap cu', 'y dan dau', 'song yeu', 'buon', 'dau kho', 'lo au', 'mat ngu', 'gian', 'san', 'tam', 'tinh y') && secHeading.includes('song yeu')) score += 10;
       if (has('thap thien', 'sat sinh', 'khau', 'y nghiep', 'an chay', 'phong sinh', 'noi xau', 'thi phi') && secHeading.includes('thap thien')) score += 10;
+      if (has('tu dieu de', 'bat chanh dao', 'loc uyen', 'kho de', 'tap de', 'diet de') && secChapter.includes('tu dieu de')) score += 14;
+      if (has('bat nha', 'tam kinh', 'kim cang', 'vo so tru', 'vo quai ngai', 'mong huyen') && secChapter.includes('bat nha')) score += 14;
+      if (has('lang nghiem', 'dia tang', 'khach tran', 'cuong tam', 'sam hoi') && secChapter.includes('lang nghiem')) score += 14;
+      if (has('bao an', 'cha me', 'tu bi', 'metta', 'han thu', 'tu trong an') && secChapter.includes('bao an')) score += 14;
+      if (has('ke 222', 'ke 5', 'ke 103', 'ke 204', 'tu thang', 'biet du') && secChapter.includes('tuyen chon')) score += 14;
+    }
+
+    // 7b. Đạo học: Đạo Đức Kinh (Lão Tử), Nam Hoa Kinh (Trang Tử), Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy
+    if (has('dao duc kinh', 'lao tu', 'thuong thien nhuoc thuy', 'nhu nuoc', 'vo vi', 'tri tuc', 'nhu nhuoc', 'trang tu', 'nam hoa', 'tieu dao', 'te vat', 'nhuoc kinh', 'mat guong', 'cam ung thien', 'thai thuong', 'de tu quy', 'hoa phuc vo mon', 'dao lam nguoi')) {
+      if (sec.bookId === 'dao_hoc') score += 12;
+      if (has('thuong thien nhuoc thuy', 'nhu nuoc', 'vo vi', 'chuong 8') && secChapter.includes('thuong thien')) score += 14;
+      if (has('tri tuc', 'tu thang', 'nhu nhuoc', 'chuong 33', 'chuong 44') && secChapter.includes('tri tuc')) score += 14;
+      if (has('trang tu', 'nam hoa', 'tieu dao', 'te vat', 'nhuoc kinh', 'mat guong') && secChapter.includes('trang tu')) score += 14;
+      if (has('cam ung thien', 'thai thuong', 'de tu quy', 'dao lam nguoi', 'hoa phuc vo mon') && secChapter.includes('cam ung')) score += 14;
     }
 
     // 8. Cơn giận / Sân hận / Nóng nảy / Bị vu khống / Tổn thương / Gia đình / Tình yêu
@@ -211,18 +268,19 @@ export function findRelevantScripturePassages(
       if (secHeading.includes('song yeu')) score += 7;
       if (secHeading.includes('ba tang bac')) score += 6;
       if (secHeading.includes('tao than hien linh')) score += 5;
+      if (secChapter.includes('tuyen chon') || secChapter.includes('thuong thien')) score += 5;
     }
 
     // 9. Thiền định / Lo âu / Trầm cảm / Mất ngủ / Hơi thở / Hiện tại
     if (has('thien', 'hoi tho', 'te chan', 'buon ngu', 'lo au', 'tram cam', 'mat ngu', 'ap luc', 'stress', 'met moi', 'hien tai', 'vong tuong')) {
       if (secHeading.includes('ba tang bac') || secHeading.includes('song yeu') || secHeading.includes('van coc')) score += 6;
-      if (secHeading.includes('an quang')) score += 4;
+      if (secHeading.includes('an quang') || secChapter.includes('bat nha') || secChapter.includes('trang tu')) score += 5;
     }
 
     // 10. Tài lộc / Sự nghiệp / Làm ăn / Nợ nần
     if (has('tien', 'tai loc', 'no nan', 'pha san', 'that nghiep', 'lam an', 'su nghiep', 'cong viec', 'kinh doanh', 'giau')) {
       if (secHeading.includes('3000 viec thien') || secHeading.includes('muoi phuong phap') || secHeading.includes('khiem')) score += 7;
-      if (secHeading.includes('van coc')) score += 5;
+      if (secHeading.includes('van coc') || secChapter.includes('tri tuc')) score += 5;
     }
 
     // 11. Direct meaningful token overlap across heading, quote, story, content, lesson
@@ -259,7 +317,10 @@ export function findRelevantScripturePassages(
     if (focusArea === 'kinh_dien') {
       return allSections.filter((s) => s.bookId === 'kinh_dien').slice(0, 2);
     }
-    return [allSections[1], allSections[allSections.length - 2]].filter(Boolean); // Vân Cốc & Pháp Cú Kệ 1-2
+    if (focusArea === 'dao_hoc') {
+      return allSections.filter((s) => s.bookId === 'dao_hoc').slice(0, 2);
+    }
+    return [allSections[1], allSections.find((s) => s.chapterId === 'kinh-dien-1') || allSections[0]].filter(Boolean);
   }
 
   return topMatches.map((m) => m.section);

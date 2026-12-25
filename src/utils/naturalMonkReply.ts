@@ -536,6 +536,8 @@ export function generateNaturalMonkReply(
       ? 'trong câu chuyện Du Tịnh Ý Công có nhắc'
       : matchedSec.bookId === 'a_di_da'
       ? 'chư Tổ Tịnh Độ thường dặn'
+      : matchedSec.bookId === 'dao_hoc'
+      ? 'trong Đạo học cổ đức có câu'
       : 'trong kinh có lời dạy'
     : 'cổ đức có câu';
 

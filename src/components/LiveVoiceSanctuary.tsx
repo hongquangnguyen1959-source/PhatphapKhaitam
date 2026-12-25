@@ -49,11 +49,12 @@ interface LiveVoiceSanctuaryProps {
 }
 
 const FOCUS_LABELS: Record<FocusArea, string> = {
-  all: 'Toàn Thể Phật Pháp',
+  all: 'Toàn Thể Phật Pháp & Đạo Học',
   lieu_pham: 'Liễu Phàm Tứ Huấn',
   du_tinh_y: 'Du Tịnh Ý Công',
   a_di_da: 'Tịnh Độ & A Di Đà',
-  kinh_dien: 'Kinh Điển Căn Bản',
+  kinh_dien: 'Kinh Điển Phật Pháp',
+  dao_hoc: 'Đạo Đức Kinh & Đạo Học',
 };
 
 const MALE_VOICE_NAME = 'Charon'; // Same genuine neural male voice as Thầy Trần in Chinesestudy
@@ -97,6 +98,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const [transcript, setTranscript] = useState('');
   const [lastUserText, setLastUserText] = useState('');
   const [spokenSubtitle, setSpokenSubtitle] = useState(GREETING_TEXT);
+  const [isSubtitleOverflowTop, setIsSubtitleOverflowTop] = useState(false);
   const [errorHint, setErrorHint] = useState<string | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [manualText, setManualText] = useState('');
@@ -108,6 +110,11 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const voiceOutRef = useRef(isVoiceOutEnabled);
   const focusAreaRef = useRef(focusArea);
   const onAppendTurnRef = useRef(onAppendTurn);
+
+  // Subtitle auto-scroll refs so live streamed words always follow Thầy's speech to the very last word
+  const subtitleContainerRef = useRef<HTMLDivElement | null>(null);
+  const isFollowingSubtitleRef = useRef(true);
+  const subtitleEndRef = useRef<HTMLDivElement | null>(null);
 
   // Shared Gemini Live / HTTP audio & mic resources (exact Chinesestudy pattern)
   const playbackCtxRef = useRef<AudioContext | null>(null);
@@ -145,6 +152,19 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   useEffect(() => {
     voiceOutRef.current = isVoiceOutEnabled;
   }, [isVoiceOutEnabled]);
+
+  // Keep subtitle pinned to the latest spoken words while Thầy is speaking
+  useEffect(() => {
+    const el = subtitleContainerRef.current;
+    if (!el) return;
+    if (!isFollowingSubtitleRef.current) return;
+    const raf = window.requestAnimationFrame(() => {
+      if (!subtitleContainerRef.current) return;
+      subtitleContainerRef.current.scrollTop = subtitleContainerRef.current.scrollHeight;
+      setIsSubtitleOverflowTop(subtitleContainerRef.current.scrollTop > 8);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [spokenSubtitle]);
 
   const setEngineState = useCallback((next: VoiceEngine) => {
     engineRef.current = next;
@@ -764,6 +784,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     setVoiceNotice(null);
     setTranscript('');
     setLastUserText('');
+    liveAiDraftRef.current = '';
+    isFollowingSubtitleRef.current = true;
     setSpokenSubtitle(GREETING_TEXT);
     setVoicePhase('connecting');
 
@@ -850,6 +872,9 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         onAiTranscript: (chunk, final) => {
           if (!isOpenRef.current) return;
           if (chunk) {
+            if (!liveAiDraftRef.current) {
+              isFollowingSubtitleRef.current = true;
+            }
             liveAiDraftRef.current = `${liveAiDraftRef.current}${chunk}`;
             setSpokenSubtitle(liveAiDraftRef.current.trim());
           }
@@ -1013,6 +1038,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       setLastUserText(clean);
       onAppendTurnRef.current?.('user', clean);
       liveAiDraftRef.current = '';
+      isFollowingSubtitleRef.current = true;
       setSpokenSubtitle('Thầy đang lắng nghe điều con vừa nói...');
       setVoicePhase('thinking');
       liveCtrlRef.current.sendText(clean);
@@ -1234,10 +1260,31 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             </div>
           )}
 
-          <div className="rounded-2xl bg-[#1F1610]/78 border border-[#C5A059]/30 px-4 sm:px-6 py-3 backdrop-blur-xs shadow-lg max-h-52 sm:max-h-44 overflow-y-auto">
-            <p className="font-serif text-[14px] sm:text-[15.5px] leading-relaxed text-[#FAF3E3]">
+          <div
+            ref={subtitleContainerRef}
+            onScroll={() => {
+              const el = subtitleContainerRef.current;
+              if (!el) return;
+              const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+              isFollowingSubtitleRef.current = distanceFromBottom < 56;
+              setIsSubtitleOverflowTop(el.scrollTop > 8);
+            }}
+            style={
+              isSubtitleOverflowTop
+                ? {
+                    WebkitMaskImage:
+                      'linear-gradient(to bottom, transparent 0px, black 22px, black 100%)',
+                    maskImage:
+                      'linear-gradient(to bottom, transparent 0px, black 22px, black 100%)',
+                  }
+                : undefined
+            }
+            className="rounded-2xl bg-[#1F1610]/78 border border-[#C5A059]/30 px-4 sm:px-6 py-3.5 backdrop-blur-xs shadow-lg max-h-56 sm:max-h-48 overflow-y-auto overscroll-contain"
+          >
+            <p className="font-serif text-[14px] sm:text-[15.5px] leading-relaxed text-[#FAF3E3] whitespace-pre-wrap">
               {spokenSubtitle}
             </p>
+            <div ref={subtitleEndRef} className="h-1 shrink-0" />
           </div>
 
           {errorHint && (
