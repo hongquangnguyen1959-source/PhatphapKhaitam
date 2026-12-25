@@ -72,17 +72,17 @@ export const ZenSanctuary: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-8 text-[#F4EAD7]">
       {/* Header */}
-      <div className="text-center space-y-2 pb-6 border-b border-[#E7DFD5]">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFE6D8] text-xs font-semibold text-[#8C6D37]">
+      <div className="text-center space-y-2 pb-6 border-b border-[#C5A059]/20">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2A1E16] border border-[#C5A059]/30 text-xs font-semibold text-[#DFC07F]">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Góc Tĩnh Tâm & Nuôi Dưỡng Chánh Niệm</span>
+          <span>Góc Tĩnh Tâm &amp; Nuôi Dưỡng Chánh Niệm</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold font-serif text-[#3E2723]">
-          Khóa Tu Tĩnh Tâm & Chánh Niệm Hơi Thở
+        <h1 className="text-2xl sm:text-3xl font-bold font-serif text-[#F6E8C8]">
+          Khóa Tu Tĩnh Tâm &amp; Chánh Niệm Hơi Thở
         </h1>
-        <p className="text-xs sm:text-sm text-[#7A6B5C] max-w-xl mx-auto font-serif">
+        <p className="text-xs sm:text-sm text-[#BBA78C] max-w-xl mx-auto font-serif">
           Trở về với hiện tại, thỉnh chuông gõ mõ tịnh hóa ba nghiệp, lắng nghe hơi thở để quét sạch mọi vọng niệm lao xao.
         </p>
       </div>
@@ -90,53 +90,53 @@ export const ZenSanctuary: React.FC = () => {
       {/* Virtual Temple Instruments: Bell & Wooden Fish */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {/* Chuông Chánh Niệm */}
-        <div className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#E7DFD5] shadow-xs text-center space-y-4 flex flex-col items-center justify-between">
+        <div className="p-6 rounded-2xl bg-[#211812] border border-[#C5A059]/25 shadow-md text-center space-y-4 flex flex-col items-center justify-between">
           <div className="space-y-1">
-            <h3 className="text-base font-bold font-serif text-[#3E2723]">
+            <h3 className="text-base font-bold font-serif text-[#F6E8C8]">
               Đại Hồng Chung · Chuông Tĩnh Tâm
             </h3>
-            <p className="text-xs text-[#7A6B5C]">
+            <p className="text-xs text-[#BCA88E]">
               Tiếng chuông ngân 432Hz xua tan muộn phiền, thức tỉnh tâm Bồ Đề
             </p>
           </div>
 
           <button
             onClick={handleStrikeBell}
-            className="w-24 h-24 rounded-full bg-gradient-to-b from-[#EFE6D8] to-[#DECBB4] border-2 border-[#C5A059] flex flex-col items-center justify-center text-[#5D4037] hover:scale-105 active:scale-95 transition-all shadow-md cursor-pointer group"
+            className="w-24 h-24 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#A87F38] border-2 border-[#F0D594]/60 flex flex-col items-center justify-center text-[#231812] hover:scale-105 active:scale-95 transition-all shadow-lg cursor-pointer group"
           >
-            <Bell className="w-8 h-8 text-[#8C6D37] group-hover:rotate-12 transition-transform" />
-            <span className="text-[11px] font-bold mt-1 tracking-wider uppercase text-[#3E2723]">
+            <Bell className="w-8 h-8 group-hover:rotate-12 transition-transform" />
+            <span className="text-[11px] font-bold mt-1 tracking-wider uppercase">
               Thỉnh Chuông
             </span>
           </button>
 
-          <p className="text-xs italic text-[#8C6D37] font-serif">
+          <p className="text-xs italic text-[#DFC07F] font-serif">
             "Lắng lòng nghe, lắng lòng nghe. Tiếng chuông huyền diệu đưa về nhất tâm."
           </p>
         </div>
 
         {/* Mõ Gỗ Tụng Niệm */}
-        <div className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#E7DFD5] shadow-xs text-center space-y-4 flex flex-col items-center justify-between">
+        <div className="p-6 rounded-2xl bg-[#211812] border border-[#C5A059]/25 shadow-md text-center space-y-4 flex flex-col items-center justify-between">
           <div className="space-y-1">
             <div className="flex items-center justify-center gap-2">
-              <h3 className="text-base font-bold font-serif text-[#3E2723]">
+              <h3 className="text-base font-bold font-serif text-[#F6E8C8]">
                 Mộc Ngư · Mõ Gỗ Chánh Niệm
               </h3>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#FAF7F2] border border-[#D5C7B2] text-[#8C6D37] font-medium">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-[#17100C] border border-[#C5A059]/35 text-[#DFC07F] font-medium">
                 {woodenFishCount} lần
               </span>
             </div>
-            <p className="text-xs text-[#7A6B5C]">
+            <p className="text-xs text-[#BCA88E]">
               Âm thanh mộc ngư giúp định tâm khi niệm Phật hoặc quán chiếu ý niệm
             </p>
           </div>
 
           <button
             onClick={handleStrikeWoodenFish}
-            className="w-24 h-24 rounded-full bg-gradient-to-b from-[#8D6E63] to-[#5D4037] border-2 border-[#D7CCC8] flex flex-col items-center justify-center text-[#FAF7F2] hover:scale-105 active:scale-95 transition-all shadow-md cursor-pointer group"
+            className="w-24 h-24 rounded-full bg-gradient-to-b from-[#5B3F2E] to-[#362319] border-2 border-[#C5A059]/55 flex flex-col items-center justify-center text-[#FAF7F2] hover:scale-105 active:scale-95 transition-all shadow-lg cursor-pointer group"
           >
-            <Volume2 className="w-8 h-8 text-amber-200 group-hover:scale-110 transition-transform" />
-            <span className="text-[11px] font-bold mt-1 tracking-wider uppercase text-amber-100">
+            <Volume2 className="w-8 h-8 text-[#E8CFA0] group-hover:scale-110 transition-transform" />
+            <span className="text-[11px] font-bold mt-1 tracking-wider uppercase text-[#F6E8C8]">
               Gõ Mõ
             </span>
           </button>
@@ -146,8 +146,8 @@ export const ZenSanctuary: React.FC = () => {
               onClick={() => setIsAutoStrikingFish(!isAutoStrikingFish)}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                 isAutoStrikingFish
-                  ? 'bg-[#8D6E63] text-white shadow-xs animate-pulse'
-                  : 'bg-[#FAF7F2] border border-[#D5C7B2] text-[#6A5A4B] hover:bg-[#EAE1D2]'
+                  ? 'bg-[#C5A059]/30 text-[#F8E9C5] border border-[#C5A059]/60 shadow-xs animate-pulse'
+                  : 'bg-[#17100C] border border-[#C5A059]/30 text-[#D6C6AE] hover:bg-[#2C2119]'
               }`}
             >
               <RefreshCw className={`w-3 h-3 ${isAutoStrikingFish ? 'animate-spin' : ''}`} />
@@ -159,7 +159,7 @@ export const ZenSanctuary: React.FC = () => {
                 setWoodenFishCount(0);
                 setIsAutoStrikingFish(false);
               }}
-              className="text-xs text-[#A09284] hover:text-[#5D4037] transition-colors cursor-pointer"
+              className="text-xs text-[#9C8A73] hover:text-[#E0BE78] transition-colors cursor-pointer"
             >
               Đặt lại
             </button>
@@ -168,15 +168,15 @@ export const ZenSanctuary: React.FC = () => {
       </div>
 
       {/* Quán Niệm Hơi Thở (Breathing Sanctuary) */}
-      <div className="p-8 rounded-2xl bg-[#FFFFFF] border border-[#E7DFD5] shadow-xs text-center space-y-6">
+      <div className="p-8 rounded-2xl bg-[#211812] border border-[#C5A059]/25 shadow-md text-center space-y-6">
         <div className="space-y-1">
-          <span className="text-xs font-semibold text-[#8C6D37] uppercase tracking-wider">
-            Pháp Quán Thân & Tâm
+          <span className="text-xs font-semibold text-[#D8B56A] uppercase tracking-wider">
+            Pháp Quán Thân &amp; Tâm
           </span>
-          <h2 className="text-xl font-bold font-serif text-[#3E2723]">
+          <h2 className="text-xl font-bold font-serif text-[#F6E8C8]">
             Quán Niệm Hơi Thở Vào Ra
           </h2>
-          <p className="text-xs text-[#7A6B5C]">
+          <p className="text-xs text-[#BCA88E]">
             Hít vào tâm tĩnh lặng · Thở ra miệng mỉm cười · An trú trong hiện tại
           </p>
         </div>
@@ -184,26 +184,26 @@ export const ZenSanctuary: React.FC = () => {
         {/* Dynamic Visual Breathing Circle */}
         <div className="py-6 flex flex-col items-center justify-center">
           <div
-            className={`w-44 h-44 rounded-full border-4 border-[#C5A059] flex flex-col items-center justify-center transition-all duration-1000 ${
+            className={`w-44 h-44 rounded-full border-4 border-[#C5A059]/75 flex flex-col items-center justify-center transition-all duration-1000 ${
               breathPhase === 'inhale'
-                ? 'scale-110 bg-[#FAF3E0] shadow-lg'
+                ? 'scale-110 bg-[#3B2B1C] shadow-[0_0_40px_rgba(197,160,89,0.28)]'
                 : breathPhase === 'hold'
-                ? 'scale-110 bg-[#F5EBD4] shadow-md ring-4 ring-[#EFE6D8]'
-                : 'scale-90 bg-[#FAF8F5]'
+                ? 'scale-110 bg-[#332418] shadow-md ring-4 ring-[#C5A059]/20'
+                : 'scale-90 bg-[#1B130E]'
             }`}
           >
             <Wind
-              className={`w-7 h-7 text-[#8C6D37] mb-1 transition-transform ${
+              className={`w-7 h-7 text-[#E0BE78] mb-1 transition-transform ${
                 breathPhase === 'inhale' ? 'translate-y-[-4px]' : 'translate-y-[4px]'
               }`}
             />
-            <div className="text-base font-bold font-serif text-[#3E2723]">
+            <div className="text-base font-bold font-serif text-[#F6E8C8]">
               {breathPhase === 'inhale' && 'Hít Vào'}
               {breathPhase === 'hold' && 'Giữ Tâm Tịnh'}
               {breathPhase === 'exhale' && 'Thở Ra'}
             </div>
             {isBreathingActive && (
-              <div className="text-xs font-mono font-semibold text-[#8C6D37] mt-1">
+              <div className="text-xs font-mono font-semibold text-[#E0BE78] mt-1">
                 {seconds}s
               </div>
             )}
@@ -216,10 +216,10 @@ export const ZenSanctuary: React.FC = () => {
               setIsBreathingActive(!isBreathingActive);
               if (!isBreathingActive) playZenBell();
             }}
-            className={`px-6 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all cursor-pointer ${
+            className={`px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all cursor-pointer ${
               isBreathingActive
-                ? 'bg-[#EAE1D2] text-[#3E2723] hover:bg-[#D5C7B2]'
-                : 'bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C1B17] shadow-xs'
+                ? 'bg-[#2E2219] text-[#F6E8C8] border border-[#C5A059]/40 hover:bg-[#3A2B1F]'
+                : 'bg-gradient-to-b from-[#DFC07F] to-[#B98E43] text-[#231812] hover:from-[#EAD092] hover:to-[#C89B4D] shadow-md'
             }`}
           >
             {isBreathingActive ? 'Tạm Dừng Luyện Thở' : 'Bắt Đầu Quán Hơi Thở'}
@@ -228,18 +228,18 @@ export const ZenSanctuary: React.FC = () => {
       </div>
 
       {/* Featured Dharma Discourse Audio: Master Chin Kung Voice */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#FAF5EC] to-[#F1E8DC] border-2 border-[#D5C7B2] shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2D5C3]">
+      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#271C14] to-[#1A120D] border border-[#C5A059]/35 shadow-md space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#C5A059]/20">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-[#3E2723] text-[#FAF7F2] flex items-center justify-center shrink-0 shadow-xs">
-              <Radio className={`w-4 h-4 text-amber-300 ${isPlayingDiscourse ? 'animate-pulse' : ''}`} />
+            <div className="w-9 h-9 rounded-full bg-[#3A291D] border border-[#C5A059]/40 text-[#E5C687] flex items-center justify-center shrink-0 shadow-xs">
+              <Radio className={`w-4 h-4 ${isPlayingDiscourse ? 'animate-pulse' : ''}`} />
             </div>
             <div>
-              <div className="text-[11px] font-bold text-[#8C6D37] uppercase tracking-wider">
+              <div className="text-[11px] font-bold text-[#D8B56A] uppercase tracking-wider">
                 Pháp Âm Khai Thị Mẫu
               </div>
-              <h3 className="text-base sm:text-lg font-bold font-serif text-[#3E2723]">
-                Tam Chủng Bố Thí & Chuyển Đổi Vận Mệnh
+              <h3 className="text-base sm:text-lg font-bold font-serif text-[#F6E8C8]">
+                Tam Chủng Bố Thí &amp; Chuyển Đổi Vận Mệnh
               </h3>
             </div>
           </div>
@@ -247,10 +247,10 @@ export const ZenSanctuary: React.FC = () => {
           {/* Big Play/Stop Audio Button */}
           <button
             onClick={handleToggleDiscourse}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-xs ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs ${
               isPlayingDiscourse
-                ? 'bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C1B17] ring-2 ring-[#8C6D37]'
-                : 'bg-[#8C6D37] text-[#FAF7F2] hover:bg-[#72572B]'
+                ? 'bg-[#3B2A1E] text-[#F8E9C5] border border-[#C5A059]/60'
+                : 'bg-gradient-to-b from-[#DFC07F] to-[#B98E43] text-[#231812] hover:from-[#EAD092] hover:to-[#C89B4D]'
             }`}
           >
             {isPlayingDiscourse ? (
@@ -260,7 +260,7 @@ export const ZenSanctuary: React.FC = () => {
               </>
             ) : (
               <>
-                <Play className="w-4 h-4 fill-current text-amber-200" />
+                <Play className="w-4 h-4 fill-current" />
                 <span>Nghe Giọng Thầy Thuyết Giảng</span>
               </>
             )}
@@ -268,43 +268,43 @@ export const ZenSanctuary: React.FC = () => {
         </div>
 
         {/* Discourse Transcription in Elegant Typography */}
-        <div className="p-4 rounded-xl bg-[#FFFFFF]/80 border border-[#E7DFD5] text-xs sm:text-sm font-serif leading-relaxed text-[#4A3B32] space-y-2">
+        <div className="p-4 rounded-xl bg-[#16100C]/80 border border-[#C5A059]/20 text-xs sm:text-sm font-serif leading-relaxed text-[#E7D8C0] space-y-2">
           <p className="italic">
             "{DISCOURSE_TRANSCRIPT}"
           </p>
-          <div className="pt-2 border-t border-[#F0E9DF] flex items-center justify-between text-[11px] text-[#8C6D37] font-sans">
+          <div className="pt-2 border-t border-[#C5A059]/15 flex items-center justify-between text-[11px] text-[#D8B56A] font-sans">
             <span className="font-semibold">✦ Trích Lời Giảng: Hòa Thượng Tịnh Không</span>
-            <span>Giọng Nam Neural · Chuẩn 1.05x</span>
+            <span>Giọng Nam</span>
           </div>
         </div>
       </div>
 
       {/* Daily Buddhist Vows & Dedication of Merit (Hồi Hướng) */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-[#FAF8F5] border border-[#E7DFD5] space-y-6">
-        <div className="flex items-center gap-2 pb-3 border-b border-[#EFE6D8]">
-          <ShieldCheck className="w-5 h-5 text-[#8C6D37]" />
-          <h3 className="text-base font-bold font-serif text-[#3E2723]">
-            Lời Nguyện Sám Hối & Hồi Hướng Mỗi Ngày
+      <div className="p-6 sm:p-8 rounded-2xl bg-[#1D1510] border border-[#C5A059]/22 space-y-6">
+        <div className="flex items-center gap-2 pb-3 border-b border-[#C5A059]/15">
+          <ShieldCheck className="w-5 h-5 text-[#D8B56A]" />
+          <h3 className="text-base font-bold font-serif text-[#F6E8C8]">
+            Lời Nguyện Sám Hối &amp; Hồi Hướng Mỗi Ngày
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm font-serif leading-relaxed text-[#3E2723]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm font-serif leading-relaxed text-[#EFE3CE]">
           {/* Sám Hối Tịnh Ý */}
-          <div className="space-y-2 p-4 rounded-xl bg-[#FFFFFF] border border-[#F0E9DF]">
-            <h4 className="font-bold text-[#8C6D37] text-xs uppercase tracking-wide">
+          <div className="space-y-2 p-4 rounded-xl bg-[#241A13] border border-[#C5A059]/18">
+            <h4 className="font-bold text-[#E0BE78] text-xs uppercase tracking-wide">
               1. Lời Nguyện Tịnh Hóa Ý Niệm (Theo Táo Thần Ký)
             </h4>
-            <p className="italic text-[#5D4A3A]">
+            <p className="italic text-[#DFD0B9]">
               "Đệ tử xin chí thành sám hối mọi tội lỗi từ vô thỉ kiếp: tham lam, tật đố, khẩu nghiệp xảo trá, làm việc thiện bề ngoài cầu danh. Từ nay xin nguyện làm Tịnh Ý Đạo Nhân, quét sạch cội rễ ác niệm, chân thật hành thiện, không oán trời không trách người."
             </p>
           </div>
 
           {/* Hồi Hướng Công Đức */}
-          <div className="space-y-2 p-4 rounded-xl bg-[#FFFFFF] border border-[#F0E9DF]">
-            <h4 className="font-bold text-[#8C6D37] text-xs uppercase tracking-wide">
+          <div className="space-y-2 p-4 rounded-xl bg-[#241A13] border border-[#C5A059]/18">
+            <h4 className="font-bold text-[#E0BE78] text-xs uppercase tracking-wide">
               2. Kệ Hồi Hướng Công Đức
             </h4>
-            <p className="italic text-[#5D4A3A]">
+            <p className="italic text-[#DFD0B9]">
               "Nguyện đem công đức này,<br />
               Hướng về khắp tất cả,<br />
               Đệ tử và chúng sinh,<br />

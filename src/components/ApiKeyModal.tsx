@@ -43,45 +43,45 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="bg-[#FAF7F2] border border-[#D5C7B2] rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-[#3E2723]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-fade-in">
+      <div className="bg-[#211812] border border-[#C5A059]/35 rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-[#F4EAD7]">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-[#EFE6D8] text-[#8C6D37] transition-all cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-[#34261C] text-[#D8B56A] transition-all cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-[#EFE6D8] border border-[#C5A059]/40 flex items-center justify-center text-[#8C6D37]">
+          <div className="w-10 h-10 rounded-xl bg-[#2D2018] border border-[#C5A059]/40 flex items-center justify-center text-[#D8B56A]">
             <Key className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-serif font-bold text-lg text-[#2C241D]">
-              Chế Độ AI Nội Tại & Khóa Gemini (Tùy Chọn)
+            <h3 className="font-serif font-bold text-lg text-[#F6E8C8]">
+              Chế Độ AI Nội Tại &amp; Khóa Gemini (Tùy Chọn)
             </h3>
-            <p className="text-xs text-emerald-700 font-medium">
+            <p className="text-xs text-emerald-300 font-medium">
               Mặc định app tự giải đáp 100% từ kinh điển có sẵn — không cần API Key.
             </p>
           </div>
         </div>
 
         {/* Explanation */}
-        <div className="bg-[#F3ECE0] rounded-xl p-3.5 mb-4 text-xs leading-relaxed text-[#5D4A3A] border border-[#E7DFD5]">
-          <p className="mb-2 font-medium text-[#3E2723] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
+        <div className="bg-[#1A130E] rounded-xl p-3.5 mb-4 text-xs leading-relaxed text-[#D2C1A9] border border-[#C5A059]/20">
+          <p className="mb-2 font-medium text-[#F3E4C2] flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#D8B56A]" />
             Hướng dẫn lấy mã API Key miễn phí (100% Free):
           </p>
-          <ol className="list-decimal list-inside space-y-1 text-[11.5px] text-[#6D5A4A]">
+          <ol className="list-decimal list-inside space-y-1 text-[11.5px] text-[#C2B097]">
             <li>
               Truy cập{' '}
               <a
                 href="https://aistudio.google.com/apikey"
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#8C6D37] font-semibold underline hover:text-[#5D4037] inline-flex items-center gap-0.5"
+                className="text-[#E0BE78] font-semibold underline hover:text-[#F6E8C8] inline-flex items-center gap-0.5"
               >
                 aistudio.google.com/apikey <ExternalLink className="w-2.5 h-2.5 inline" />
               </a>
@@ -94,7 +94,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
         {/* Input */}
         <div className="space-y-3 mb-5">
           <div>
-            <label className="block text-xs font-semibold text-[#4A3B32] mb-1">
+            <label className="block text-xs font-semibold text-[#E8DAC1] mb-1">
               Khóa Google Gemini API Key
             </label>
             <input
@@ -105,21 +105,21 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
                 setIsSaved(false);
               }}
               placeholder="Dán mã khóa AIzaSy... vào đây"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5C7B2] bg-white text-sm focus:outline-hidden focus:ring-2 focus:ring-[#8C6D37] transition-all font-mono"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#C5A059]/35 bg-[#16100C] text-[#F4EAD7] placeholder-[#8C7A63] text-sm focus:outline-hidden focus:ring-2 focus:ring-[#C5A059]/60 transition-all font-mono"
             />
           </div>
 
           {isSaved && (
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs text-emerald-200 bg-emerald-950/60 border border-emerald-500/35 px-3 py-1.5 rounded-lg">
+              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Đã lưu khóa API thành công vào trình duyệt này.</span>
             </div>
           )}
         </div>
 
         {/* Security Notice */}
-        <div className="flex items-start gap-2 text-[11px] text-[#8C7A6B] mb-5 bg-[#F9F6F0] p-2.5 rounded-lg border border-[#EDE4D8]">
-          <ShieldCheck className="w-4 h-4 text-[#8C6D37] shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 text-[11px] text-[#B7A48B] mb-5 bg-[#1A130E] p-2.5 rounded-lg border border-[#C5A059]/15">
+          <ShieldCheck className="w-4 h-4 text-[#D8B56A] shrink-0 mt-0.5" />
           <span>
             Khóa API được lưu an toàn trực tiếp trên trình duyệt của bạn (localStorage) và chỉ dùng để gửi yêu cầu vấn đạo đến Google Gemini.
           </span>
@@ -131,7 +131,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
             <button
               onClick={handleClear}
               type="button"
-              className="px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50 rounded-xl transition-all cursor-pointer border border-red-200"
+              className="px-3.5 py-2 text-xs font-medium text-red-200 hover:bg-red-950/60 rounded-xl transition-all cursor-pointer border border-red-400/35"
             >
               Xóa Khóa
             </button>
@@ -143,17 +143,17 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
             <button
               onClick={onClose}
               type="button"
-              className="px-4 py-2 text-xs font-medium text-[#6D5A4A] hover:bg-[#EFE6D8] rounded-xl transition-all cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-[#C8B59C] hover:bg-[#2F221A] rounded-xl transition-all cursor-pointer"
             >
               Đóng
             </button>
             <button
               onClick={handleSave}
               type="button"
-              className="px-5 py-2 text-xs font-semibold bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C241D] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-5 py-2 text-xs font-bold bg-gradient-to-b from-[#DFC07F] to-[#B98E43] text-[#231812] hover:from-[#EAD092] hover:to-[#C89B4D] rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
             >
-              <Key className="w-3.5 h-3.5 text-[#C5A059]" />
-              <span>Lưu & Kích Hoạt AI</span>
+              <Key className="w-3.5 h-3.5" />
+              <span>Lưu &amp; Kích Hoạt AI</span>
             </button>
           </div>
         </div>

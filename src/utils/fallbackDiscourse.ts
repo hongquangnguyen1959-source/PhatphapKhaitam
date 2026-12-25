@@ -1707,10 +1707,23 @@ Về cái nhìn chuẩn xác của Phật giáo và *Liễu Phàm Tứ Huấn* �
   const cleanQuery = raw.replace(/[?!.,]/g, '').trim();
   const matchedSections = findRelevantScripturePassages(raw, undefined, focusArea);
   const primary = matchedSections[0];
-  const secondary = matchedSections[1];
+  let secondary = matchedSections[1];
+
+  // Cross-illuminate Buddhist & Taoist wisdom when the primary source is from one tradition
+  if (!secondary || secondary.bookId === primary.bookId) {
+    const crossHint = primary.bookId === 'dao_hoc'
+      ? `${raw} kinh phap cu lieu pham tam an`
+      : `${raw} dao duc kinh trang tu nhu nuoc tam nhu guong`;
+    const crossCandidate = findRelevantScripturePassages(crossHint, undefined, 'all').find(
+      (c) => c.chapterId !== primary.chapterId
+    );
+    if (crossCandidate) secondary = crossCandidate;
+  }
+
+  const chosenSections = [primary, secondary].filter(Boolean);
   const relatedQuestions = findRelatedQuestions(raw, focusArea, 3);
 
-  const primaryQuotes = matchedSections
+  const primaryQuotes = chosenSections
     .map((sec) => {
       const q = sec.quote || sec.practicalLesson;
       return `> *"${q}"*
@@ -1722,39 +1735,42 @@ Về cái nhìn chuẩn xác của Phật giáo và *Liễu Phàm Tứ Huấn* �
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
-    .slice(0, 3)
+    .slice(0, 5)
     .map((l) => `   - ${l.replace(/^-\s*/, '')}`)
     .join('\n');
 
   const storyBlock = primary.originalStory
-    ? `\n   - *Điển tích liên quan:* ${primary.originalStory}`
+    ? `\n\n**Điển Tích & Ẩn Dụ Soi Sáng Tâm Hồn:**\n${primary.originalStory}`
     : '';
 
   const secondaryBlock = secondary
-    ? `\n\n2. **Liên Thông Từ "${secondary.sectionHeading}" (${secondary.bookTitle}):**\n   - ${secondary.content.split('\n').map((l) => l.trim()).filter(Boolean)[0]}\n   - *Bài học thực tiễn:* ${secondary.practicalLesson}`
+    ? `\n\n2. **Liên Thông Sâu Sắc Từ "${secondary.sectionHeading}" (${secondary.bookTitle}):**\n   - ${secondary.content.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2).join(' ')}\n   - *Bài học ứng dụng:* ${secondary.practicalLesson}`
     : '';
 
   const relatedBlock =
     relatedQuestions.length > 0
-      ? `\n\n**Chủ Đề Liên Quan Có Sẵn Trong Ứng Dụng:**\n${relatedQuestions.map((rq) => `- ${rq.question}`).join('\n')}`
+      ? `\n\n**Nếu Con Muốn Lắng Lòng Đọc Sâu Hơn:**\n${relatedQuestions.map((rq) => `- ${rq.question}`).join('\n')}`
       : '';
 
   return `**Nam Mô A Di Đà Phật.**
 
-Kính chào thiện tri thức. Lắng lòng trước câu hỏi của đạo hữu về vấn đề: **"${raw}"**, bần đạo xin đối chiếu trực tiếp với kho tàng kinh sách có sẵn trong ứng dụng để khai thị:
+Con à, khi lòng còn trăn trở về **"${cleanQuery}"**, Thầy xin cùng con lắng lại giữa yên tĩnh, mở từng trang kinh Phật và lời cổ đức Đạo học để soi chiếu thấu đáo cội nguồn và tìm về bình an:
 
 **Trích Đoạn Kinh Điển Soi Chiếu:**
-${primaryQuotes}
+${primaryQuotes}${storyBlock}
 
 **Luận Giải & Dẫn Ý Sâu Sắc:**
 1. **Soi Chiếu "${cleanQuery}" Từ "${primary.sectionHeading}" (${primary.chapterTitle}):**
-${primaryExcerptLines}${storyBlock}
+${primaryExcerptLines}
    - *Bài học cốt lõi:* ${primary.practicalLesson}${secondaryBlock}
 
 **Lộ Trình Hành Trì Chuyển Hóa (4 Bước Thiết Thực):**
-- **Bước 1 (Tĩnh Tâm Quán Chiếu):** Dành 5 phút hít thở sâu chánh niệm hoặc vào mục **Thiền Định** thỉnh chuông, niệm 10 câu *Nam Mô A Di Đà Phật* để lắng dịu xao động trước khi quyết định.
-- **Bước 2 (Tùy Tâm Nhi Cải):** Soi lại *"${cleanQuery}"* dưới ánh sáng nhân quả — điều gì thuộc về tâm niệm và hành xử của mình thì chủ động sửa đổi bằng lòng từ bi, nhẫn nhịn và trung thực.
-- **Bước 3 (Bồi Đắp Âm Đức):** Thực hiện việc lành thiết thực ngay trong gia đình và công việc mà không mong cầu danh tiếng hay sự đáp đền.
-- **Bước 4 (Ghi Sổ Phản Tỉnh & Hồi Hướng):** Mỗi tối mở mục **Công Quá Cách** trong app để tự kiểm điểm ý niệm, sau đó hồi hướng công đức lành cho tất cả chúng sinh đồng an lạc.${relatedBlock}`;
+- **Bước 1 (Tĩnh Tâm Quán Chiếu):** Dành 5 phút hít thở sâu chậm rãi, đặt nhẹ hai tay lên ngực hoặc niệm thầm 10 câu *Nam Mô A Di Đà Phật* để lắng dịu xao động trước khi nói hay quyết định điều gì.
+- **Bước 2 (Quay Về Soi Lại Tâm Niệm):** Như Lão Tử dạy thắng người là có sức, thắng mình mới thật là mạnh; Liễu Phàm dạy *"hành hữu bất đắc, phản cầu chư kỷ"*. Điều gì thuộc về tâm niệm và lời nói của mình, ta hiền hòa sửa đổi từng chút một.
+- **Bước 3 (Bồi Đắp Âm Đức Thầm Lặng):** Mỗi ngày gieo thêm một việc tử tế nhỏ — một lời an ủi dịu dàng, một cái nhìn bao dung, một sự nhường nhịn không tranh hơn thua. Phước đức nuôi trong lặng lẽ là cội rễ bền nhất của bình an.
+- **Bước 4 (Phản Tỉnh & Hồi Hướng Mỗi Tối):** Buổi tối trước khi ngủ, mở mục **Công Quá Cách** ghi lại một điều lành đã làm và một ý niệm cần buông xả, rồi thầm gửi lời chúc an lành đến người thương và mọi người quanh mình.
+
+**Lời Nhắn Nhủ Cảm Hóa Tâm Hồn:**
+Con nhớ nhé, người đời thường khổ vì muốn hoàn cảnh đổi thay thật nhanh, trong khi bậc trí tuệ hiểu rằng chỉ cần tâm mình mềm lại một chút như nước, sáng lại một chút như mặt gương, thì sóng gió bên ngoài tự khắc chẳng còn sức làm đau mình nữa. Chậm rãi thôi, không ai buộc con phải hoàn hảo ngay hôm nay — chỉ cần mỗi ngày con bớt một phần nóng giận, thêm một phần từ bi và biết đủ, là cuộc đời con đã bắt đầu rẽ sang một trang sáng hơn rất nhiều rồi. Thầy luôn ở đây lắng nghe con.${relatedBlock}`;
 }
 

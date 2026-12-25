@@ -82,3 +82,28 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+html, body {
+  color-scheme: dark;
+  background-color: #16100c;
+  color: #f4ead7;
+}
+
+/* Subtle warm sandalwood scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(197, 160, 89, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(197, 160, 89, 0.45);
+}

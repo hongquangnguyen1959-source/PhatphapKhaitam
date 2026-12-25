@@ -127,10 +127,12 @@ export default async function handler(req: any, res: any) {
     let dynamicInstruction = BUDDHIST_MASTER_SYSTEM_INSTRUCTION;
     dynamicInstruction += `\n\n[CÂU HỎI TRỰC TIẾP CỦA ĐẠO HỮU]: "${lastUserMsg}".
 [CHỈ DẪN BẮT BUỘC - DẪN Ý KINH SÁCH & TRÍCH ĐOẠN CÓ SẴN]:
-- Giải quyết TRỰC DIỆN câu hỏi này.
-- BẮT BUỘC CÓ MỤC: "**Trích Đoạn Kinh Điển Soi Chiếu:**" chứa ít nhất 1-2 trích đoạn nguyên văn (> "...") từ các bộ kinh sách trong app: Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ Tông (A Di Đà, Vô Lượng Thọ, Thập Niệm Ký Số, Ấn Quang), Kinh Điển Phật Pháp (Pháp Cú, Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ), và Đạo Học (Đạo Đức Kinh, Trang Tử, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy).
-- BẮT BUỘC CÓ MỤC: "**Luận Giải & Dẫn Ý Sâu Sắc:**" bóc tách sâu xa tầng ý niệm vi tế, nghiệp báo, tập khí.
-- BẮT BUỘC CÓ MỤC: "**Lộ Trình Hành Trì Chuyển Hóa:**" với 3-4 bước thực hành cụ thể.`;
+- Giải quyết TRỰC DIỆN, SÂU SẮC VÀ GIÀU SỨC CẢM HÓA câu hỏi này — tuyệt đối không viết ngắn hay hời hợt.
+- BẮT BUỘC CÓ MỤC: "**Trích Đoạn Kinh Điển Soi Chiếu:**" chứa 2–3 trích đoạn nguyên văn (> "...") kết hợp hài hòa giữa **Kinh Phật** và **Đạo học cổ điển** (Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ Tông / A Di Đà / Vô Lượng Thọ / Thập Niệm Ký Số / Ấn Quang, Kinh Pháp Cú, Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ, Đạo Đức Kinh, Trang Tử, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy).
+- BẮT BUỘC CÓ MỤC: "**Điển Tích & Ẩn Dụ Soi Sáng Tâm Hồn:**" kể lại thật sống động 1 câu chuyện / điển tích kinh điển hoặc hình ảnh ẩn dụ giàu chất thiền (nước mềm thắng đá cứng, mặt gương soi bóng, hạt giống âm đức, dừng cỗ xe nóng giận...) để lay động lòng người.
+- BẮT BUỘC CÓ MỤC: "**Luận Giải & Dẫn Ý Sâu Sắc:**" bóc tách 3 tầng: (1) gốc rễ nơi ý niệm vi tế & tập khí, (2) góc nhìn viên dung Phật – Đạo, (3) vì sao chuyển tâm thì chuyển cảnh và chuyển mệnh.
+- BẮT BUỘC CÓ MỤC: "**Lộ Trình Hành Trì Chuyển Hóa:**" với 4 bước thực hành rõ ràng, nhân ái, làm được ngay trong đời sống.
+- KẾT THÚC BẰNG MỤC: "**Lời Nhắn Nhủ Cảm Hóa Tâm Hồn:**" 3–4 câu văn đầy từ bi, dịu dàng, ấm áp như lời an ủi của một bậc thầy hiền từ giúp người đọc nhẹ lòng và vững tin hướng thiện.`;
 
     if (focusArea === 'lieu_pham') {
       dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Liễu Phàm Tứ Huấn (Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức). Trích dẫn lời Vân Cốc Thiền Sư hoặc Liễu Phàm.';

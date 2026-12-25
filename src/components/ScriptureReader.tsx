@@ -60,21 +60,21 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-[#F4EAD7]">
       {/* Book Tabs Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#E7DFD5]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#C5A059]/20">
         <div>
-          <h2 className="text-2xl font-bold font-['Cinzel'] text-[#3E2723] tracking-wide flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-[#8C6D37]" />
-            Tủ Sách Kinh Điển & Đạo Học
+          <h2 className="text-2xl font-bold font-['Cinzel'] text-[#F6E8C8] tracking-wide flex items-center gap-2">
+            <BookOpen className="w-6 h-6 text-[#D8B56A]" />
+            Tủ Sách Kinh Điển &amp; Đạo Học
           </h2>
-          <p className="text-xs sm:text-sm text-[#7A6B5C] mt-1">
-            {SCRIPTURES_DATA.length} chương kinh sách Phật pháp & Đạo học cổ điển — đọc, nghe giảng và hỏi Thầy trực tiếp
+          <p className="text-xs sm:text-sm text-[#BBA78C] mt-1">
+            {SCRIPTURES_DATA.length} chương kinh sách Phật pháp &amp; Đạo học cổ điển — đọc, nghe giảng và hỏi Thầy trực tiếp
           </p>
         </div>
 
         {/* Functional Segmented Book Selector */}
-        <div className="flex items-center flex-wrap gap-1.5 p-1 bg-[#EFE8DC] rounded-xl self-start md:self-auto text-xs sm:text-sm font-medium">
+        <div className="flex items-center flex-wrap gap-1.5 p-1 bg-[#221913] border border-[#C5A059]/20 rounded-xl self-start md:self-auto text-xs sm:text-sm font-medium">
           <button
             onClick={() => {
               setSelectedBook('lieu_pham');
@@ -82,8 +82,8 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
             }}
             className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${
               selectedBook === 'lieu_pham'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#C5A059]/22 text-[#F8E9C5] border border-[#C5A059]/45 font-semibold shadow-xs'
+                : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
             }`}
           >
             Liễu Phàm Tứ Huấn
@@ -95,8 +95,8 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
             }}
             className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${
               selectedBook === 'du_tinh_y'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#C5A059]/22 text-[#F8E9C5] border border-[#C5A059]/45 font-semibold shadow-xs'
+                : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
             }`}
           >
             Du Tịnh Ý Công
@@ -108,11 +108,11 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
             }}
             className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${
               selectedBook === 'a_di_da'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#C5A059]/22 text-[#F8E9C5] border border-[#C5A059]/45 font-semibold shadow-xs'
+                : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
             }`}
           >
-            A Di Đà & Tịnh Độ
+            A Di Đà &amp; Tịnh Độ
           </button>
           <button
             onClick={() => {
@@ -121,8 +121,8 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
             }}
             className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${
               selectedBook === 'kinh_dien'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#C5A059]/22 text-[#F8E9C5] border border-[#C5A059]/45 font-semibold shadow-xs'
+                : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
             }`}
           >
             Kinh Điển Phật Pháp
@@ -134,11 +134,11 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
             }}
             className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${
               selectedBook === 'dao_hoc'
-                ? 'bg-[#FAF7F2] text-[#3E2723] font-semibold shadow-xs'
-                : 'text-[#6A5A4B] hover:text-[#2C241D]'
+                ? 'bg-[#C5A059]/22 text-[#F8E9C5] border border-[#C5A059]/45 font-semibold shadow-xs'
+                : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
             }`}
           >
-            Đạo Đức & Đạo Học
+            Đạo Đức &amp; Đạo Học
           </button>
         </div>
       </div>
@@ -146,7 +146,7 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6">
         {/* Left Sidebar: Chapters List */}
         <div className="lg:col-span-4 space-y-3">
-          <div className="text-xs font-semibold text-[#8C6D37] tracking-wider uppercase">
+          <div className="text-xs font-semibold text-[#D8B56A] tracking-wider uppercase">
             Mục Lục Chương Hồi
           </div>
 
@@ -159,18 +159,18 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
                   onClick={() => setActiveChapterId(ch.id)}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#FFFFFF] border-[#C5A059] shadow-xs ring-1 ring-[#C5A059]'
-                      : 'bg-[#FAF7F2] border-[#E7DFD5] hover:bg-[#FFFFFF] hover:border-[#D5C7B2]'
+                      ? 'bg-[#2B1F17] border-[#C5A059]/70 shadow-xs ring-1 ring-[#C5A059]/40'
+                      : 'bg-[#1E1610] border-[#C5A059]/18 hover:bg-[#271D15] hover:border-[#C5A059]/35'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs text-[#8C6D37] font-medium mb-1">
+                  <div className="flex items-center justify-between text-xs text-[#D8B56A] font-medium mb-1">
                     <span>{ch.title.split(':')[0]}</span>
                     {isSelected && <ChevronRight className="w-3.5 h-3.5" />}
                   </div>
-                  <div className="text-sm font-semibold text-[#3E2723] line-clamp-1">
+                  <div className="text-sm font-semibold text-[#F6E8C8] line-clamp-1">
                     {ch.title.includes(':') ? ch.title.split(':')[1] : ch.title}
                   </div>
-                  <div className="text-xs text-[#7A6B5C] line-clamp-2 mt-1 font-serif leading-relaxed">
+                  <div className="text-xs text-[#BCA88E] line-clamp-2 mt-1 font-serif leading-relaxed">
                     {ch.subTitle}
                   </div>
                 </button>
@@ -179,9 +179,9 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
           </div>
 
           {/* Quick Study Note */}
-          <div className="p-4 rounded-xl bg-[#F4EFE6] border border-[#E2D6C5] text-xs text-[#5D4A3A] space-y-2">
-            <div className="font-semibold text-[#3E2723] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#8C6D37]" />
+          <div className="p-4 rounded-xl bg-[#1D150F] border border-[#C5A059]/20 text-xs text-[#CFC0AA] space-y-2">
+            <div className="font-semibold text-[#F3E4C2] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#D8B56A]" />
               Yếu Chỉ Tu Học
             </div>
             <p className="leading-relaxed">
@@ -193,17 +193,17 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
         {/* Right Main Content: Chapter Reading View */}
         <div className="lg:col-span-8 space-y-6">
           {/* Chapter Banner */}
-          <div className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#E7DFD5] shadow-xs">
-            <div className="text-xs text-[#8C6D37] font-semibold tracking-wide uppercase">
+          <div className="p-6 rounded-2xl bg-[#221912] border border-[#C5A059]/28 shadow-md">
+            <div className="text-xs text-[#D8B56A] font-semibold tracking-wide uppercase">
               {currentChapter.title.split(':')[0]}
             </div>
-            <h1 className="text-2xl font-bold font-serif text-[#3E2723] mt-1 mb-2">
+            <h1 className="text-2xl font-bold font-serif text-[#F6E8C8] mt-1 mb-2">
               {currentChapter.title}
             </h1>
-            <p className="text-sm text-[#8C6D37] font-medium italic">
+            <p className="text-sm text-[#DFC07F] font-medium italic">
               {currentChapter.subTitle}
             </p>
-            <p className="text-sm text-[#5D4A3A] mt-3 pt-3 border-t border-[#F0E9DF] leading-relaxed">
+            <p className="text-sm text-[#D6C6AE] mt-3 pt-3 border-t border-[#C5A059]/15 leading-relaxed">
               {currentChapter.summary}
             </p>
           </div>
@@ -213,10 +213,10 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
             {currentChapter.sections.map((section, idx) => (
               <article
                 key={idx}
-                className="p-6 rounded-2xl bg-[#FFFFFF] border border-[#E7DFD5] shadow-xs space-y-4"
+                className="p-6 rounded-2xl bg-[#201711] border border-[#C5A059]/22 shadow-md space-y-4"
               >
-                <div className="flex items-start justify-between gap-4 pb-2 border-b border-[#F0E9DF]">
-                  <h3 className="text-lg font-bold font-serif text-[#3E2723]">
+                <div className="flex items-start justify-between gap-4 pb-2 border-b border-[#C5A059]/15">
+                  <h3 className="text-lg font-bold font-serif text-[#F6E8C8]">
                     {section.heading}
                   </h3>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -225,8 +225,8 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
                       title={speakingIndex === idx ? 'Dừng đọc' : 'Nghe Thầy đọc đoạn kinh này'}
                       className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
                         speakingIndex === idx
-                          ? 'bg-[#3E2723] text-[#FAF7F2] border-[#3E2723]'
-                          : 'border-[#D5C7B2] bg-[#FAF7F2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+                          ? 'bg-[#C5A059]/25 text-[#F8E9C5] border-[#C5A059]/60'
+                          : 'border-[#C5A059]/30 bg-[#19120D] text-[#DFC592] hover:bg-[#2E2219]'
                       }`}
                     >
                       {speakingIndex === idx ? (
@@ -243,7 +243,7 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
                     </button>
                     <button
                       onClick={() => handleAskQuestion(section.heading, section.content, section.quote)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D5C7B2] bg-[#FAF7F2] text-xs font-medium text-[#8C6D37] hover:bg-[#3E2723] hover:text-[#FAF7F2] hover:border-[#3E2723] transition-all cursor-pointer shrink-0"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#C5A059]/30 bg-[#19120D] text-xs font-medium text-[#DFC592] hover:bg-[#C5A059]/25 hover:text-[#F8E9C5] hover:border-[#C5A059]/60 transition-all cursor-pointer shrink-0"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Hỏi Thầy</span>
@@ -253,8 +253,8 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
 
                 {/* Original Story Box if present */}
                 {section.originalStory && (
-                  <div className="p-4 rounded-xl bg-[#FAF8F5] border-l-3 border-[#8C6D37] text-sm text-[#4A3B32] space-y-1.5">
-                    <div className="text-xs font-semibold text-[#8C6D37] uppercase tracking-wide">
+                  <div className="p-4 rounded-xl bg-[#18110D] border-l-3 border-[#C5A059] text-sm text-[#DFD0B9] space-y-1.5">
+                    <div className="text-xs font-semibold text-[#D8B56A] uppercase tracking-wide">
                       Điển Tích Câu Chuyện:
                     </div>
                     <p className="leading-relaxed whitespace-pre-line font-serif">
@@ -264,21 +264,21 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
                 )}
 
                 {/* Main Content Body */}
-                <div className="text-sm sm:text-base text-[#2C241D] leading-relaxed font-serif whitespace-pre-line space-y-3">
+                <div className="text-sm sm:text-base text-[#EFE3CE] leading-relaxed font-serif whitespace-pre-line space-y-3">
                   {section.content}
                 </div>
 
                 {/* Golden Quote */}
                 {section.quote && (
-                  <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FBF8F2] border border-[#EFE5D3] text-xs sm:text-sm text-[#5D4037] italic font-serif">
-                    <Quote className="w-4 h-4 text-[#8C6D37] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#1A120D] border border-[#C5A059]/30 text-xs sm:text-sm text-[#F3DFB4] italic font-serif">
+                    <Quote className="w-4 h-4 text-[#D8B56A] shrink-0 mt-0.5" />
                     <div>"{section.quote}"</div>
                   </div>
                 )}
 
                 {/* Practical Takeaway Lesson */}
-                <div className="p-3.5 rounded-xl bg-[#F5F2EB] border border-[#E5DDD0] text-xs sm:text-sm text-[#3E2723]">
-                  <strong className="text-[#8C6D37] font-semibold block mb-0.5">
+                <div className="p-3.5 rounded-xl bg-[#271C14] border border-[#C5A059]/20 text-xs sm:text-sm text-[#EFE3CE]">
+                  <strong className="text-[#E0BE78] font-semibold block mb-0.5">
                     Bài Học Thực Hành:
                   </strong>
                   <span>{section.practicalLesson}</span>

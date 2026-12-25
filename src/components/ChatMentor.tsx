@@ -74,9 +74,9 @@ function renderInlineMarkdown(text: string): React.ReactNode {
       parts.push(text.slice(lastIndex, match.index));
     }
     if (match[1] !== undefined) {
-      parts.push(<strong key={key++} className="font-semibold text-[#3E2723]">{match[1]}</strong>);
+      parts.push(<strong key={key++} className="font-semibold text-[#F6E4BE]">{match[1]}</strong>);
     } else if (match[2] !== undefined) {
-      parts.push(<em key={key++} className="italic">{match[2]}</em>);
+      parts.push(<em key={key++} className="italic text-[#E8D5B5]">{match[2]}</em>);
     }
     lastIndex = regex.lastIndex;
   }
@@ -437,7 +437,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               setSpeakingId(null);
               setIsVoiceModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#3E2723] text-[#FAF3E3] hover:bg-[#5D4037] border border-[#C5A059]/50 text-xs font-medium transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2B1F17] text-[#F6E8C8] hover:bg-[#3A291E] border border-[#C5A059]/45 text-xs font-medium transition-all cursor-pointer"
           >
             <Mic className="w-3.5 h-3.5 text-[#E5C687]" />
             <span>Nói chuyện với Thầy</span>
@@ -452,7 +452,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               type="button"
               onClick={handleResetChat}
               title="Làm mới cuộc trò chuyện"
-              className="p-1.5 rounded-full border border-[#E7DFD5] bg-[#FAF7F2] hover:bg-[#EFE6D8] text-[#8C6D37] transition-all cursor-pointer"
+              className="p-1.5 rounded-full border border-[#C5A059]/25 bg-[#231912] hover:bg-[#32241A] text-[#D8B56A] transition-all cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -470,14 +470,14 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
             title={isOptionsOpen ? 'Ẩn tùy chọn' : 'Tùy chọn & chuyên đề'}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-xs transition-all cursor-pointer ${
               isOptionsOpen
-                ? 'bg-[#3E2723] border-[#3E2723] text-[#FAF7F2]'
-                : 'bg-[#FAF7F2] border-[#E7DFD5] text-[#6D5A4A] hover:bg-[#EFE6D8]'
+                ? 'bg-[#C5A059]/25 border-[#C5A059]/60 text-[#F8E9C5]'
+                : 'bg-[#231912] border-[#C5A059]/25 text-[#D8B56A] hover:bg-[#32241A]'
             }`}
           >
             {isOptionsOpen ? (
               <X className="w-3.5 h-3.5" />
             ) : (
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8C6D37]" />
+              <SlidersHorizontal className="w-3.5 h-3.5" />
             )}
           </button>
         </div>
@@ -485,9 +485,9 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
       {/* Collapsible Options Drawer (hidden by default so opening screen stays completely serene) */}
       {isOptionsOpen && (
-        <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-2xl p-3 mb-2 shadow-sm shrink-0 space-y-2.5 animate-fade-in">
+        <div className="bg-[#211812] border border-[#C5A059]/25 rounded-2xl p-3 mb-2 shadow-lg shrink-0 space-y-2.5 animate-fade-in">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <span className="text-[11px] font-semibold text-[#8C6D37] flex items-center gap-1 shrink-0 mr-1">
+            <span className="text-[11px] font-semibold text-[#D8B56A] flex items-center gap-1 shrink-0 mr-1">
               <Compass className="w-3.5 h-3.5" />
               Chuyên đề:
             </span>
@@ -505,8 +505,8 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                 onClick={() => setFocusArea(tab.id as FocusArea)}
                 className={`px-2.5 py-1 text-xs rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                   focusArea === tab.id
-                    ? 'bg-[#3E2723] text-[#FAF7F2] font-semibold'
-                    : 'bg-[#EFE6D8]/60 text-[#6D5A4A] hover:bg-[#EFE6D8]'
+                    ? 'bg-[#C5A059]/25 text-[#F8E9C5] border border-[#C5A059]/55 font-semibold'
+                    : 'bg-[#19120D] text-[#C6B39A] border border-transparent hover:bg-[#2C2017] hover:text-[#F4EAD7]'
                 }`}
               >
                 {tab.label}
@@ -520,13 +520,13 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               onClick={() => setIsApiKeyInputOpen(!isApiKeyInputOpen)}
               className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
                 hasCustomKey
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold'
+                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200 font-semibold'
                   : isApiKeyInputOpen
-                  ? 'bg-[#E8DFC9] border-[#C5A059] text-[#3E2723] font-semibold'
-                  : 'bg-[#F3ECE0] border-[#D5C7B2] text-[#8C6D37] hover:bg-[#EFE6D8]'
+                  ? 'bg-[#C5A059]/22 border-[#C5A059]/55 text-[#F8E9C5] font-semibold'
+                  : 'bg-[#19120D] border-[#C5A059]/25 text-[#DFC592] hover:bg-[#2C2017]'
               }`}
             >
-              <Key className="w-3.5 h-3.5 text-[#C5A059]" />
+              <Key className="w-3.5 h-3.5 text-[#D8B56A]" />
               <span className="text-[11px]">
                 {hasCustomKey ? 'Gemini AI + Nội Tại' : 'Khóa AI'}
               </span>
@@ -538,11 +538,11 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               onClick={() => setIsQuestionsVisible(!isQuestionsVisible)}
               className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer ${
                 isQuestionsVisible
-                  ? 'bg-[#E8DFC9] border-[#C5A059] text-[#3E2723]'
-                  : 'bg-white border-[#D5C7B2] text-[#6D5A4A] hover:bg-[#EFE6D8]'
+                  ? 'bg-[#C5A059]/22 border-[#C5A059]/55 text-[#F8E9C5]'
+                  : 'bg-[#19120D] border-[#C5A059]/25 text-[#D2C1A9] hover:bg-[#2C2017]'
               }`}
             >
-              <Sparkles className="w-3 h-3 text-[#C5A059]" />
+              <Sparkles className="w-3 h-3 text-[#D8B56A]" />
               <span>Gợi ý ({currentSuggestedQuestions.length})</span>
               {isQuestionsVisible ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </button>
@@ -552,17 +552,17 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
       {/* Dedicated Inline API Key Input Drawer */}
       {isOptionsOpen && isApiKeyInputOpen && (
-        <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-xl p-3 sm:p-4 mb-2 shadow-xs shrink-0 animate-fade-in text-[#3E2723]">
+        <div className="bg-[#211812] border border-[#C5A059]/25 rounded-xl p-3 sm:p-4 mb-2 shadow-lg shrink-0 animate-fade-in text-[#F4EAD7]">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs font-bold text-[#5D4037] flex items-center gap-1.5">
-              <Key className="w-3.5 h-3.5 text-[#C5A059]" />
+            <span className="text-xs font-bold text-[#F3E4C2] flex items-center gap-1.5">
+              <Key className="w-3.5 h-3.5 text-[#D8B56A]" />
               Ô Nhập Khóa Google Gemini API Key
             </span>
             <a
               href="https://aistudio.google.com/apikey"
               target="_blank"
               rel="noreferrer"
-              className="text-[11px] text-[#8C6D37] hover:text-[#5D4037] underline inline-flex items-center gap-0.5"
+              className="text-[11px] text-[#E0BE78] hover:text-[#F6E8C8] underline inline-flex items-center gap-0.5"
             >
               Lấy mã miễn phí tại Google AI Studio <ExternalLink className="w-2.5 h-2.5" />
             </a>
@@ -581,13 +581,13 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                   }
                 }}
                 placeholder="Dán mã khóa AIzaSy... vào đây"
-                className="w-full bg-white border border-[#D5C7B2] rounded-lg pl-3 pr-8 py-2 text-xs sm:text-sm text-[#2C241D] font-mono focus:outline-hidden focus:ring-2 focus:ring-[#8C6D37] transition-all"
+                className="w-full bg-[#16100C] border border-[#C5A059]/30 rounded-lg pl-3 pr-8 py-2 text-xs sm:text-sm text-[#F4EAD7] placeholder-[#8E7B64] font-mono focus:outline-hidden focus:ring-2 focus:ring-[#C5A059]/60 transition-all"
               />
               {apiKeyInputValue && (
                 <button
                   type="button"
                   onClick={() => setApiKeyInputValue('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs cursor-pointer p-0.5"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A8967D] hover:text-[#F4EAD7] text-xs cursor-pointer p-0.5"
                 >
                   ✕
                 </button>
@@ -598,9 +598,9 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               <button
                 type="button"
                 onClick={handleSaveApiKeyInline}
-                className="px-3.5 py-2 bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C241D] rounded-lg text-xs font-semibold shadow-2xs transition-all cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-2 bg-gradient-to-b from-[#DFC07F] to-[#B98E43] text-[#231812] hover:from-[#EAD092] hover:to-[#C89B4D] rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer flex items-center gap-1"
               >
-                <Check className="w-3.5 h-3.5 text-[#C5A059]" />
+                <Check className="w-3.5 h-3.5" />
                 <span>Lưu Khóa</span>
               </button>
 
@@ -608,7 +608,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                 <button
                   type="button"
                   onClick={handleClearApiKeyInline}
-                  className="px-3 py-2 border border-red-200 text-red-700 bg-red-50 hover:bg-red-100 rounded-lg text-xs font-medium transition-all cursor-pointer"
+                  className="px-3 py-2 border border-red-400/35 text-red-200 bg-red-950/60 hover:bg-red-900/60 rounded-lg text-xs font-medium transition-all cursor-pointer"
                 >
                   Xóa
                 </button>
@@ -618,7 +618,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                 <button
                   type="button"
                   onClick={onOpenApiKeyModal}
-                  className="px-2.5 py-2 border border-[#D5C7B2] text-[#6D5A4A] hover:bg-[#EFE6D8] rounded-lg text-xs transition-all cursor-pointer"
+                  className="px-2.5 py-2 border border-[#C5A059]/25 text-[#D2C1A9] hover:bg-[#2F2219] rounded-lg text-xs transition-all cursor-pointer"
                   title="Xem hướng dẫn chi tiết từng bước"
                 >
                   Chi Tiết
@@ -628,12 +628,12 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           </div>
 
           {apiKeyToast ? (
-            <div className="mt-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-md flex items-center gap-1.5 animate-fade-in font-medium">
-              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <div className="mt-2 text-xs text-emerald-200 bg-emerald-950/60 border border-emerald-500/35 px-2.5 py-1.5 rounded-md flex items-center gap-1.5 animate-fade-in font-medium">
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>{apiKeyToast}</span>
             </div>
           ) : (
-            <p className="mt-1.5 text-[11px] text-[#8C7A6B]">
+            <p className="mt-1.5 text-[11px] text-[#B7A48B]">
               {hasCustomKey
                 ? '✓ Đang ưu tiên Gemini AI cá nhân của bạn, và tự động dự phòng về kinh điển nội tại nếu mất mạng hoặc API lỗi.'
                 : '✓ Ứng dụng đang trả lời 100% từ kho kinh điển nội tại — hoàn toàn không cần API Key và không gặp lỗi.'}
@@ -644,10 +644,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
       {/* Expandable Suggested Questions Drawer */}
       {isOptionsOpen && isQuestionsVisible && (
-        <div className="bg-[#FAF7F2] border border-[#E7DFD5] rounded-xl p-3 mb-2 shadow-xs shrink-0 max-h-48 overflow-y-auto animate-fade-in text-[#3E2723]">
+        <div className="bg-[#211812] border border-[#C5A059]/25 rounded-xl p-3 mb-2 shadow-lg shrink-0 max-h-48 overflow-y-auto animate-fade-in text-[#F4EAD7]">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-[#5D4037] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
+            <span className="text-xs font-bold text-[#F3E4C2] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#D8B56A]" />
               Những Câu Hỏi Trọng Tâm Thường Gặp
             </span>
           </div>
@@ -660,10 +660,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                   setIsQuestionsVisible(false);
                   setIsOptionsOpen(false);
                 }}
-                className="text-left text-[11.5px] px-2.5 py-1.5 rounded-lg bg-white/80 hover:bg-[#EFE6D8] border border-[#E7DFD5] text-[#4A3B32] transition-all flex items-center justify-between group cursor-pointer"
+                className="text-left text-[11.5px] px-2.5 py-1.5 rounded-lg bg-[#19120D] hover:bg-[#2F221A] border border-[#C5A059]/20 text-[#E7D8C0] transition-all flex items-center justify-between group cursor-pointer"
               >
                 <span className="line-clamp-1">{q.question}</span>
-                <ChevronRight className="w-3 h-3 text-[#8C6D37] opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-1" />
+                <ChevronRight className="w-3 h-3 text-[#D8B56A] opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-1" />
               </button>
             ))}
           </div>
@@ -677,7 +677,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         }`}
       >
         {!hasMessages && (
-          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#2D1F17] via-[#3B291E] to-[#261A13] border border-[#C5A059]/45 px-6 py-9 shadow-lg flex flex-col items-center text-center gap-5 text-[#FAF3E3]">
+          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#2A1D15]/95 via-[#221711]/95 to-[#1A120D]/95 border border-[#C5A059]/35 px-6 py-10 shadow-[0_24px_60px_rgba(0,0,0,0.55)] flex flex-col items-center text-center gap-6 text-[#FAF3E3]">
             <button
               type="button"
               onClick={() => {
@@ -689,7 +689,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               className="relative shrink-0 cursor-pointer focus:outline-hidden"
               title="Nhấn để nói chuyện trực tiếp với Thầy Khai Tâm"
             >
-              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full p-1 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] animate-subtle-glow shadow-xl">
+              <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full p-1 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] animate-subtle-glow shadow-2xl">
                 <img
                   src="/master-meditating.jpg"
                   alt="Thầy Khai Tâm đang nhắm mắt ngồi thiền"
@@ -698,7 +698,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               </div>
             </button>
 
-            <h2 className="font-serif font-bold text-xl text-[#F6E8C8] tracking-wide">
+            <h2 className="font-serif font-bold text-2xl text-[#F6E8C8] tracking-wide">
               Thầy Khai Tâm
             </h2>
 
@@ -710,7 +710,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                 setSpeakingId(null);
                 setIsVoiceModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#B98E43] hover:from-[#EAD092] hover:to-[#C89B4D] text-[#231812] text-sm font-bold shadow-md transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#B98E43] hover:from-[#EAD092] hover:to-[#C89B4D] text-[#231812] text-sm font-bold shadow-lg transition-all cursor-pointer whitespace-nowrap"
             >
               <Mic className="w-4 h-4" />
               <span>Nói chuyện với Thầy</span>
@@ -724,32 +724,32 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
             className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
           >
             <div
-              className={`max-w-[95%] sm:max-w-[88%] rounded-2xl p-3.5 sm:p-5 shadow-xs transition-all leading-relaxed text-sm ${
+              className={`max-w-[95%] sm:max-w-[88%] rounded-2xl p-3.5 sm:p-5 shadow-md transition-all leading-relaxed text-sm ${
                 msg.role === 'user'
-                  ? 'bg-[#3E2723] text-[#FAF7F2] rounded-br-xs'
-                  : 'bg-[#FAF7F2] border border-[#E7DFD5] text-[#2C241D] rounded-bl-xs'
+                  ? 'bg-[#3B2A1E] border border-[#C5A059]/30 text-[#FAF2E1] rounded-br-xs'
+                  : 'bg-[#221912] border border-[#C5A059]/22 text-[#EFE3CE] rounded-bl-xs'
               }`}
             >
               {/* Header meta */}
               {msg.role === 'assistant' && (
-                <div className="flex items-center justify-between border-b border-[#E7DFD5]/80 pb-2 mb-3 text-xs text-[#8C6D37]">
+                <div className="flex items-center justify-between border-b border-[#C5A059]/18 pb-2 mb-3 text-xs text-[#DFC07F]">
                   <div className="flex items-center gap-2 font-semibold font-serif">
                     <img
                       src="/master-meditating.jpg"
                       alt="Thầy Khai Tâm"
                       className="w-6 h-6 rounded-full object-cover object-center ring-1 ring-[#C5A059]/70 shrink-0"
                     />
-                    <span>THẦY KHAI TÂM</span>
+                    <span className="tracking-wide">THẦY KHAI TÂM</span>
                   </div>
 
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleSpeech(msg.id, msg.content)}
                       title={speakingId === msg.id ? 'Dừng đọc' : 'Nghe Thầy đọc'}
-                      className="p-1 rounded-md hover:bg-[#EFE6D8] text-[#8C6D37] transition-all cursor-pointer"
+                      className="p-1 rounded-md hover:bg-[#32241A] text-[#D8B56A] transition-all cursor-pointer"
                     >
                       {speakingId === msg.id ? (
-                        <VolumeX className="w-3.5 h-3.5 text-amber-700 animate-pulse" />
+                        <VolumeX className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
                       ) : (
                         <Volume2 className="w-3.5 h-3.5" />
                       )}
@@ -757,10 +757,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                     <button
                       onClick={() => handleCopy(msg.id, msg.content)}
                       title="Sao chép bài giảng"
-                      className="p-1 rounded-md hover:bg-[#EFE6D8] text-[#8C6D37] transition-all cursor-pointer"
+                      className="p-1 rounded-md hover:bg-[#32241A] text-[#D8B56A] transition-all cursor-pointer"
                     >
                       {copiedId === msg.id ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -771,37 +771,37 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
               {/* Message Content with high-fidelity formatting */}
               {msg.role === 'user' ? (
-                <div className="whitespace-pre-wrap font-sans text-[14px] sm:text-[15px] leading-relaxed text-[#FFFDF9] font-normal tracking-wide">
+                <div className="whitespace-pre-wrap font-sans text-[14px] sm:text-[15px] leading-relaxed text-[#FFF6E5] font-normal tracking-wide">
                   {msg.content}
                 </div>
               ) : (
-                <div className="space-y-2 whitespace-pre-wrap font-sans text-[13.5px] sm:text-[14.5px] leading-relaxed text-[#2C241D]">
+                <div className="space-y-2 whitespace-pre-wrap font-sans text-[13.5px] sm:text-[14.5px] leading-relaxed text-[#EDE0C9]">
                   {msg.content ? (
                     msg.content.split('\n').map((line, idx) => {
                       const trimmed = line.trim();
-                      
+
                       // Section Headings
                       if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
                         return (
-                          <h4 key={idx} className="font-serif font-bold text-base sm:text-lg text-[#3E2723] mt-4 mb-2 first:mt-0 flex items-center gap-1.5 border-b border-[#EFE5D3]/60 pb-1">
+                          <h4 key={idx} className="font-serif font-bold text-base sm:text-lg text-[#F6E4BE] mt-4 mb-2 first:mt-0 flex items-center gap-1.5 border-b border-[#C5A059]/20 pb-1">
                             <span>{trimmed.slice(2, -2)}</span>
                           </h4>
                         );
                       }
-                      
+
                       // Scripture Citation Source lines: *(Trích: ...)* or (Trích: ...)
                       if (trimmed.startsWith('*(Trích:') || trimmed.startsWith('(Trích:')) {
                         const citationText = trimmed.replace(/^\*?\((Trích:[^)]+)\)\*?/, '$1');
                         const { bookId: targetBook, chapterId: targetChapter } = getChapterForCitation(citationText);
 
                         return (
-                          <div key={idx} className="flex flex-wrap items-center gap-1.5 text-xs text-[#8C6D37] italic font-serif pl-4 -mt-1 mb-2 font-medium">
-                            <BookOpen className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                          <div key={idx} className="flex flex-wrap items-center gap-1.5 text-xs text-[#DFC07F] italic font-serif pl-4 -mt-1 mb-2 font-medium">
+                            <BookOpen className="w-3.5 h-3.5 text-[#D8B56A] shrink-0" />
                             <span>({citationText})</span>
                             {onNavigateToLibrary && (
                               <button
                                 onClick={() => onNavigateToLibrary(targetBook, targetChapter)}
-                                className="ml-1.5 not-italic text-[10.5px] font-sans font-semibold text-[#8C6D37] hover:text-[#5D4037] underline underline-offset-2 cursor-pointer inline-flex items-center gap-0.5 transition-colors"
+                                className="ml-1.5 not-italic text-[10.5px] font-sans font-semibold text-[#E8C882] hover:text-[#FFF0CE] underline underline-offset-2 cursor-pointer inline-flex items-center gap-0.5 transition-colors"
                                 title="Xem kinh điển này trong Tủ Sách"
                               >
                                 <span>Xem kinh văn</span>
@@ -816,10 +816,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                       if (trimmed.startsWith('>')) {
                         const quoteContent = trimmed.replace(/^>\s*/, '');
                         return (
-                          <div key={idx} className="my-2.5 p-3 sm:p-4 rounded-xl bg-[#FAF5EB] border-l-4 border-[#C5A059] shadow-xs relative">
+                          <div key={idx} className="my-2.5 p-3 sm:p-4 rounded-xl bg-[#19120D] border-l-4 border-[#C5A059] shadow-xs relative">
                             <div className="flex items-start gap-2.5">
-                              <Quote className="w-4 h-4 text-[#C5A059] shrink-0 mt-0.5 opacity-90" />
-                              <p className="font-serif italic text-[13.5px] sm:text-[14.5px] text-[#4A3B32] leading-relaxed">
+                              <Quote className="w-4 h-4 text-[#D8B56A] shrink-0 mt-0.5 opacity-90" />
+                              <p className="font-serif italic text-[13.5px] sm:text-[14.5px] text-[#F3DFB4] leading-relaxed">
                                 {renderInlineMarkdown(quoteContent)}
                               </p>
                             </div>
@@ -831,7 +831,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                       if (trimmed.startsWith('- ')) {
                         const itemContent = trimmed.slice(2);
                         return (
-                          <div key={idx} className="pl-4 relative before:content-['•'] before:absolute before:left-0 before:text-[#8C6D37] text-[#3E2723] my-1 leading-relaxed">
+                          <div key={idx} className="pl-4 relative before:content-['•'] before:absolute before:left-0 before:text-[#D8B56A] text-[#EDE0C9] my-1 leading-relaxed">
                             {renderInlineMarkdown(itemContent)}
                           </div>
                         );
@@ -840,7 +840,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                       // Numbered items (e.g. 1. 2. 3.)
                       if (/^\d+\.\s/.test(trimmed)) {
                         return (
-                          <div key={idx} className="pl-1 text-[#3E2723] my-1.5 leading-relaxed font-serif font-normal">
+                          <div key={idx} className="pl-1 text-[#EFE3CE] my-1.5 leading-relaxed font-serif font-normal">
                             {renderInlineMarkdown(trimmed)}
                           </div>
                         );
@@ -853,16 +853,16 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
                       );
                     })
                   ) : (
-                    <div className="flex items-center gap-2 text-xs text-[#8C6D37] py-2 italic animate-pulse">
-                      <Sparkles className="w-4 h-4 text-[#C5A059] animate-spin" />
-                      <span>Thầy đang lắng lòng chiêm nghiệm kinh điển để hồi đáp đạo hữu...</span>
+                    <div className="flex items-center gap-2 text-xs text-[#DFC07F] py-2 italic animate-pulse">
+                      <Sparkles className="w-4 h-4 text-[#D8B56A] animate-spin" />
+                      <span>Thầy đang lắng lòng chiêm nghiệm kinh điển để hồi đáp con...</span>
                     </div>
                   )}
                 </div>
               )}
 
               {/* Timestamp */}
-              <div className={`text-[10px] text-right mt-2 ${msg.role === 'user' ? 'text-[#D5C7B2]/90' : 'text-[#8C7A6B]/70'}`}>
+              <div className={`text-[10px] text-right mt-2 ${msg.role === 'user' ? 'text-[#DFC592]/75' : 'text-[#A8967D]/70'}`}>
                 {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </div>
             </div>
@@ -871,14 +871,14 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Minimal Input Message Form */}
+      {/* Minimal Dark Input Message Form */}
       <div className="pt-2 pb-1 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
           }}
-          className="relative flex items-center bg-[#FAF7F2] border border-[#D5C7B2] rounded-full shadow-xs focus-within:ring-2 focus-within:ring-[#8C6D37] focus-within:border-transparent transition-all p-1.5 pl-4"
+          className="relative flex items-center bg-[#211812] border border-[#C5A059]/30 rounded-full shadow-lg focus-within:ring-2 focus-within:ring-[#C5A059]/55 focus-within:border-transparent transition-all p-1.5 pl-4"
         >
           <input
             ref={textareaRef}
@@ -887,7 +887,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
             onChange={(e) => setInput(e.target.value)}
             placeholder="Hỏi Thầy..."
             disabled={isLoading}
-            className="flex-1 bg-transparent py-1.5 text-sm text-[#2C241D] placeholder-[#9E8E81] focus:outline-hidden disabled:opacity-50"
+            className="flex-1 bg-transparent py-1.5 text-sm text-[#F4EAD7] placeholder-[#9B8871] focus:outline-hidden disabled:opacity-50"
           />
 
           <button
@@ -899,7 +899,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               setIsVoiceModalOpen(true);
             }}
             title="Nói chuyện trực tiếp với Thầy"
-            className="p-2 mr-1 rounded-full bg-[#EFE6D8] text-[#5D4037] hover:bg-[#E5D5BA] border border-[#C5A059]/45 transition-all cursor-pointer shrink-0"
+            className="p-2 mr-1 rounded-full bg-[#32241A] text-[#E5C687] hover:bg-[#433022] border border-[#C5A059]/40 transition-all cursor-pointer shrink-0"
           >
             <Mic className="w-4 h-4" />
           </button>
@@ -907,7 +907,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            className="p-2 rounded-full bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C241D] disabled:opacity-40 transition-all cursor-pointer shrink-0 shadow-2xs"
+            className="p-2 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#B98E43] text-[#231812] hover:from-[#EAD092] hover:to-[#C89B4D] disabled:opacity-35 transition-all cursor-pointer shrink-0 shadow-2xs"
             title="Gửi câu hỏi"
           >
             <Send className="w-4 h-4" />

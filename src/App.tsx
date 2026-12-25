@@ -27,7 +27,16 @@ export default function App() {
   };
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] bg-[#FAF7F2] text-[#2C241D] flex flex-col font-sans selection:bg-[#E8DFC9] selection:text-[#1F1914] overflow-hidden">
+    <div className="relative h-[100dvh] max-h-[100dvh] bg-gradient-to-b from-[#1A130E] via-[#16100C] to-[#110C09] text-[#F4EAD7] flex flex-col font-sans selection:bg-[#C5A059]/35 selection:text-[#FFF6E0] overflow-hidden">
+      {/* Soft ambient warm candlelight glow */}
+      <div
+        className="pointer-events-none fixed inset-0 opacity-45"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 30%, rgba(197, 160, 89, 0.16) 0%, rgba(197, 160, 89, 0.04) 40%, transparent 72%)',
+        }}
+      />
+
       {/* Sacred Top Navbar */}
       <Navbar
         activeTab={activeTab}
@@ -36,7 +45,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 min-h-0 overflow-y-auto">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto">
         {activeTab === 'chat' && (
           <ChatMentor
             initialPrompt={initialChatPrompt}
@@ -71,13 +80,13 @@ export default function App() {
 
         {/* Peaceful Minimal Footer only on non-chat tabs */}
         {activeTab !== 'chat' && (
-          <footer className="py-6 border-t border-[#E7DFD5] bg-[#FAF7F2] text-center text-xs text-[#7A6B5C]">
+          <footer className="py-6 border-t border-[#C5A059]/15 bg-[#120D09]/80 text-center text-xs text-[#A8967D]">
             <div className="max-w-4xl mx-auto px-4 space-y-1 font-serif">
-              <p className="italic text-[#5D4A3A]">
+              <p className="italic text-[#D8C7AD]">
                 "Mệnh do ngã tác, phúc tự kỷ cầu · Ý dẫn đầu các pháp, ý làm chủ ý tạo"
               </p>
-              <p className="text-[11px] text-[#A09284]">
-                Khai Tâm AI — Ứng dụng trợ duyên học Phật, Liễu Phàm Tứ Huấn & Du Tịnh Ý Công Ngộ Táo Thần Ký.
+              <p className="text-[11px] text-[#8E7C64]">
+                Khai Tâm AI — Ứng dụng trợ duyên học Phật &amp; Đạo Học cổ điển.
               </p>
             </div>
           </footer>

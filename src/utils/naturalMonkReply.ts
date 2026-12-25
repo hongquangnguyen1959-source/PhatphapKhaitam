@@ -581,8 +581,22 @@ export function generateNaturalMonkReply(
   if (quote) {
     parts.push(`Thầy vẫn hay nhớ ${bookMention}: "${humanize(quote)}"`);
   }
-  if (bodySentences.length > 1 && parts.join(' ').length < 340) {
+  if (matchedSec?.originalStory) {
+    const storyExcerpt = matchedSec.originalStory
+      .replace(/\s+/g, ' ')
+      .split(/(?<=[.!?])\s+/)
+      .slice(0, 2)
+      .join(' ')
+      .trim();
+    if (storyExcerpt.length > 20) {
+      parts.push(`Trong kinh sách còn ghi lại lời nhắc thế này: ${cleanForSpokenDialogue(humanize(storyExcerpt))}`);
+    }
+  }
+  if (bodySentences.length > 1 && parts.join(' ').length < 620) {
     parts.push(humanize(bodySentences[1]));
+  }
+  if (matchedSec?.practicalLesson && parts.join(' ').length < 780) {
+    parts.push(`Bởi vậy, điều quý nhất để lòng con thật sự nhẹ lại là: ${cleanForSpokenDialogue(humanize(matchedSec.practicalLesson))}`);
   }
   parts.push(closing);
 

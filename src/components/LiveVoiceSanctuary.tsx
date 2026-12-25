@@ -557,7 +557,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         },
         {
           alreadySpoken: true,
-          maxChars: 680,
+          maxChars: 1200,
           onNoMaleVoice: (notice) => {
             if (!isOpenRef.current) return;
             stopBargeIn();
