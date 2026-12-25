@@ -3,6 +3,7 @@
 // built-in scriptures (SCRIPTURES_DATA & fallbackDiscourse), without essay headers
 // or echoing the user's own question back aloud.
 
+import { SCRIPTURES_DATA } from '../data/scriptures';
 import { DiscourseHistoryMessage, getTailoredDiscourse } from './fallbackDiscourse';
 import {
   findRelevantScripturePassages,
@@ -517,20 +518,47 @@ export function generateNaturalMonkReply(
     }
   }
 
-  // 7b. Catalog questions: asking if Thầy knows books about Đạo or what books are in the app
+  // 7a. Direct sutra recitation handler ("Thầy đọc cho con nghe Kinh Địa Tạng / Tâm Kinh / Phổ Môn...")
+  if (
+    has('doc cho con nghe', 'doc kinh', 'doc bai kinh', 'doc giup con', 'tung kinh', 'doc tam kinh', 'doc pho mon', 'doc dia tang', 'doc duoc su', 'doc vu lan', 'doc sam hoi', 'doc hoi huong', 'doc chu dai bi')
+  ) {
+    const matchedSutra = findRelevantScripturePassages(raw, undefined, 'kinh_tung')[0]
+      || findRelevantScripturePassages(raw, undefined, 'all')[0];
+    if (matchedSutra) {
+      const full = getTailoredDiscourse(raw, focusArea, history);
+      const chapter = SCRIPTURES_DATA.find((c) => c.title === matchedSutra.chapterTitle);
+      const bodyRaw = chapter
+        ? chapter.sections.map((s) => s.content).join(' ')
+        : matchedSutra.content;
+      const cleanBody = cleanForSpokenDialogue(bodyRaw).replace(/\s+/g, ' ').trim();
+      const reply = `A Di Đà Phật, con lắng lòng ngồi yên nhé, Thầy đọc chậm rãi ${matchedSutra.chapterTitle} cho con nghe đây. ${cleanBody} Nguyện cho lòng con an lành, nhẹ nhõm sau từng lời kinh này nhé.`;
+      return { spokenReply: reply, fullDiscourse: full };
+    }
+  }
+
+  // 7b. Catalog questions: asking if Thầy knows books about Đạo, Khổng Tử, Lão Tử, Kinh Tụng, or what books are in the app
   const isAskingBookList =
-    has('sach', 'cuon sach', 'quyen sach', 'bo sach', 'kinh sach', 'tu sach', 'ke ten', 'nhung cuon', 'nhung sach', 'cac cuon', 'co biet sach', 'co sach') &&
-    has('dao', 'dao duc', 'dao hoc', 'trang tu', 'lao tu', 'co biet', 'nhung', 'cac', 'app', 'ung dung', 'trong nay', 'tu sach', 'kinh', 'phat');
+    has('sach', 'cuon sach', 'quyen sach', 'bo sach', 'kinh sach', 'tu sach', 'ke ten', 'nhung cuon', 'nhung sach', 'cac cuon', 'co biet sach', 'co sach', 'co kinh') &&
+    has('dao', 'dao duc', 'dao hoc', 'trang tu', 'lao tu', 'khong tu', 'nho hoc', 'kinh tung', 'co biet', 'nhung', 'cac', 'app', 'ung dung', 'trong nay', 'tu sach', 'kinh', 'phat');
   if (isAskingBookList && !has('noi ro hon', 'nghia la gi', 'day gi', 'day sao', 'la sao', 'giai thich', 'ap dung')) {
-    const isAboutDao = has('ve dao', 'dao hoc', 'dao duc', 'lao tu', 'trang tu', 'cam ung', 'de tu quy');
     const full = getTailoredDiscourse(raw, focusArea, history);
-    if (isAboutDao) {
+    if (has('khong tu', 'nho hoc', 'nho giao', 'luan ngu', 'manh tu')) {
       const reply =
-        'Có chứ con, trong ứng dụng hiện có tủ sách Đạo Đức và Đạo Học gồm 4 phần kinh điển rất quý: Đạo Đức Kinh của Lão Tử về thượng thiện như nước, vô vi, biết đủ và tự thắng mình; Nam Hoa Kinh của Trang Tử về sống tiêu dao và tâm như mặt gương sáng; Thái Thượng Cảm Ứng Thiên về họa phúc do người tự mời; và Đệ Tử Quy dạy đạo hiếu nghĩa làm người căn bản. Con muốn Thầy trò mình cùng trò chuyện về cuốn nào trước nào?';
+        'Có chứ con, trong ứng dụng hiện có trọn tủ sách Khổng Tử và Nho Học gồm 6 chương kinh điển: Luận Ngữ 2 phần về học hỏi, tự soi mình và đạo nhân thứ; Đại Học dạy tu thân làm gốc; Trung Dung dạy trung hòa và thận độc; Mạnh Tử về tứ đoan và nghị lực vượt nghịch cảnh; cùng Kinh Dịch và Hiếu Kinh. Con muốn Thầy trò mình đàm đạo về cuốn nào trước nào?';
+      return { spokenReply: reply, fullDiscourse: full };
+    }
+    if (has('ve dao', 'dao hoc', 'dao duc', 'lao tu', 'trang tu', 'liet tu', 'cam ung', 'de tu quy')) {
+      const reply =
+        'Có chứ con, tủ sách Lão Tử và Đạo Học trong app hiện có 7 chương rất phong phú: trọn 4 phần Đạo Đức Kinh của Lão Tử từ thượng thiện như nước, vô vi, biết đủ, tự thắng đến Tam Bảo Từ Kiệm Bất Tranh và bước chân đầu tiên của đường ngàn dặm; Nam Hoa Kinh của Trang Tử; Liệt Tử với Ngu Công dời núi và Tái ông thất mã cùng Thái Thượng Thanh Tịnh Kinh; Thái Thượng Cảm Ứng Thiên và Đệ Tử Quy. Con muốn Thầy kể hay giải cuốn nào trước?';
+      return { spokenReply: reply, fullDiscourse: full };
+    }
+    if (has('kinh tung', 'doc kinh', 'dia tang', 'tam kinh', 'pho mon')) {
+      const reply =
+        'Có chứ con, trong tủ Kinh Tụng Hằng Ngày có đủ 6 bài kinh phổ biến để Thầy đọc con nghe: Kinh Địa Tạng Bổn Nguyện, Bát Nhã Tâm Kinh trọn bản tiếng Việt, Kinh Phổ Môn Quán Thế Âm, Kinh Dược Sư và Vu Lan báo hiếu, Mười Tâm Đại Bi cùng kệ tán A Di Đà, và bài Sám Hối Tam Quy Ngũ Giới Hồi Hướng. Con chỉ cần bảo Thầy đọc tên bài nào, Thầy sẽ đọc chậm rãi cho con nghe nhé.';
       return { spokenReply: reply, fullDiscourse: full };
     }
     const reply =
-      'Có chứ con, trong tủ sách hiện có 5 bộ kinh sách lớn gồm 18 chương: Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ và Phật A Di Đà, Kinh Điển Phật Pháp như Pháp Cú, Tứ Diệu Đế, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ, cùng tủ Đạo Học gồm Đạo Đức Kinh, Trang Tử, Thái Thượng Cảm Ứng Thiên và Đệ Tử Quy. Con đang muốn tìm hiểu cuốn nào trước, cứ bảo Thầy nhé.';
+      'Có chứ con, trong ứng dụng hiện có 7 tủ sách lớn gồm 33 chương kết hợp Phật, Đạo và Nho: Liễu Phàm Tứ Huấn, Du Tịnh Ý Công, Tịnh Độ và Phật A Di Đà, Kinh Điển Phật Pháp, tủ Kinh Tụng Hằng Ngày như Địa Tạng, Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Sám Hối, tủ Lão Tử và Đạo Học với 4 phần Đạo Đức Kinh, Trang Tử, Liệt Tử, Cảm Ứng Thiên, Đệ Tử Quy, và tủ Khổng Tử với Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh. Con muốn nghe đọc kinh hay tìm hiểu cuốn nào trước nào?';
     return { spokenReply: reply, fullDiscourse: full };
   }
 
@@ -553,8 +581,12 @@ export function generateNaturalMonkReply(
       ? 'trong câu chuyện Du Tịnh Ý Công có nhắc'
       : matchedSec.bookId === 'a_di_da'
       ? 'chư Tổ Tịnh Độ thường dặn'
+      : matchedSec.bookId === 'kinh_tung'
+      ? 'trong bài kinh tụng có câu'
       : matchedSec.bookId === 'dao_hoc'
-      ? 'trong Đạo học cổ đức có câu'
+      ? 'trong sách Lão Tử và Đạo học có câu'
+      : matchedSec.bookId === 'khong_tu'
+      ? 'Khổng Tử và các bậc Nho hiền có dạy'
       : 'trong kinh có lời dạy'
     : 'cổ đức có câu';
 

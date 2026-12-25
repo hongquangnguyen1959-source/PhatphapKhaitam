@@ -1,12 +1,13 @@
 // =========================================================================
 // Khai Tâm AI - Thư Viện Luận Giải & Đại Tạng Kinh Sách Sâu Sắc
-// Trực tiếp dẫn ý & trích dẫn nguyên văn từ 4 bộ kinh điển có sẵn trong app:
-// 1. Liễu Phàm Tứ Huấn (Viên Liễu Phàm - Thiền sư Vân Cốc)
-// 2. Du Tịnh Ý Công Ngộ Táo Thần Ký (Du Đô & Táo Thần Trương Nhất)
-// 3. Tịnh Độ Tông & Đức Phật A Di Đà (48 Nguyện, Bổn nguyện 18, Ấn Quang Đại Sư)
-// 4. Kinh Điển Căn Bản (Kinh Pháp Cú, Kinh Thập Thiện Nghiệp Đạo, Kim Cang, Lăng Nghiêm)
+// Trực tiếp dẫn ý & trích dẫn nguyên văn từ 7 tủ sách kinh điển (33 chương) có sẵn trong app:
+// 1. Liễu Phàm Tứ Huấn · 2. Du Tịnh Ý Công · 3. Tịnh Độ A Di Đà
+// 4. Kinh Điển Phật Pháp · 5. Kinh Tụng Hằng Ngày (đọc nghe)
+// 6. Lão Tử & Đạo Học (Đạo Đức Kinh, Trang Tử, Liệt Tử, Thanh Tịnh, Cảm Ứng, Đệ Tử Quy)
+// 7. Khổng Tử & Nho Học (Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh)
 // =========================================================================
 
+import { SCRIPTURES_DATA } from '../data/scriptures';
 import {
   findBestSuggestedQuestion,
   findRelatedQuestions,
@@ -153,7 +154,7 @@ export function getTailoredDiscourse(
   if (!raw) {
     return `**Nam Mô A Di Đà Phật.**
 
-Xin mời đạo hữu gõ câu hỏi hoặc chọn một chuyên đề gợi ý (*Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ A Di Đà*, *Kinh Điển Phật Pháp*, *Đạo Học*). Bần đạo luôn sẵn sàng dựa trên kinh sách trong ứng dụng để giải đáp trọn vẹn cho đạo hữu.`;
+Xin mời đạo hữu gõ câu hỏi hoặc chọn một chuyên đề gợi ý (*Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ A Di Đà*, *Kinh Điển Phật Pháp*, *Kinh Tụng Hằng Ngày*, *Lão Tử & Đạo Học*, *Khổng Tử & Nho Học*). Bần đạo luôn sẵn sàng dựa trên kinh sách trong ứng dụng để giải đáp trọn vẹn cho đạo hữu.`;
   }
 
   // =========================================================================
@@ -175,9 +176,9 @@ Kính chào thiện tri thức. Bần đạo là **Thầy Khai Tâm** – ngư�
 *(Trích: Liễu Phàm Tứ Huấn - Thiên 1: Lập Mệnh Chi Học)*
 
 **Khai Thị Từ Bần Đạo:**
-Cửa thiền luôn rộng mở đón người hữu duyên. Ứng dụng này đã được tích hợp đầy đủ tinh hoa của 5 tủ sách kinh điển (18 chương): *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công Ngộ Táo Thần Ký*, *Tịnh Độ Tông & Phật A Di Đà*, *Kinh Điển Phật Pháp* (Pháp Cú, Thập Thiện, Tứ Diệu Đế, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ), và *Đạo Đức Kinh & Đạo Học* (Lão Tử, Trang Tử, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy).
+Cửa thiền luôn rộng mở đón người hữu duyên. Ứng dụng này đã được tích hợp đầy đủ tinh hoa của **7 tủ sách kinh điển (33 chương)**: *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công Ngộ Táo Thần Ký*, *Tịnh Độ Tông & Phật A Di Đà*, *Kinh Điển Phật Pháp* (Pháp Cú, Thập Thiện, Tứ Diệu Đế, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ), *Kinh Tụng Hằng Ngày* (Địa Tạng, Bát Nhã Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Sám Hối, Tam Quy, Ngũ Giới), *Lão Tử & Đạo Học* (Đạo Đức Kinh, Trang Tử, Liệt Tử, Thanh Tịnh Kinh, Cảm Ứng Thiên, Đệ Tử Quy), và *Khổng Tử & Nho Học* (Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh).
 
-Hôm nay trong lòng đạo hữu đang có trăn trở, ưu tư hay câu hỏi nào về tu tập, gia đình, công việc hay kinh điển, xin cứ tự nhiên giãi bày để Thầy trò ta cùng đàm đạo.`;
+Hôm nay trong lòng đạo hữu đang có trăn trở, ưu tư hay muốn Thầy đọc bài kinh nào, xin cứ tự nhiên giãi bày để Thầy trò ta cùng đàm đạo.`;
   }
 
   if (has('thầy là ai', 'bạn là ai', 'ứng dụng này', 'khai tâm là gì', 'mục đích của app')) {
@@ -193,56 +194,142 @@ Bần đạo là **Thầy Khai Tâm** – vị giảng sư Phật giáo ảo đ�
 *(Trích: Kinh Thập Thiện Nghiệp Đạo)*
 
 **Bốn Trụ Cột Tâm Linh Của Khai Tâm:**
-1. **Vấn Đạo (Hỏi đáp trực tiếp):** Giải tỏa mọi khúc mắc về giáo lý cải mệnh, thiền định, niệm Phật, đạo đức ứng xử, hóa giải oán hận, áp lực cơm áo gạo tiền.
-2. **Kinh Điển (Tủ sách giác ngộ):** Đọc và nghiên cứu 5 tủ sách lớn (18 chương): *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ Tông*, *Kinh Điển Phật Pháp*, và *Đạo Đức Kinh & Đạo Học*.
+1. **Vấn Đạo (Hỏi đáp trực tiếp):** Giải tỏa mọi khúc mắc về giáo lý cải mệnh, thiền định, niệm Phật, đạo đức ứng xử, hóa giải oán hận, áp lực cơm áo gạo tiền, và đọc kinh theo yêu cầu.
+2. **Kinh Điển (Tủ sách giác ngộ):** Đọc và nghe **7 tủ sách lớn (33 chương)**: *Liễu Phàm Tứ Huấn*, *Du Tịnh Ý Công*, *Tịnh Độ Tông*, *Kinh Điển Phật Pháp*, *Kinh Tụng Hằng Ngày*, *Lão Tử & Đạo Học*, và *Khổng Tử & Nho Học*.
 3. **Công Quá Cách (Sổ kiểm điểm ý niệm):** Soi chiếu từng khởi tâm động niệm lành - dữ mỗi ngày theo phương pháp của Viên Liễu Phàm và Du Tịnh Ý.
 4. **Thiền Định & Chánh Niệm:** Điều hòa hơi thở an tịnh và lắng lòng chiêm nghiệm.
 
 Nguyện chúc đạo hữu luôn thân an tâm lạc, trí huệ sáng soi!`;
   }
 
-  // 0.2. HỎI VỀ DANH SÁCH CÁC CUỐN SÁCH VỀ ĐẠO / TỦ SÁCH TRONG APP
+  // 0.15. ĐỌC KINH TRỰC TIẾP KHI NGƯỜI DÙNG NHỜ ĐỌC KINH (Địa Tạng, Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Sám Hối...)
+  if (
+    has('đọc cho con nghe', 'đọc kinh', 'tụng kinh', 'đọc bài kinh', 'đọc giúp con', 'đọc tâm kinh', 'đọc phổ môn', 'đọc địa tạng', 'đọc dược sư', 'đọc vu lan', 'đọc sám hối', 'đọc hồi hướng')
+  ) {
+    const matched = findRelevantScripturePassages(raw, undefined, 'kinh_tung')[0]
+      || findRelevantScripturePassages(raw, undefined, 'all')[0];
+    if (matched) {
+      const chapter = SCRIPTURES_DATA.find((c) => c.title === matched.chapterTitle);
+      const bodyBlock = chapter
+        ? chapter.sections
+            .map((s) => `**${s.heading}**\n${s.content}`)
+            .join('\n\n')
+        : matched.content;
+      const highlightQuote = chapter?.sections[0]?.quote || matched.quote || matched.practicalLesson;
+      const closingLesson = chapter?.sections[chapter.sections.length - 1]?.practicalLesson || matched.practicalLesson;
+      return `**Nam Mô A Di Đà Phật.**
+
+Con hãy thả lỏng vai, hít thở thật êm và lắng nghe Thầy đọc trọn bài **${matched.chapterTitle}**:
+
+${bodyBlock}
+
+> *"${highlightQuote}"*
+*(Trích: ${matched.bookTitle} - ${matched.chapterTitle})*
+
+**Lời Nhắn Nhủ Sau Khi Nghe Kinh:**
+${closingLesson} Con có thể bấm nút **loa** ở góc trên bên phải tin nhắn này để nghe Thầy đọc, hoặc mở **Nói chuyện với Thầy** để nghe đọc trực tiếp bằng giọng nam **Charon**.`;
+    }
+  }
+
+  // 0.2. HỎI VỀ DANH SÁCH CÁC CUỐN SÁCH VỀ ĐẠO / KHỔNG TỬ / LÃO TỬ / KINH TỤNG / TỦ SÁCH TRONG APP
   const isAskingBookCatalog =
-    (has('sách', 'cuốn sách', 'quyển sách', 'bộ sách', 'kinh sách', 'tủ sách', 'kể tên') &&
-      has('có biết', 'biết các', 'biết những', 'những cuốn', 'các cuốn', 'có những', 'trong app', 'ứng dụng', 'về đạo', 'đạo học', 'tủ sách')) &&
+    (has('sách', 'cuốn sách', 'quyển sách', 'bộ sách', 'kinh sách', 'tủ sách', 'kể tên', 'bài kinh', 'có kinh', 'kinh địa tạng', 'kinh phổ môn', 'kinh dược sư', 'kinh vu lan', 'tâm kinh') &&
+      has('có biết', 'biết các', 'biết những', 'những cuốn', 'các cuốn', 'những bài', 'các bài', 'có những', 'trong app', 'ứng dụng', 'về đạo', 'đạo học', 'khổng tử', 'lão tử', 'nho học', 'kinh tụng', 'tủ sách', 'có kinh', 'không')) &&
     !has('nghĩa là gì', 'dạy gì', 'giải thích', 'ví dụ', 'áp dụng');
 
   if (isAskingBookCatalog) {
-    if (has('về đạo', 'đạo học', 'lão tử', 'trang tử', 'đạo đức', 'cảm ứng', 'đệ tử quy')) {
+    if (has('bài kinh', 'kinh tụng', 'có kinh', 'địa tạng', 'phổ môn', 'dược sư', 'vu lan', 'sám hối', 'tâm kinh') && !has('khổng tử', 'lão tử', 'về đạo')) {
       return `**Nam Mô A Di Đà Phật.**
 
-**Có, thưa đạo hữu.** Ngay trong **Tủ Sách Kinh Điển & Đạo Học** của ứng dụng hiện đã tích hợp trọn vẹn chuyên đề **Đạo Đức & Đạo Học** (4 chương kinh điển):
+**Có, thưa con.** Tủ **Kinh Tụng Hằng Ngày** (6 bài kinh & nghi thức đọc nghe) hiện đã có trọn trong ứng dụng:
 
-1. **Đạo Đức Kinh (Lão Tử) — Đạo Thường & Thượng Thiện Nhược Thủy:** Bàn về đức khiêm nhu như nước, làm mà không cậy công, buông lo âu thuận tự nhiên.
+1. **Kinh Địa Tạng Bổn Nguyện:** Tán thán đại hiếu & đại nguyện cứu độ chúng sanh của Đức Địa Tạng Bồ Tát (*"Địa ngục vị không, thệ bất thành Phật"*).
+2. **Bát Nhã Ba La Mật Đa Tâm Kinh (trọn bản Việt):** Đọc chậm rãi giúp lắng sạch lo âu, soi tỏ tự tánh không tịch.
+3. **Kinh Phổ Môn (Quán Thế Âm Bồ Tát):** Nương hạnh từ bi lắng nghe và ứng cứu giữa mọi nghịch cảnh.
+4. **Kinh Dược Sư & Kinh Vu Lan Báo Hiếu:** Cầu an thân tâm tiêu trừ bệnh khổ và tưởng nhớ công ơn sinh thành.
+5. **Mười Tâm Đại Bi & Kệ Tán Phật A Di Đà:** Nuôi dưỡng tâm từ rộng lớn và chánh niệm thanh tịnh.
+6. **Văn Sám Hối, Tam Quy Y, Ngũ Giới & Kệ Hồi Hướng:** Lắng lòng buông lỗi cũ, hồi hướng công đức bình an cho gia đình và muôn loài.
+
+Con cứ nói **"Thầy đọc cho con nghe Kinh Địa Tạng"** (hoặc bất kỳ bài kinh nào ở trên) là Thầy đọc trọn cho con nghe nhé.`;
+    }
+
+    if (has('khổng tử', 'nho học', 'nho giáo', 'luận ngữ', 'mạnh tử')) {
+      return `**Nam Mô A Di Đà Phật.**
+
+**Có, thưa con.** Tủ sách **Khổng Tử & Nho Học** (6 chương kinh điển) hiện đã có trọn trong ứng dụng:
+
+1. **Luận Ngữ (Phần 1):** Học nhi thời tập chi, Tam tỉnh ngô thân & Đạo Nhân Thứ.
+> *"Kỷ sở bất dục, vật thi ư nhân — điều gì mình không muốn thì đừng đem làm cho người khác."*
+*(Trích: Luận Ngữ - Phần 1)*
+
+2. **Luận Ngữ (Phần 2):** Quân tử dụ ư nghĩa, Tam nhân hành tất hữu ngã sư, Đạo hiếu Sắc nan & Hòa vi quý.
+> *"Tam nhân hành tất hữu ngã sư yên; trạch kỳ thiện giả nhi tòng chi, kỳ bất thiện giả nhi cải chi."*
+*(Trích: Luận Ngữ - Phần 2)*
+
+3. **Đại Học:** Minh minh đức, Tân dân & Tu thân làm gốc.
+> *"Tự thiên tử chí ư thứ nhân, nhất thị giai dĩ tu thân vi bản."*
+*(Trích: Sách Đại Học)*
+
+4. **Trung Dung:** Trung hòa & Thận độc.
+> *"Mạc kiến hồ ẩn, mạc hiển hồ vi; cố quân tử thận kỳ độc dã."*
+*(Trích: Sách Trung Dung)*
+
+5. **Mạnh Tử:** Tứ đoan, tính thiện & nghịch cảnh rèn chí.
+> *"Thiên tướng giáng đại nhậm ư tư nhân dã, tất tiên khổ kỳ tâm chí, lao kỳ cân cốt."*
+*(Trích: Sách Mạnh Tử)*
+
+6. **Kinh Dịch & Hiếu Kinh:** Tự cường bất tức, Hậu đức tải vật & Đại hiếu.
+> *"Thân thể da tóc nhận nơi cha mẹ, chẳng dám tổn hại là khởi đầu của chữ Hiếu."*
+*(Trích: Kinh Dịch & Hiếu Kinh)*`;
+    }
+
+    if (has('về đạo', 'đạo học', 'lão tử', 'trang tử', 'liệt tử', 'đạo đức', 'cảm ứng', 'đệ tử quy')) {
+      return `**Nam Mô A Di Đà Phật.**
+
+**Có, thưa con.** Tủ sách **Lão Tử & Đạo Học** hiện đã có **7 chương kinh điển**:
+
+1. **Đạo Đức Kinh (Lão Tử — Phần 1):** Đạo Thường & Thượng Thiện Nhược Thủy.
 > *"Đức thiện cao nhất giống như nước: lợi cho muôn loài mà chẳng tranh, ở chỗ thấp nên gần với Đạo."*
 *(Trích: Đạo Đức Kinh - Chương 8)*
 
-2. **Đạo Đức Kinh — Tri Túc, Nhu Nhược & Tự Thắng:** Dạy biết đủ là giàu, lấy mềm dẻo hóa giải cứng rắn và chiến thắng chính mình.
+2. **Đạo Đức Kinh (Phần 2):** Tri Túc, Nhu Nhược & Tự Thắng.
 > *"Biết người là trí, biết mình là sáng; thắng người là có sức, tự thắng mình mới thật là mạnh."*
 *(Trích: Đạo Đức Kinh - Chương 33)*
 
-3. **Nam Hoa Kinh (Trang Tử) — Tiêu Dao Du & Tâm Như Gương:** Giải thoát tâm trí khỏi thị phi hơn thua, giữ lòng sáng như mặt gương.
+3. **Đạo Đức Kinh (Phần 3):** Đạo Pháp Tự Nhiên & Tam Bảo (Từ, Kiệm, Bất Tranh).
+> *"Ngã hữu tam bảo, trì nhi bảo chi: nhất viết từ, nhị viết kiệm, tam viết bất cảm vi thiên hạ tiên."*
+*(Trích: Đạo Đức Kinh - Chương 67)*
+
+4. **Đạo Đức Kinh (Phần 4):** Việc Lớn Từ Việc Nhỏ & Chân Thật.
+> *"Hợp bão chi mộc sinh ư hào mạt; thiên lý chi hành thủy ư túc hạ."*
+*(Trích: Đạo Đức Kinh - Chương 64)*
+
+5. **Nam Hoa Kinh (Trang Tử):** Tiêu Dao Du & Tâm Như Gương Sáng.
 > *"Bậc trí giữ tâm như mặt gương: việc đến thì soi, việc đi chẳng giữ, ứng xử tự nhiên không vướng bận."*
 *(Trích: Trang Tử - Nam Hoa Kinh)*
 
-4. **Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy:** Căn bản nhân quả thiện ác và đạo hiếu lễ giữa đời thường.
-> *"Họa phúc không cửa, do người tự mời; báo ứng thiện ác, như bóng theo hình."*
-*(Trích: Thái Thượng Cảm Ứng Thiên)*
+6. **Liệt Tử & Thái Thượng Thanh Tịnh Kinh:** Ngu Công dời núi, Tái ông thất mã & Tâm thanh tịnh.
+> *"Nhân năng thường thanh tịnh, thiên địa tất giai quy."*
+*(Trích: Liệt Tử & Thanh Tịnh Kinh)*
 
-Đạo hữu có thể bấm **Xem kinh văn** ở trên hoặc mở mục **Kinh Điển → Đạo Đức & Đạo Học** để đọc trọn từng chương, hoặc hỏi sâu bất kỳ cuốn nào ngay tại đây!`;
+7. **Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy:** Nhân quả thiện ác và đạo hiếu lễ đời thường.
+> *"Họa phúc không cửa, do người tự mời; báo ứng thiện ác, như bóng theo hình."*
+*(Trích: Thái Thượng Cảm Ứng Thiên)*`;
     }
 
     return `**Nam Mô A Di Đà Phật.**
 
-**Có, thưa đạo hữu.** Tủ sách trong ứng dụng hiện gồm **5 tủ sách lớn (18 chương)** kết hợp Phật Pháp và Đạo Học cổ điển:
+**Có, thưa con.** Tủ sách trong ứng dụng hiện gồm **7 tủ sách lớn (33 chương)** kết hợp Phật – Đạo – Nho và kinh tụng đọc nghe:
 
 1. **Liễu Phàm Tứ Huấn (4 chương):** Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức.
-2. **Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương):** Soi chiếu và thanh lọc ý niệm sâu xa từ gốc.
-3. **A Di Đà & Tịnh Độ (3 chương):** 48 Đại Nguyện, *Kinh A Di Đà & Thập Niệm Ký Số*, *Kinh Vô Lượng Thọ & Tam Phước Tịnh Nghiệp*.
-4. **Kinh Điển Phật Pháp (6 chương):** *Kinh Pháp Cú & Thập Thiện*, *Tứ Diệu Đế & Bát Chánh Đạo*, *Bát Nhã Tâm Kinh & Kinh Kim Cang*, *Kinh Lăng Nghiêm & Kinh Địa Tạng*, *Kinh Báo Ân Cha Mẹ & Kinh Từ Bi*, *Kinh Pháp Cú Tuyển Chọn*.
-5. **Đạo Đức & Đạo Học (4 chương):** *Đạo Đức Kinh* (Lão Tử — 2 chương), *Nam Hoa Kinh* (Trang Tử), *Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy*.
+2. **Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương).**
+3. **A Di Đà & Tịnh Độ (3 chương):** 48 Đại Nguyện, *Kinh A Di Đà & Thập Niệm Ký Số*, *Kinh Vô Lượng Thọ & Tam Phước*.
+4. **Kinh Điển Phật Pháp (6 chương):** Pháp Cú, Thập Thiện, Tứ Diệu Đế & Bát Chánh Đạo, Tâm Kinh & Kim Cang, Lăng Nghiêm & Địa Tạng, Báo Ân Cha Mẹ & Từ Bi.
+5. **Kinh Tụng Hằng Ngày (6 chương — để nghe đọc):** *Kinh Địa Tạng Bổn Nguyện*, *Bát Nhã Tâm Kinh*, *Kinh Phổ Môn*, *Kinh Dược Sư & Vu Lan*, *Mười Tâm Đại Bi & Tán Phật A Di Đà*, *Sám Hối, Tam Quy, Ngũ Giới & Hồi Hướng*.
+6. **Lão Tử & Đạo Học (7 chương):** *Đạo Đức Kinh* (4 phần), *Trang Tử*, *Liệt Tử & Thanh Tịnh Kinh*, *Cảm Ứng Thiên & Đệ Tử Quy*.
+7. **Khổng Tử & Nho Học (6 chương):** *Luận Ngữ* (2 phần), *Đại Học*, *Trung Dung*, *Mạnh Tử*, *Kinh Dịch & Hiếu Kinh*.
 
-Đạo hữu muốn Thầy trò ta cùng đọc sâu hay đàm đạo về bộ sách nào trước?`;
+Con muốn Thầy đọc bài kinh nào hay đàm đạo về bộ sách nào trước?`;
   }
 
   // =========================================================================

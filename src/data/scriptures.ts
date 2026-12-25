@@ -1,5 +1,9 @@
 import { ScriptureChapter, SuggestedQuestionItem } from '../types';
 import { EXTRA_SCRIPTURES_DATA, EXTRA_SUGGESTED_QUESTIONS } from './extraScriptures';
+import {
+  CONFUCIUS_LAOZI_SUTRAS_DATA,
+  CONFUCIUS_LAOZI_SUTRAS_QUESTIONS,
+} from './confuciusLaoziSutras';
 
 export const SCRIPTURES_DATA: ScriptureChapter[] = [
   // =================== LIỄU PHÀM TỨ HUẤN ===================
@@ -175,7 +179,8 @@ export const SCRIPTURES_DATA: ScriptureChapter[] = [
       }
     ]
   },
-  ...EXTRA_SCRIPTURES_DATA
+  ...EXTRA_SCRIPTURES_DATA,
+  ...CONFUCIUS_LAOZI_SUTRAS_DATA
 ];
 
 // Comprehensive Expanded Suggested Questions categorized by FocusArea for deep exploration
@@ -566,7 +571,8 @@ export const ALL_SUGGESTED_QUESTIONS: SuggestedQuestionItem[] = [
     badge: 'Hiếu Đạo Phật Giáo',
     question: 'Kinh Báo Ân Cha Mẹ và lời dạy của Đức Phật về chữ Hiếu: Đâu là cách báo hiếu vĩ đại và rốt ráo nhất cho cha mẹ hiện tiền và quá vãng?'
   },
-  ...EXTRA_SUGGESTED_QUESTIONS
+  ...EXTRA_SUGGESTED_QUESTIONS,
+  ...CONFUCIUS_LAOZI_SUTRAS_QUESTIONS
 ];
 
 // Helper to filter questions by focus area

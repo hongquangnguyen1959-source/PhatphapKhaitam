@@ -49,12 +49,14 @@ interface LiveVoiceSanctuaryProps {
 }
 
 const FOCUS_LABELS: Record<FocusArea, string> = {
-  all: 'Toàn Thể Phật Pháp & Đạo Học',
+  all: 'Phật Pháp · Lão Tử · Khổng Tử',
   lieu_pham: 'Liễu Phàm Tứ Huấn',
   du_tinh_y: 'Du Tịnh Ý Công',
   a_di_da: 'Tịnh Độ & A Di Đà',
   kinh_dien: 'Kinh Điển Phật Pháp',
-  dao_hoc: 'Đạo Đức Kinh & Đạo Học',
+  kinh_tung: 'Kinh Tụng Hằng Ngày',
+  dao_hoc: 'Lão Tử & Đạo Học',
+  khong_tu: 'Khổng Tử & Nho Học',
 };
 
 const MALE_VOICE_NAME = 'Charon'; // Same genuine neural male voice as Thầy Trần in Chinesestudy
@@ -627,7 +629,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         },
         {
           alreadySpoken: true,
-          maxChars: 1200,
+          maxChars: 2400,
           onNoMaleVoice: (notice) => {
             if (!isOpenRef.current) return;
             stopBargeIn();

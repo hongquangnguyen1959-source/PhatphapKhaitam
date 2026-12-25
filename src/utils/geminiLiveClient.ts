@@ -567,14 +567,14 @@ export async function connectGeminiLiveMonkSession(
                   name: 'search_scriptures',
                   behavior: Behavior.BLOCKING,
                   description:
-                    'Tra cứu trích đoạn, điển tích và lời dạy gốc trong toàn bộ kho kinh sách có sẵn của ứng dụng (Liễu Phàm Tứ Huấn, Du Tịnh Ý Công, Tịnh Độ & A Di Đà, Kinh Pháp Cú, Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ, Đạo Đức Kinh, Trang Tử, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy).',
+                    'Tra cứu trích đoạn, điển tích và toàn văn bài kinh tụng trong 7 tủ sách (33 chương): Liễu Phàm Tứ Huấn, Du Tịnh Ý Công, Tịnh Độ & A Di Đà, Kinh Điển Phật Pháp, Kinh Tụng Hằng Ngày (Kinh Địa Tạng, Bát Nhã Tâm Kinh, Kinh Phổ Môn, Kinh Dược Sư, Vu Lan, Chú Đại Bi, Tán Phật A Di Đà, Sám Hối, Tam Quy, Ngũ Giới, Hồi Hướng), Lão Tử & Đạo Học (Đạo Đức Kinh 4 phần, Trang Tử, Liệt Tử, Thanh Tịnh Kinh, Cảm Ứng Thiên, Đệ Tử Quy), và Khổng Tử & Nho Học (Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh).',
                   parameters: {
                     type: Type.OBJECT,
                     properties: {
                       query: {
                         type: Type.STRING,
                         description:
-                          'Từ khóa tiếng Việt cần tra cứu (vd: nóng giận, cải quá, niệm phật, khiêm đức, đố kỵ, gia đình)',
+                          'Tên sách/bài kinh hoặc từ khóa tiếng Việt cần tra cứu/đọc nghe (vd: Kinh Địa Tạng, Bát Nhã Tâm Kinh, Kinh Phổ Môn, Luận Ngữ, Trung Dung, Đạo Đức Kinh, Tái ông thất mã)',
                       },
                     },
                     required: ['query'],
@@ -616,38 +616,55 @@ export async function connectGeminiLiveMonkSession(
                     .replace(/đ/g, 'd');
                   const isBookCatalog =
                     /(sach|cuon|quyen|tu sach|danh muc|ke ten)/.test(qNorm) &&
-                    /(dao|phat|kinh|app|ung dung|co gi|nhung|cac)/.test(qNorm);
+                    /(dao|phat|kinh|app|ung dung|co gi|nhung|cac|khong tu|lao tu|nho)/.test(qNorm);
 
                   if (isBookCatalog) {
                     return {
                       id: fc.id,
                       name: fc.name,
                       response: {
-                        found: 5,
+                        found: 7,
                         summary:
-                          'Ứng dụng có 5 tủ sách (18 chương), trong đó tủ Đạo Đức & Đạo Học có 4 phần kinh điển.',
+                          'Ứng dụng có 7 tủ sách lớn gồm 33 chương kinh điển Phật – Đạo – Nho và kinh tụng hằng ngày.',
+                        confuciusBooks: [
+                          'Luận Ngữ (2 phần: Học nhi, Tam tỉnh, Kỷ sở bất dục, Quân tử, Sắc nan, Hòa vi quý)',
+                          'Đại Học (Minh đức, Tân dân, Tu thân làm gốc)',
+                          'Trung Dung (Trung hòa, Thành ý, Thận độc)',
+                          'Mạnh Tử (Tính thiện, Tứ đoan, Nghịch cảnh rèn chí)',
+                          'Kinh Dịch & Hiếu Kinh (Tự cường bất tức, Hậu đức tải vật, Đại hiếu)',
+                        ],
                         taoistBooks: [
-                          'Đạo Đức Kinh (Lão Tử): Đạo Thường & Thượng Thiện Nhược Thủy',
-                          'Đạo Đức Kinh (Lão Tử): Tri Túc, Nhu Nhược & Tự Thắng',
+                          'Đạo Đức Kinh (Lão Tử — 4 phần: Thượng thiện nhược thủy, Vô vi, Tri túc, Nhu nhược, Tự thắng, Tam Bảo, Đường ngàn dặm, Tín ngôn)',
                           'Nam Hoa Kinh (Trang Tử): Tiêu Dao Du & Tâm Như Gương',
+                          'Liệt Tử (Ngu Công dời núi, Tái ông thất mã) & Thái Thượng Thanh Tịnh Kinh',
                           'Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy',
+                        ],
+                        dailySutras: [
+                          'Kinh Địa Tạng Bổn Nguyện (trích tụng đại bi & hiếu hạnh)',
+                          'Bát Nhã Ba La Mật Đa Tâm Kinh (trọn bản dịch tiếng Việt)',
+                          'Kinh Phổ Môn (Quán Thế Âm Bồ Tát)',
+                          'Kinh Dược Sư & Kinh Vu Lan Báo Hiếu',
+                          'Mười Tâm Đại Bi (Chú Đại Bi) & Kệ Tán Phật A Di Đà',
+                          'Bài Sám Hối, Tam Quy Y, Ngũ Giới & Kệ Hồi Hướng',
                         ],
                         buddhistBooks: [
                           'Liễu Phàm Tứ Huấn (4 chương)',
                           'Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương)',
-                          'A Di Đà & Tịnh Độ (3 chương: 48 Đại Nguyện, Kinh A Di Đà & Thập Niệm Ký Số, Kinh Vô Lượng Thọ & Tam Phước)',
-                          'Kinh Điển Phật Pháp (6 chương: Pháp Cú, Thập Thiện, Tứ Diệu Đế & Bát Chánh Đạo, Tâm Kinh & Kim Cang, Lăng Nghiêm & Địa Tạng, Báo Ân Cha Mẹ & Từ Bi)',
+                          'A Di Đà & Tịnh Độ (3 chương)',
+                          'Kinh Điển Phật Pháp (6 chương)',
                         ],
                       },
                     };
                   }
 
-                  const matches = findRelevantScripturePassages(q, undefined, focusArea)
-                    .slice(0, 3)
+                  const wantsRecitation = /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat)/.test(qNorm);
+                  const matches = findRelevantScripturePassages(q, undefined, wantsRecitation ? 'all' : focusArea)
+                    .slice(0, wantsRecitation ? 2 : 3)
                     .map((m) => ({
                       book: m.bookTitle,
                       chapter: m.chapterTitle,
                       heading: m.sectionHeading,
+                      fullText: wantsRecitation ? m.content.slice(0, 1600) : m.content.slice(0, 420),
                       quote: m.quote || '',
                       lesson: m.practicalLesson,
                       story: m.originalStory ? m.originalStory.slice(0, 260) : '',

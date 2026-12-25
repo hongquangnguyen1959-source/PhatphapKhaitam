@@ -19,8 +19,10 @@ const BOOK_TITLES: Record<BookId, string> = {
   lieu_pham: 'Liễu Phàm Tứ Huấn',
   du_tinh_y: 'Du Tịnh Ý Công Ngộ Táo Thần Ký',
   a_di_da: 'Tịnh Độ Tông & Phật A Di Đà',
-  kinh_dien: 'Tam Tạng Kinh Điển Căn Bản',
-  dao_hoc: 'Đạo Đức Kinh, Trang Tử & Đạo Học',
+  kinh_dien: 'Tam Tạng Kinh Điển Phật Pháp',
+  kinh_tung: 'Kinh Tụng Hằng Ngày',
+  dao_hoc: 'Lão Tử, Trang Tử, Liệt Tử & Đạo Học',
+  khong_tu: 'Khổng Tử & Nho Học (Tứ Thư, Kinh Dịch, Hiếu Kinh)',
 };
 
 const VIETNAMESE_STOPWORDS = new Set([
@@ -90,13 +92,43 @@ export function getChapterForCitation(citationText: string): {
 } {
   const norm = normalizeVietnamese(citationText);
 
+  // Kinh Tụng Hằng Ngày
+  if ((norm.includes('kinh dia tang') || norm.includes('dia tang bon nguyen') || norm.includes('dia nguc vi khong')) && !norm.includes('lang nghiem')) {
+    return { bookId: 'kinh_tung', chapterId: 'kinh-tung-1' };
+  }
+  if ((norm.includes('bat nha ba la mat da tam kinh') || norm.includes('tam kinh') || norm.includes('yet de')) && !norm.includes('kim cang')) {
+    return { bookId: 'kinh_tung', chapterId: 'kinh-tung-2' };
+  }
+  if (norm.includes('pho mon') || norm.includes('quan the am')) {
+    return { bookId: 'kinh_tung', chapterId: 'kinh-tung-3' };
+  }
+  if (norm.includes('duoc su') || norm.includes('vu lan') || norm.includes('muc kien lien')) {
+    return { bookId: 'kinh_tung', chapterId: 'kinh-tung-4' };
+  }
+  if (norm.includes('chu dai bi') || norm.includes('muoi tam dai bi') || norm.includes('tan phat')) {
+    return { bookId: 'kinh_tung', chapterId: 'kinh-tung-5' };
+  }
+  if (norm.includes('sam hoi') || norm.includes('tam quy') || norm.includes('ngu gioi') || norm.includes('ke hoi huong')) {
+    return { bookId: 'kinh_tung', chapterId: 'kinh-tung-6' };
+  }
+
+  // Lão Tử & Đạo Học (checked before Khổng Tử so "tự thắng" doesn't collide with "tu thân")
+  if (norm.includes('liet tu') || norm.includes('tai ong') || norm.includes('ngu cong') || norm.includes('thanh tinh kinh')) {
+    return { bookId: 'dao_hoc', chapterId: 'dao-hoc-7' };
+  }
   if (
     norm.includes('dao duc kinh') ||
     norm.includes('lao tu') ||
     norm.includes('thuong thien nhuoc thuy') ||
     norm.includes('vo vi')
   ) {
-    if (norm.includes('tri tuc') || norm.includes('tu thang') || norm.includes('nhu nhuoc') || norm.includes('chuong 33') || norm.includes('chuong 44')) {
+    if (norm.includes('tam bao') || norm.includes('chuong 67') || norm.includes('chuong 16') || norm.includes('chuong 25') || norm.includes('dao phap tu nhien') || norm.includes('phan 3')) {
+      return { bookId: 'dao_hoc', chapterId: 'dao-hoc-5' };
+    }
+    if (norm.includes('chuong 63') || norm.includes('chuong 64') || norm.includes('chuong 81') || norm.includes('thien ly chi hanh') || norm.includes('tin ngon') || norm.includes('viec lon tu viec nho') || norm.includes('phan 4')) {
+      return { bookId: 'dao_hoc', chapterId: 'dao-hoc-6' };
+    }
+    if (norm.includes('tri tuc') || norm.includes('tu thang') || norm.includes('nhu nhuoc') || norm.includes('chuong 33') || norm.includes('chuong 44') || norm.includes('phan 2')) {
       return { bookId: 'dao_hoc', chapterId: 'dao-hoc-2' };
     }
     return { bookId: 'dao_hoc', chapterId: 'dao-hoc-1' };
@@ -106,6 +138,26 @@ export function getChapterForCitation(citationText: string): {
   }
   if (norm.includes('cam ung thien') || norm.includes('thai thuong') || norm.includes('de tu quy')) {
     return { bookId: 'dao_hoc', chapterId: 'dao-hoc-4' };
+  }
+
+  // Khổng Tử & Nho Học
+  if (norm.includes('luan ngu') || norm.includes('khong tu') || norm.includes('ky so bat duc') || norm.includes('hoc nhi') || norm.includes('tam tinh')) {
+    if (norm.includes('quan tu') || norm.includes('tam nhan hanh') || norm.includes('sac nan') || norm.includes('hoa vi quy') || norm.includes('phan 2')) {
+      return { bookId: 'khong_tu', chapterId: 'khong-tu-2' };
+    }
+    return { bookId: 'khong_tu', chapterId: 'khong-tu-1' };
+  }
+  if (norm.includes('dai hoc') || norm.includes('minh duc') || /\btu than\b/.test(norm)) {
+    return { bookId: 'khong_tu', chapterId: 'khong-tu-3' };
+  }
+  if (norm.includes('trung dung') || norm.includes('than doc') || norm.includes('trung hoa')) {
+    return { bookId: 'khong_tu', chapterId: 'khong-tu-4' };
+  }
+  if (norm.includes('manh tu') || norm.includes('tu doan') || norm.includes('trac an')) {
+    return { bookId: 'khong_tu', chapterId: 'khong-tu-5' };
+  }
+  if (norm.includes('kinh dich') || norm.includes('hieu kinh') || norm.includes('tu cuong') || norm.includes('hau duc')) {
+    return { bookId: 'khong_tu', chapterId: 'khong-tu-6' };
   }
 
   if (
@@ -255,13 +307,38 @@ export function findRelevantScripturePassages(
       if (has('ke 222', 'ke 5', 'ke 103', 'ke 204', 'tu thang', 'biet du') && secChapter.includes('tuyen chon')) score += 14;
     }
 
-    // 7b. Đạo học: Đạo Đức Kinh (Lão Tử), Nam Hoa Kinh (Trang Tử), Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy
-    if (has('dao duc kinh', 'lao tu', 'thuong thien nhuoc thuy', 'nhu nuoc', 'vo vi', 'tri tuc', 'nhu nhuoc', 'trang tu', 'nam hoa', 'tieu dao', 'te vat', 'nhuoc kinh', 'mat guong', 'cam ung thien', 'thai thuong', 'de tu quy', 'hoa phuc vo mon', 'dao lam nguoi')) {
+    // 7b. Lão Tử & Đạo học: Đạo Đức Kinh (4 phần), Trang Tử, Liệt Tử, Thanh Tịnh Kinh, Cảm Ứng Thiên, Đệ Tử Quy
+    if (has('dao duc kinh', 'lao tu', 'thuong thien nhuoc thuy', 'nhu nuoc', 'vo vi', 'tri tuc', 'nhu nhuoc', 'tam bao', 'dao phap tu nhien', 'thien ly chi hanh', 'ngan dam', 'tin ngon', 'trang tu', 'nam hoa', 'tieu dao', 'te vat', 'nhuoc kinh', 'mat guong', 'liet tu', 'tai ong', 'ngu cong', 'thanh tinh kinh', 'cam ung thien', 'thai thuong', 'de tu quy', 'hoa phuc vo mon', 'dao lam nguoi')) {
       if (sec.bookId === 'dao_hoc') score += 12;
       if (has('thuong thien nhuoc thuy', 'nhu nuoc', 'vo vi', 'chuong 8') && secChapter.includes('thuong thien')) score += 14;
       if (has('tri tuc', 'tu thang', 'nhu nhuoc', 'chuong 33', 'chuong 44') && secChapter.includes('tri tuc')) score += 14;
+      if (has('tam bao', 'chuong 67', 'chuong 16', 'chuong 25', 'dao phap tu nhien', 'tri hu cuc') && secChapter.includes('tam bao')) score += 15;
+      if (has('ngan dam', 'thien ly chi hanh', 'chuong 63', 'chuong 64', 'chuong 81', 'tin ngon', 'buoc chan') && secChapter.includes('viec lon')) score += 15;
+      if (has('liet tu', 'tai ong', 'ngu cong', 'thanh tinh kinh') && sec.chapterId === 'dao-hoc-7') score += 16;
       if (has('trang tu', 'nam hoa', 'tieu dao', 'te vat', 'nhuoc kinh', 'mat guong') && secChapter.includes('trang tu')) score += 14;
       if (has('cam ung thien', 'thai thuong', 'de tu quy', 'dao lam nguoi', 'hoa phuc vo mon') && secChapter.includes('cam ung')) score += 14;
+    }
+
+    // 7c. Khổng Tử & Nho học: Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh
+    if (has('khong tu', 'nho hoc', 'nho giao', 'luan ngu', 'hoc nhi', 'tam tinh', 'ky so bat duc', 'dao thu', 'quan tu', 'tam nhan hanh', 'sac nan', 'hoa vi quy', 'dai hoc', 'minh duc', 'tu than', 'te gia', 'trung dung', 'trung hoa', 'than doc', 'manh tu', 'tu doan', 'trac an', 'hao nhien', 'kinh dich', 'tu cuong', 'hau duc', 'hieu kinh')) {
+      if (sec.bookId === 'khong_tu') score += 14;
+      if (has('ky so bat duc', 'hoc nhi', 'tam tinh', 'dao thu') && sec.chapterId === 'khong-tu-1') score += 14;
+      if (has('quan tu', 'tam nhan hanh', 'sac nan', 'hoa vi quy') && sec.chapterId === 'khong-tu-2') score += 14;
+      if (has('dai hoc', 'minh duc', 'tu than', 'te gia', 'tri chi') && sec.chapterId === 'khong-tu-3') score += 15;
+      if (has('trung dung', 'trung hoa', 'than doc') && sec.chapterId === 'khong-tu-4') score += 15;
+      if (has('manh tu', 'tu doan', 'trac an', 'hao nhien', 'tinh thien') && sec.chapterId === 'khong-tu-5') score += 15;
+      if (has('kinh dich', 'tu cuong', 'hau duc', 'hieu kinh', 'than the da toc') && sec.chapterId === 'khong-tu-6') score += 15;
+    }
+
+    // 7d. Kinh Tụng Hằng Ngày (ưu tiên khi nhờ đọc kinh phổ biến)
+    if (has('doc kinh', 'tung kinh', 'dia tang', 'tam kinh', 'bat nha tam kinh', 'pho mon', 'quan the am', 'duoc su', 'vu lan', 'muc kien lien', 'chu dai bi', 'muoi tam dai bi', 'tan phat', 'sam hoi', 'tam quy', 'ngu gioi', 'hoi huong')) {
+      if (sec.bookId === 'kinh_tung') score += 16;
+      if (has('dia tang', 'dia nguc vi khong', 'quang muc') && sec.chapterId === 'kinh-tung-1') score += 16;
+      if (has('tam kinh', 'bat nha', 'yet de', 'sac tuc thi khong') && sec.chapterId === 'kinh-tung-2') score += 16;
+      if (has('pho mon', 'quan the am', 'tam thanh cuu kho') && sec.chapterId === 'kinh-tung-3') score += 16;
+      if (has('duoc su', 'luu ly', 'vu lan', 'muc kien lien') && sec.chapterId === 'kinh-tung-4') score += 16;
+      if (has('chu dai bi', 'dai bi', 'tan phat') && sec.chapterId === 'kinh-tung-5') score += 16;
+      if (has('sam hoi', 'tam quy', 'ngu gioi', 'hoi huong', 'vang tich') && sec.chapterId === 'kinh-tung-6') score += 16;
     }
 
     // 8. Cơn giận / Sân hận / Nóng nảy / Bị vu khống / Tổn thương / Gia đình / Tình yêu
@@ -318,8 +395,14 @@ export function findRelevantScripturePassages(
     if (focusArea === 'kinh_dien') {
       return allSections.filter((s) => s.bookId === 'kinh_dien').slice(0, 2);
     }
+    if (focusArea === 'kinh_tung') {
+      return allSections.filter((s) => s.bookId === 'kinh_tung').slice(0, 2);
+    }
     if (focusArea === 'dao_hoc') {
       return allSections.filter((s) => s.bookId === 'dao_hoc').slice(0, 2);
+    }
+    if (focusArea === 'khong_tu') {
+      return allSections.filter((s) => s.bookId === 'khong_tu').slice(0, 2);
     }
     return [allSections[1], allSections.find((s) => s.chapterId === 'kinh-dien-1') || allSections[0]].filter(Boolean);
   }

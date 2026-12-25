@@ -1,4 +1,11 @@
-export type BookId = 'lieu_pham' | 'du_tinh_y' | 'a_di_da' | 'kinh_dien' | 'dao_hoc';
+export type BookId =
+  | 'lieu_pham'
+  | 'du_tinh_y'
+  | 'a_di_da'
+  | 'kinh_dien'
+  | 'kinh_tung'
+  | 'dao_hoc'
+  | 'khong_tu';
 
 export type FocusArea = 'all' | BookId;
 

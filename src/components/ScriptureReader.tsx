@@ -129,6 +129,19 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
           </button>
           <button
             onClick={() => {
+              setSelectedBook('kinh_tung');
+              setActiveChapterId('kinh-tung-1');
+            }}
+            className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${
+              selectedBook === 'kinh_tung'
+                ? 'bg-[#C5A059]/22 text-[#F8E9C5] border border-[#C5A059]/45 font-semibold shadow-xs'
+                : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
+            }`}
+          >
+            Kinh Tụng Hằng Ngày
+          </button>
+          <button
+            onClick={() => {
               setSelectedBook('dao_hoc');
               setActiveChapterId('dao-hoc-1');
             }}
@@ -138,7 +151,20 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
                 : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
             }`}
           >
-            Đạo Đức &amp; Đạo Học
+            Lão Tử &amp; Đạo Học
+          </button>
+          <button
+            onClick={() => {
+              setSelectedBook('khong_tu');
+              setActiveChapterId('khong-tu-1');
+            }}
+            className={`px-3 py-2 rounded-lg transition-all cursor-pointer ${
+              selectedBook === 'khong_tu'
+                ? 'bg-[#C5A059]/22 text-[#F8E9C5] border border-[#C5A059]/45 font-semibold shadow-xs'
+                : 'text-[#C2B097] hover:text-[#F4EAD7] border border-transparent'
+            }`}
+          >
+            Khổng Tử &amp; Nho Học
           </button>
         </div>
       </div>
@@ -185,7 +211,7 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
               Yếu Chỉ Tu Học
             </div>
             <p className="leading-relaxed">
-              Kho tàng kinh sách tương trợ viên dung: Liễu Phàm và Cảm Ứng Thiên dạy tích thiện lập mệnh; Du Tịnh Ý soi sạch ý niệm sâu xa; Kinh Điển Phật Pháp mở trí tuệ Bát Nhã &amp; Bát Chánh Đạo; Tịnh Độ A Di Đà tiếp dẫn an lạc; Đạo Đức Kinh, Trang Tử và Đệ Tử Quy nuôi dưỡng tâm khiêm nhu, đạo hiếu giữa đời thường.
+              Bảy tủ sách hội tụ tinh hoa Tam Giáo viên dung: Liễu Phàm &amp; Cảm Ứng Thiên dạy lập mệnh; Du Tịnh Ý soi sạch ý niệm; Kinh Điển Phật Pháp &amp; Tịnh Độ mở trí tuệ giải thoát; Kinh Tụng Hằng Ngày (Địa Tạng, Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Sám Hối) để lắng nghe an lành; Lão Tử &amp; Trang Tử nuôi tâm nhu hòa tự tại; Khổng Tử (Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh) giữ nền tu thân và đại hiếu.
             </p>
           </div>
         </div>

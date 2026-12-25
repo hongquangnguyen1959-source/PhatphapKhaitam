@@ -497,7 +497,9 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               { id: 'du_tinh_y', label: 'Du Tịnh Ý' },
               { id: 'a_di_da', label: 'A Di Đà' },
               { id: 'kinh_dien', label: 'Kinh Điển' },
-              { id: 'dao_hoc', label: 'Đạo Học' },
+              { id: 'kinh_tung', label: 'Kinh Tụng' },
+              { id: 'dao_hoc', label: 'Lão Tử' },
+              { id: 'khong_tu', label: 'Khổng Tử' },
             ].map((tab) => (
               <button
                 key={tab.id}
