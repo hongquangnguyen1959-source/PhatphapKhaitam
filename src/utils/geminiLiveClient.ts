@@ -30,6 +30,12 @@ export interface GeminiLiveMonkOptions {
   onAiSpeaking: (speaking: boolean) => void;
   onUserLevel: (level: number) => void;
   onError?: (err: string) => void;
+  /** Optional handle from a previous session's sessionResumptionUpdate for seamless reconnect. */
+  resumeHandle?: string | null;
+  /** Called whenever the server provides a fresh resumable handle. */
+  onSessionResumptionHandle?: (handle: string, resumable: boolean) => void;
+  /** Called when the server signals it will close the WebSocket soon (goAway). */
+  onGoAway?: (timeLeft?: string) => void;
 }
 
 export interface GeminiLiveMonkController {
@@ -153,6 +159,9 @@ export async function connectGeminiLiveMonkSession(
     onAiSpeaking,
     onUserLevel,
     onError,
+    resumeHandle,
+    onSessionResumptionHandle,
+    onGoAway,
   } = opts;
 
   const resampleTo16k = createContinuousPcm16Resampler(16000);
@@ -546,6 +555,10 @@ export async function connectGeminiLiveMonkSession(
           outputAudioTranscription: {
             languageCodes: ['vi-VN'],
           },
+          contextWindowCompression: {
+            slidingWindow: {},
+          },
+          sessionResumption: resumeHandle ? { handle: resumeHandle } : {},
           systemInstruction,
           tools: [
             {
@@ -579,6 +592,15 @@ export async function connectGeminiLiveMonkSession(
           onmessage: (message: LiveServerMessage) => {
             if (closed) return;
             if (message.setupComplete) setupDone = true;
+
+            // Track resumable handle & server goAway warning so long voice talks stay alive seamlessly
+            const resumption = message.sessionResumptionUpdate;
+            if (resumption?.resumable && resumption.newHandle) {
+              onSessionResumptionHandle?.(resumption.newHandle, true);
+            }
+            if (message.goAway) {
+              onGoAway?.(message.goAway.timeLeft);
+            }
 
             // 1. Handle local 0ms scripture lookup tool (always reply so BLOCKING calls never stall)
             const toolCalls = message.toolCall?.functionCalls;
@@ -720,6 +742,11 @@ export async function connectGeminiLiveMonkSession(
               return;
             }
             if (!closed) {
+              closed = true;
+              releaseSuppression();
+              stopQueuedAudio();
+              cleanupMic();
+              sessionRef = null;
               onStatus('closed');
             }
           },

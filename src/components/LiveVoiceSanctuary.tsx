@@ -128,6 +128,18 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const isThinkingRef = useRef(false);
   const micGrantedRef = useRef(false);
 
+  // Long-session resilience refs (auto-reconnect, session resumption, goAway, Wake Lock)
+  const resumeHandleRef = useRef<string | null>(null);
+  const recentTurnsRef = useRef<Array<{ role: 'user' | 'assistant'; text: string }>>([]);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const goAwayTimerRef = useRef<number | null>(null);
+  const liveHealthyTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const isReconnectingRef = useRef(false);
+  const isManualCloseRef = useRef(false);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  const [liveDisconnected, setLiveDisconnected] = useState(false);
+
   // Local fallback recognition & barge-in resources (used ONLY when no GEMINI_API_KEY is configured)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const bargeInRef = useRef<BargeInController | null>(null);
@@ -282,14 +294,45 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     }
   }, [clearAutoTimer]);
 
+  const clearResilienceTimers = useCallback(() => {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    if (goAwayTimerRef.current !== null) {
+      window.clearTimeout(goAwayTimerRef.current);
+      goAwayTimerRef.current = null;
+    }
+    if (liveHealthyTimerRef.current !== null) {
+      window.clearTimeout(liveHealthyTimerRef.current);
+      liveHealthyTimerRef.current = null;
+    }
+  }, []);
+
+  const releaseWakeLock = useCallback(() => {
+    const wl = wakeLockRef.current;
+    wakeLockRef.current = null;
+    if (wl) {
+      void wl.release().catch(() => {});
+    }
+  }, []);
+
   const stopAll = useCallback(() => {
+    isManualCloseRef.current = true;
+    isReconnectingRef.current = false;
+    reconnectAttemptsRef.current = 0;
+    resumeHandleRef.current = null;
+    recentTurnsRef.current = [];
     localSessionActiveRef.current = false;
     isThinkingRef.current = false;
     silentRetryCountRef.current = 0;
     networkRetryCountRef.current = 0;
     liveUserDraftRef.current = '';
     liveAiDraftRef.current = '';
+    setLiveDisconnected(false);
 
+    clearResilienceTimers();
+    releaseWakeLock();
     clearAutoTimer();
     stopBargeIn();
     stopLocalListening();
@@ -318,23 +361,50 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     setVoicePhase('idle');
     setWasInterrupted(false);
     setMicLevel(0);
-  }, [clearAutoTimer, setEngineState, setVoicePhase, stopBargeIn, stopHttpAudio, stopLocalListening]);
+  }, [clearAutoTimer, clearResilienceTimers, releaseWakeLock, setEngineState, setVoicePhase, stopBargeIn, stopHttpAudio, stopLocalListening]);
 
-  // Auto-unlock AudioContext on any tap while modal is open (Android Chrome/Samsung fix)
+  // Auto-unlock AudioContext & keep screen awake (Android Chrome/Samsung fix for long conversations)
   useEffect(() => {
     if (!isOpen) return;
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    const acquireWakeLock = () => {
+      if (!isOpenRef.current || document.visibilityState !== 'visible' || !nav.wakeLock) return;
+      if (wakeLockRef.current) return;
+      void nav.wakeLock
+        .request('screen')
+        .then((sentinel) => {
+          if (isOpenRef.current) {
+            wakeLockRef.current = sentinel;
+          } else {
+            void sentinel.release().catch(() => {});
+          }
+        })
+        .catch(() => {});
+    };
     const unlock = () => {
       if (playbackCtxRef.current?.state === 'suspended') {
         void playbackCtxRef.current.resume().catch(() => {});
       }
+      acquireWakeLock();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        unlock();
+      }
+    };
+    acquireWakeLock();
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('touchstart', unlock, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('touchstart', unlock);
+      document.removeEventListener('visibilitychange', onVisibility);
+      releaseWakeLock();
     };
-  }, [isOpen]);
+  }, [isOpen, releaseWakeLock]);
 
   // ===================== TIER 3: LOCAL SCRIPTURE FALLBACK (no GEMINI_API_KEY) =====================
   const handleLocalQueryRef = useRef<(q: string) => Promise<void>>(async () => {});
@@ -775,11 +845,252 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   );
 
   // ===================== TIER 1: GEMINI LIVE (Chinesestudy Thầy Trần / Charon) =====================
+  const scheduleLiveReconnectRef = useRef<(reason: 'close' | 'goAway' | 'manual') => void>(() => {});
+
+  const finalizeDanglingDrafts = useCallback(() => {
+    const u = liveUserDraftRef.current.trim();
+    if (u) {
+      liveUserDraftRef.current = '';
+      setTranscript('');
+      setLastUserText(u);
+      recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'user', text: u }];
+      onAppendTurnRef.current?.('user', u);
+    } else {
+      setTranscript('');
+    }
+    const a = liveAiDraftRef.current.trim();
+    if (a) {
+      liveAiDraftRef.current = '';
+      setSpokenSubtitle(a);
+      recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'assistant', text: a }];
+      onAppendTurnRef.current?.('assistant', a);
+    }
+  }, []);
+
+  const connectLiveStream = useCallback(
+    async (stream: MediaStream, playbackCtx: AudioContext, isReconnect: boolean): Promise<boolean> => {
+      const clientApiKey = getClientGeminiKey();
+      const baseInstruction = buildMonkLiveSystemInstruction(focusAreaRef.current);
+      const savedHandle = isReconnect ? resumeHandleRef.current : null;
+
+      // Build memory suffix only when opening a fresh socket without a server resumption handle
+      const rawContinuity = recentTurnsRef.current
+        .slice(-6)
+        .map((t) => `${t.role === 'user' ? 'Con' : 'Thầy'}: ${t.text}`)
+        .join('\n')
+        .slice(-1800);
+      const continuityNote =
+        isReconnect && !savedHandle && rawContinuity
+          ? `\n\n[NGỮ CẢNH CUỘC TRÒ CHUYỆN VỪA RỒI — TIẾP TỤC TỰ NHIÊN, KHÔNG CHÀO LẠI]:\n${rawContinuity}`
+          : '';
+
+      const greetingPrompt = !isReconnect
+        ? 'Chào ngắn đúng 1 câu tiếng Việt ấm áp như vị sư hiền từ vừa mở lời lắng nghe: "A Di Đà Phật, con ngồi xuống thong thả, có chuyện gì cứ kể Thầy nghe nhé." Không đọc dấu ngoặc kép.'
+        : !savedHandle
+        ? 'Kết nối vừa nối lại sau một nhịp gián đoạn nhẹ. Đừng chào lại từ đầu; chỉ nói ngắn đúng 1 câu dịu dàng: "Thầy vẫn đang nghe con đây, con cứ nói tiếp nhé." Không đọc dấu ngoặc kép.'
+        : undefined;
+
+      const controller = await connectGeminiLiveMonkSession({
+        voiceName: MALE_VOICE_NAME,
+        systemInstruction: `${baseInstruction}${continuityNote}`,
+        initialGreetingPrompt: greetingPrompt,
+        focusArea: focusAreaRef.current,
+        clientApiKey,
+        playbackCtx,
+        inputCtx: playbackCtx,
+        micStream: stream,
+        resumeHandle: savedHandle,
+        onSessionResumptionHandle: (handle) => {
+          resumeHandleRef.current = handle;
+        },
+        onGoAway: () => {
+          if (!isOpenRef.current || isManualCloseRef.current || isPausedRef.current) return;
+          if (goAwayTimerRef.current !== null) return;
+          // Proactively rotate WebSocket before Gemini closes it mid-sentence
+          goAwayTimerRef.current = window.setTimeout(() => {
+            goAwayTimerRef.current = null;
+            scheduleLiveReconnectRef.current('goAway');
+          }, phaseRef.current === 'speaking' ? 1800 : 250);
+        },
+        onStatus: (st) => {
+          if (!isOpenRef.current || isManualCloseRef.current) return;
+          if (st === 'live') {
+            isReconnectingRef.current = false;
+            setLiveDisconnected(false);
+            setErrorHint(null);
+            setEngineState('live');
+            setVoicePhase('listening');
+            if (liveHealthyTimerRef.current !== null) {
+              window.clearTimeout(liveHealthyTimerRef.current);
+            }
+            // Reset retry budget after 25s of stable conversation so long talks never exhaust retries
+            liveHealthyTimerRef.current = window.setTimeout(() => {
+              reconnectAttemptsRef.current = 0;
+              liveHealthyTimerRef.current = null;
+            }, 25000);
+          } else if (st === 'closed') {
+            if (liveHealthyTimerRef.current !== null) {
+              window.clearTimeout(liveHealthyTimerRef.current);
+              liveHealthyTimerRef.current = null;
+            }
+            liveCtrlRef.current = null;
+            finalizeDanglingDrafts();
+            if (!isPausedRef.current && !isReconnectingRef.current) {
+              scheduleLiveReconnectRef.current('close');
+            }
+          }
+        },
+        onUserLevel: (lvl) => {
+          if (isOpenRef.current) setMicLevel(lvl);
+        },
+        onUserTranscript: (chunk, final) => {
+          if (!isOpenRef.current) return;
+          if (chunk) {
+            liveUserDraftRef.current = `${liveUserDraftRef.current}${chunk}`;
+            setTranscript(liveUserDraftRef.current.trim());
+          }
+          if (final && liveUserDraftRef.current.trim()) {
+            const text = liveUserDraftRef.current.trim();
+            liveUserDraftRef.current = '';
+            setTranscript('');
+            setLastUserText(text);
+            recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'user', text }];
+            onAppendTurnRef.current?.('user', text);
+          }
+        },
+        onAiTranscript: (chunk, final) => {
+          if (!isOpenRef.current) return;
+          if (chunk) {
+            if (!liveAiDraftRef.current) {
+              isFollowingSubtitleRef.current = true;
+            }
+            liveAiDraftRef.current = `${liveAiDraftRef.current}${chunk}`;
+            setSpokenSubtitle(liveAiDraftRef.current.trim());
+          }
+          if (final && liveAiDraftRef.current.trim()) {
+            const reply = liveAiDraftRef.current.trim();
+            liveAiDraftRef.current = '';
+            setSpokenSubtitle(reply);
+            recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'assistant', text: reply }];
+            onAppendTurnRef.current?.('assistant', reply);
+          }
+        },
+        onAiSpeaking: (speaking) => {
+          if (!isOpenRef.current) return;
+          if (speaking) {
+            setVoicePhase('speaking');
+          } else if (engineRef.current === 'live' && !isPausedRef.current && !isReconnectingRef.current) {
+            setVoicePhase('listening');
+          }
+        },
+        onError: (msg) => {
+          if (isOpenRef.current && !isReconnectingRef.current) {
+            setErrorHint(msg);
+          }
+        },
+      });
+
+      liveCtrlRef.current = controller;
+      setEngineState('live');
+      return true;
+    },
+    [finalizeDanglingDrafts, setEngineState, setVoicePhase]
+  );
+
+  const scheduleLiveReconnect = useCallback(
+    (reason: 'close' | 'goAway' | 'manual') => {
+      if (!isOpenRef.current || isPausedRef.current) return;
+      if (isReconnectingRef.current) return;
+
+      if (reason === 'manual') {
+        reconnectAttemptsRef.current = 0;
+        isManualCloseRef.current = false;
+      }
+
+      if (reconnectAttemptsRef.current >= 5) {
+        setEngineState('idle');
+        setVoicePhase('idle');
+        setLiveDisconnected(true);
+        setErrorHint('Kết nối thoại tạm ngắt. Con bấm "Kết nối lại" để tiếp tục nói chuyện cùng Thầy nhé.');
+        return;
+      }
+
+      isReconnectingRef.current = true;
+      setLiveDisconnected(false);
+      finalizeDanglingDrafts();
+
+      if (liveCtrlRef.current) {
+        const old = liveCtrlRef.current;
+        liveCtrlRef.current = null;
+        // Temporarily mark manual while rotating socket so old.onclose doesn't double-schedule
+        isManualCloseRef.current = true;
+        try {
+          old.close();
+        } catch {
+          // ignore
+        }
+        isManualCloseRef.current = false;
+      }
+
+      const attempt = reconnectAttemptsRef.current;
+      reconnectAttemptsRef.current = attempt + 1;
+      const delayMs = reason === 'goAway' || reason === 'manual' ? 200 : [450, 1100, 2200, 3500, 5000][attempt] ?? 3000;
+
+      setVoicePhase('connecting');
+      setErrorHint(null);
+
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+      }
+      reconnectTimerRef.current = window.setTimeout(async () => {
+        reconnectTimerRef.current = null;
+        if (!isOpenRef.current || isManualCloseRef.current || isPausedRef.current) {
+          isReconnectingRef.current = false;
+          return;
+        }
+        const playbackCtx = ensurePlaybackCtx();
+        const { stream } = await ensureMicStream();
+        if (!isOpenRef.current || !stream) {
+          isReconnectingRef.current = false;
+          setEngineState('idle');
+          setVoicePhase('idle');
+          setLiveDisconnected(true);
+          return;
+        }
+        try {
+          await connectLiveStream(stream, playbackCtx, true);
+          isReconnectingRef.current = false;
+        } catch {
+          // If resumeHandle expired, drop it once and retry fresh keeping recentTurns context
+          if (resumeHandleRef.current) {
+            resumeHandleRef.current = null;
+            try {
+              await connectLiveStream(stream, playbackCtx, true);
+              isReconnectingRef.current = false;
+              return;
+            } catch {
+              // Fall through to scheduled retry
+            }
+          }
+          isReconnectingRef.current = false;
+          scheduleLiveReconnectRef.current('close');
+        }
+      }, delayMs);
+    },
+    [connectLiveStream, ensureMicStream, ensurePlaybackCtx, finalizeDanglingDrafts, setEngineState, setVoicePhase]
+  );
+
+  useEffect(() => {
+    scheduleLiveReconnectRef.current = scheduleLiveReconnect;
+  }, [scheduleLiveReconnect]);
+
   const startConversation = useCallback(async () => {
     if (!isOpenRef.current) return;
     stopAll();
+    isManualCloseRef.current = false;
     isPausedRef.current = false;
     setIsPaused(false);
+    setLiveDisconnected(false);
     setErrorHint(null);
     setVoiceNotice(null);
     setTranscript('');
@@ -832,73 +1143,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     }
 
     try {
-      const controller = await connectGeminiLiveMonkSession({
-        voiceName: MALE_VOICE_NAME,
-        systemInstruction: buildMonkLiveSystemInstruction(focusAreaRef.current),
-        initialGreetingPrompt:
-          'Chào ngắn đúng 1 câu tiếng Việt ấm áp như vị sư hiền từ vừa mở lời lắng nghe: "A Di Đà Phật, con ngồi xuống thong thả, có chuyện gì cứ kể Thầy nghe nhé." Không đọc dấu ngoặc kép.',
-        focusArea: focusAreaRef.current,
-        clientApiKey,
-        playbackCtx,
-        inputCtx: playbackCtx,
-        micStream: stream,
-        onStatus: (st) => {
-          if (!isOpenRef.current) return;
-          if (st === 'live') {
-            setEngineState('live');
-            setVoicePhase('listening');
-          } else if (st === 'closed' && engineRef.current === 'live') {
-            setEngineState('idle');
-            setVoicePhase('idle');
-          }
-        },
-        onUserLevel: (lvl) => {
-          if (isOpenRef.current) setMicLevel(lvl);
-        },
-        onUserTranscript: (chunk, final) => {
-          if (!isOpenRef.current) return;
-          if (chunk) {
-            liveUserDraftRef.current = `${liveUserDraftRef.current}${chunk}`;
-            setTranscript(liveUserDraftRef.current.trim());
-          }
-          if (final && liveUserDraftRef.current.trim()) {
-            const text = liveUserDraftRef.current.trim();
-            liveUserDraftRef.current = '';
-            setTranscript('');
-            setLastUserText(text);
-            onAppendTurnRef.current?.('user', text);
-          }
-        },
-        onAiTranscript: (chunk, final) => {
-          if (!isOpenRef.current) return;
-          if (chunk) {
-            if (!liveAiDraftRef.current) {
-              isFollowingSubtitleRef.current = true;
-            }
-            liveAiDraftRef.current = `${liveAiDraftRef.current}${chunk}`;
-            setSpokenSubtitle(liveAiDraftRef.current.trim());
-          }
-          if (final && liveAiDraftRef.current.trim()) {
-            const reply = liveAiDraftRef.current.trim();
-            liveAiDraftRef.current = '';
-            setSpokenSubtitle(reply);
-            onAppendTurnRef.current?.('assistant', reply);
-          }
-        },
-        onAiSpeaking: (speaking) => {
-          if (!isOpenRef.current) return;
-          if (speaking) {
-            setVoicePhase('speaking');
-          } else if (engineRef.current === 'live' && !isPausedRef.current) {
-            setVoicePhase('listening');
-          }
-        },
-        onError: (msg) => {
-          if (isOpenRef.current) setErrorHint(msg);
-        },
-      });
-      liveCtrlRef.current = controller;
-      setEngineState('live');
+      await connectLiveStream(stream, playbackCtx, false);
     } catch (err) {
       if (!isOpenRef.current) return;
       if (err instanceof Error && err.message === MISSING_GEMINI_KEY_ERROR) {
@@ -909,9 +1154,9 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       await startHttpFallbackMode(stream, playbackCtx, false);
     }
   }, [
+    connectLiveStream,
     ensureMicStream,
     ensurePlaybackCtx,
-    setEngineState,
     setVoicePhase,
     startHttpFallbackMode,
     startLocalFallback,
@@ -972,6 +1217,12 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       void handleLocalUserQuery(transcript.trim());
       return;
     }
+    if (liveDisconnected) {
+      isPausedRef.current = false;
+      setIsPaused(false);
+      scheduleLiveReconnect('manual');
+      return;
+    }
     if (isPaused || phase === 'idle') {
       isPausedRef.current = false;
       setIsPaused(false);
@@ -985,6 +1236,11 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     const nextPaused = !isPaused;
     isPausedRef.current = nextPaused;
     setIsPaused(nextPaused);
+
+    if (liveDisconnected && !nextPaused) {
+      scheduleLiveReconnect('manual');
+      return;
+    }
 
     if (engineRef.current === 'live') {
       liveCtrlRef.current?.setMuted(nextPaused);
@@ -1067,7 +1323,9 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
   const statusText =
     phase === 'connecting'
-      ? 'Đang kết nối trực tiếp với Thầy...'
+      ? isReconnectingRef.current
+        ? 'Đang tự nối lại với Thầy...'
+        : 'Đang kết nối trực tiếp với Thầy...'
       : phase === 'listening'
       ? wasInterrupted
         ? 'Thầy dừng lại lắng nghe con...'
@@ -1080,6 +1338,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       ? 'Thầy đang nghĩ câu trả lời...'
       : phase === 'speaking'
       ? 'Thầy đang nói — con cứ nói chen vào để ngắt lời'
+      : liveDisconnected
+      ? 'Kết nối tạm gián đoạn — bấm Kết nối lại'
       : isPaused
       ? 'Đã tạm dừng micro'
       : 'Nhập lời tâm sự bên dưới để nói cùng Thầy';
@@ -1302,7 +1562,23 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
         {/* Quiet Minimal Secondary Controls */}
         <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
-          {canPauseMic && (
+          {liveDisconnected && (
+            <button
+              type="button"
+              onClick={() => {
+                unlockSpeechAudio();
+                isPausedRef.current = false;
+                setIsPaused(false);
+                scheduleLiveReconnect('manual');
+              }}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#B98E43] text-[#231812] text-xs font-bold shadow-md transition-all cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>Kết nối lại</span>
+            </button>
+          )}
+
+          {canPauseMic && !liveDisconnected && (
             <button
               type="button"
               onClick={handleTogglePause}
