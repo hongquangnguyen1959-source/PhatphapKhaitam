@@ -129,7 +129,7 @@ export function generateNaturalMonkReply(
     });
 
   // 1. Emotional sharing FIRST (natural human empathy even if user says "thầy ơi")
-  if (has('buon', 'muon khoc', 'met moi', 'ap luc', 'stress', 'co don', 'chan nan', 'be tac', 'tuyet vong', 'mat ngu', 'lo au', 'so hai', 'khoc')) {
+  if (has('buon', 'muon khoc', 'met', 'hoi met', 'met moi', 'kiet suc', 'duoi suc', 'ap luc', 'stress', 'co don', 'chan nan', 'be tac', 'tuyet vong', 'mat ngu', 'lo au', 'so hai', 'khoc')) {
     const full = getTailoredDiscourse(raw, focusArea, history);
     const reply =
       'Thầy nghe ra giọng con đang nặng lòng lắm rồi. Không sao đâu con, ai sống giữa đời cũng có lúc mệt nhoài như thế, con đừng tự trách mình yếu đuối nhé. Trong Tâm Kinh có nhắc: tâm không vướng bận thì không còn sợ hãi; mấy nỗi buồn này giống như mây trôi ngang trời thôi, rồi cũng sẽ tan. Giờ con hít vào thật êm, thở ra chậm một hơi, rồi kể Thầy nghe chuyện gì đang làm con buồn nhất đi?';

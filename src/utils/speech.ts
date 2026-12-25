@@ -1,15 +1,96 @@
-// Master Buddhist Dharma Speech Synthesizer & Clear Male Voice DSP
-// Single clean, natural, easy-to-hear Vietnamese MALE voice:
-// - Uses native Vietnamese male browser voice when available (e.g., Microsoft NamMinh on Edge).
-// - Otherwise uses /api/tts MP3 with high-accuracy WSOLA pitch/formant shift (step=1, 32ms window)
-//   and clarity-focused monastic EQ (zero reverb mud, crisp Vietnamese diction).
-// - Falls back cleanly to chunked browser SpeechSynthesis with clear male pitch.
+// Master Buddhist Dharma Speech Synthesizer — Genuine Native Vietnamese MALE Voice Only
+// - Strictly selects verified native Vietnamese male voices (Microsoft NamMinh, Android/ChromeOS
+//   Google Tiếng Việt 3/5 [vi-vn-x-vie / vi-vn-x-gft], Microsoft An).
+// - Inspects BOTH voice.name and voice.voiceURI (Android Chrome often hides gender ID in voiceURI).
+// - Plays native male voices at natural pitch=1.0, rate=0.96 with zero pitch shifting or heavy DSP.
+// - Never falls back to or pitch-shifts female voices.
+// - Optionally plays genuine server-side male TTS (Azure/Google Cloud/FPT) if configured via env.
 
 let activeSource: AudioBufferSourceNode | null = null;
 let activeAudioCtx: AudioContext | null = null;
 let activeAbortController: AbortController | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesListenerAttached = false;
+let serverHasNoMaleVoice = false;
 let playbackGeneration = 0;
+
+export interface VoiceLike {
+  name: string;
+  voiceURI?: string;
+  lang: string;
+}
+
+export const NO_MALE_VOICE_MESSAGE =
+  'Trình duyệt hiện chưa có giọng nam tiếng Việt tự nhiên (ứng dụng không dùng giọng nữ chỉnh trầm). Hãy mở bằng Microsoft Edge (giọng NamMinh) hoặc bật giọng nam Tiếng Việt 3/5 trong Google Speech trên Android để nghe giọng Thầy; lời Thầy vẫn hiển thị đầy đủ trên màn hình.';
+
+const FEMALE_VOICE_PATTERNS: RegExp[] = [
+  /hoaimy/i,
+  /hoai\s*my/i,
+  /\blinh\b/i,
+  /\bmai\b/i,
+  /\bfemale\b/i,
+  /\bwoman\b/i,
+  /\bnữ\b/i,
+  /(?:^|[\s_-])nu(?:$|[\s_-])/i,
+  /vi-vn-x-vic/i,
+  /vi-vn-x-vid/i,
+  /vi-vn-x-vif/i,
+  /vi-vn-language/i,
+  /(?:tiếng|tieng)\s*việt\s*(?:1|2|4)\b/i,
+  /vietnamese\s*(?:1|2|4)\b/i,
+];
+
+const MALE_VOICE_PRIORITY: Array<{ pattern: RegExp; score: number }> = [
+  { pattern: /microsoft\s+namminh/i, score: 100 },
+  { pattern: /\bnamminh\b|\bnam\s*minh\b/i, score: 96 },
+  { pattern: /vi-vn-x-vie-network/i, score: 92 },
+  { pattern: /(?:tiếng|tieng)\s*việt\s*3.*(?:network|natural)|vietnamese\s*3.*(?:network|natural)/i, score: 90 },
+  { pattern: /vi-vn-x-vie-local|vi-vn-x-vie\b/i, score: 86 },
+  { pattern: /(?:tiếng|tieng)\s*việt\s*3\b|vietnamese\s*3\b/i, score: 85 },
+  { pattern: /vi-vn-x-gft-network/i, score: 84 },
+  { pattern: /(?:tiếng|tieng)\s*việt\s*5.*(?:network|natural)|vietnamese\s*5.*(?:network|natural)/i, score: 82 },
+  { pattern: /vi-vn-x-gft-local|vi-vn-x-gft\b/i, score: 80 },
+  { pattern: /(?:tiếng|tieng)\s*việt\s*5\b|vietnamese\s*5\b/i, score: 78 },
+  { pattern: /microsoft\s+an\b/i, score: 72 },
+  { pattern: /vi-vn-(?:neural2|wavenet|standard)-d\b/i, score: 70 },
+  { pattern: /\bleminh\b|\bminhquang\b|\bgia\s*huy\b/i, score: 66 },
+  // Strict word boundaries so "vietnam" / "vietnamese" NEVER false-matches "nam"
+  { pattern: /(?:^|[\s_-])(?:male|nam|man)(?:$|[\s_-])/i, score: 60 },
+];
+
+/**
+ * Pure voice selector: returns the highest-ranked verified native Vietnamese MALE voice,
+ * or null if none is available. Never returns a female or ambiguous voice.
+ */
+export function selectVietnameseMaleVoice<T extends VoiceLike>(voices: T[]): T | null {
+  const viVoices = voices.filter(
+    (v) => v.lang.toLowerCase().startsWith('vi') || v.lang.toUpperCase().includes('VN')
+  );
+  if (viVoices.length === 0) return null;
+
+  let best: { voice: T; score: number } | null = null;
+
+  for (const voice of viVoices) {
+    const descriptor = `${voice.name || ''} ${voice.voiceURI || ''}`.toLowerCase();
+
+    if (FEMALE_VOICE_PATTERNS.some((re) => re.test(descriptor))) {
+      continue;
+    }
+
+    let score = 0;
+    for (const candidate of MALE_VOICE_PRIORITY) {
+      if (candidate.pattern.test(descriptor)) {
+        score = Math.max(score, candidate.score);
+      }
+    }
+
+    if (score > 0 && (!best || score > best.score)) {
+      best = { voice, score };
+    }
+  }
+
+  return best ? best.voice : null;
+}
 
 function getAudioContext(): AudioContext {
   if (!activeAudioCtx) {
@@ -36,10 +117,32 @@ export function unlockSpeechAudio(): void {
   }
   if ('speechSynthesis' in window) {
     try {
-      window.speechSynthesis.getVoices();
+      ensureVoicesListener();
+      const loaded = window.speechSynthesis.getVoices();
+      if (loaded.length > 0) cachedVoices = loaded;
     } catch {
       // Ignore
     }
+  }
+}
+
+function ensureVoicesListener(): void {
+  if (voicesListenerAttached || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return;
+  }
+  voicesListenerAttached = true;
+  const onVoicesChanged = () => {
+    try {
+      const updated = window.speechSynthesis.getVoices();
+      if (updated.length > 0) cachedVoices = updated;
+    } catch {
+      // Ignore
+    }
+  };
+  if (typeof window.speechSynthesis.addEventListener === 'function') {
+    window.speechSynthesis.addEventListener('voiceschanged', onVoicesChanged);
+  } else {
+    window.speechSynthesis.onvoiceschanged = onVoicesChanged;
   }
 }
 
@@ -50,6 +153,8 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
       return;
     }
 
+    ensureVoicesListener();
+
     const voices = window.speechSynthesis.getVoices();
     if (voices.length > 0) {
       cachedVoices = voices;
@@ -57,16 +162,22 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
       return;
     }
 
-    const onVoices = () => {
-      const updated = window.speechSynthesis.getVoices();
-      cachedVoices = updated;
-      resolve(updated);
+    let settled = false;
+    const finish = (list: SpeechSynthesisVoice[]) => {
+      if (settled) return;
+      settled = true;
+      if (list.length > 0) cachedVoices = list;
+      resolve(list);
     };
-    window.speechSynthesis.onvoiceschanged = onVoices;
+
+    const onReady = () => finish(window.speechSynthesis.getVoices());
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', onReady, { once: true });
+    }
 
     setTimeout(() => {
-      resolve(window.speechSynthesis.getVoices());
-    }, 350);
+      finish(window.speechSynthesis.getVoices());
+    }, 600);
   });
 }
 
@@ -74,41 +185,34 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   loadVoices();
 }
 
-const KNOWN_FEMALE_VOICE_HINTS = ['hoaimy', 'hoai my', 'linh', 'mai', 'female', 'nu ', 'nữ', 'woman'];
-const KNOWN_MALE_VOICE_HINTS = ['namminh', 'nam minh', 'nam', 'male', 'minh', 'man', 'tuan', 'tuấn', 'hung', 'hùng', 'an '];
-
 /**
- * Finds best available Vietnamese voice on client, strictly prioritizing MALE voices.
+ * Finds best available verified native Vietnamese MALE voice on the client.
+ * Returns { voice: null, isNativeMale: false } when no genuine male voice exists.
  */
 export async function getVietnameseMaleVoice(): Promise<{
   voice: SpeechSynthesisVoice | null;
   isNativeMale: boolean;
 }> {
-  const voices = cachedVoices.length > 0 ? cachedVoices : await loadVoices();
-  const viVoices = voices.filter(
-    (v) => v.lang.toLowerCase().startsWith('vi') || v.lang.toUpperCase().includes('VN')
-  );
+  const voices =
+    typeof window !== 'undefined' && 'speechSynthesis' in window
+      ? window.speechSynthesis.getVoices().length > 0
+        ? window.speechSynthesis.getVoices()
+        : cachedVoices.length > 0
+        ? cachedVoices
+        : await loadVoices()
+      : [];
 
-  if (viVoices.length === 0) return { voice: null, isNativeMale: false };
+  if (voices.length > 0) cachedVoices = voices;
 
-  const explicitMale = viVoices.find((v) => {
-    const n = v.name.toLowerCase();
-    return KNOWN_MALE_VOICE_HINTS.some((h) => n.includes(h)) && !KNOWN_FEMALE_VOICE_HINTS.some((f) => n.includes(f));
-  });
-  if (explicitMale) {
-    return { voice: explicitMale, isNativeMale: true };
+  const maleVoice = selectVietnameseMaleVoice(voices);
+  if (maleVoice) {
+    return { voice: maleVoice, isNativeMale: true };
   }
-
-  const neutral = viVoices.find((v) => {
-    const n = v.name.toLowerCase();
-    return !KNOWN_FEMALE_VOICE_HINTS.some((f) => n.includes(f));
-  });
-
-  return { voice: neutral || viVoices[0], isNativeMale: false };
+  return { voice: null, isNativeMale: false };
 }
 
 /**
- * Prepares discourse text with calm natural pauses and clean pronunciation.
+ * Prepares discourse text with calm natural punctuation flow and clean pronunciation.
  */
 export function prepareBuddhistDiscourseText(text: string): string {
   return (text || '')
@@ -123,11 +227,13 @@ export function prepareBuddhistDiscourseText(text: string): string {
     .replace(/\bHT\b/g, 'Hòa Thượng')
     .replace(/\bĐs\b/g, 'Đại Sư')
     .replace(/\bvs\b/g, 'và')
-    .replace(/:\s*/g, '. ')
+    .replace(/:\s*\n/g, '. ')
+    .replace(/:\s+/g, ', ')
     .replace(/\n\n+/g, '. ')
     .replace(/\n/g, '. ')
     .replace(/\.{2,}/g, '.')
-    .replace(/\s+\./g, '.')
+    .replace(/,\s*\./g, '.')
+    .replace(/\s+([,.!?])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -151,7 +257,7 @@ export function buildSpokenSummary(markdownText: string, maxChars = 520): string
   return out.trim() || cleaned.slice(0, maxChars).trim();
 }
 
-function splitIntoSpeechChunks(text: string, maxLen = 175): string[] {
+function splitIntoSpeechChunks(text: string, maxLen = 210): string[] {
   const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
   const chunks: string[] = [];
   let current = '';
@@ -185,103 +291,11 @@ function splitIntoSpeechChunks(text: string, maxLen = 175): string[] {
 }
 
 /**
- * Phase-coherent WSOLA time-stretcher (mono Float32Array).
- * Full-resolution correlation (step=1) with 32ms Hann window keeps Vietnamese tones crisp.
- * Stretching by (pitchFactor / targetTempo) and playing at `pitchFactor` shifts both
- * F0 and vocal-tract formants cleanly into a clear natural male register at human speed.
+ * Plays genuine server-synthesized male audio cleanly with ZERO pitch shifting or distortion.
  */
-export function wsolaTimeStretch(
-  input: Float32Array,
-  sampleRate: number,
-  stretchFactor: number
-): Float32Array {
-  if (!input.length || Math.abs(stretchFactor - 1) < 0.02) {
-    return input;
-  }
-
-  const winSize = Math.max(256, Math.round(sampleRate * 0.032)); // 32ms Hann window for crisp diction
-  const synHop = Math.max(128, Math.round(winSize / 2)); // 50% overlap -> smooth unity sum
-  const searchRadius = Math.max(64, Math.round(sampleRate * 0.01)); // ±10ms phase-alignment window
-
-  if (input.length <= winSize + searchRadius) {
-    return input;
-  }
-
-  const outLength = Math.max(winSize, Math.round(input.length * stretchFactor));
-  const output = new Float32Array(outLength + winSize);
-  const norm = new Float32Array(outLength + winSize);
-
-  const hann = new Float32Array(winSize);
-  for (let i = 0; i < winSize; i++) {
-    hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / winSize));
-  }
-
-  for (let i = 0; i < winSize; i++) {
-    output[i] = input[i] * hann[i];
-    norm[i] = hann[i];
-  }
-
-  let prevInPos = 0;
-  let outPos = synHop;
-  const compareLen = synHop;
-
-  while (outPos + winSize < output.length) {
-    const targetInPos = Math.round(outPos / stretchFactor);
-    if (targetInPos + winSize >= input.length) break;
-
-    const refPos = prevInPos + synHop;
-    let bestInPos = targetInPos;
-
-    if (refPos + compareLen < input.length) {
-      const start = Math.max(0, targetInPos - searchRadius);
-      const end = Math.min(input.length - winSize, targetInPos + searchRadius);
-
-      let bestScore = -Infinity;
-      for (let cand = start; cand <= end; cand++) {
-        let dot = 0;
-        let energyRef = 0;
-        let energyCand = 0;
-        for (let i = 0; i < compareLen; i++) {
-          const r = input[refPos + i];
-          const c = input[cand + i];
-          dot += r * c;
-          energyRef += r * r;
-          energyCand += c * c;
-        }
-        const denom = Math.sqrt(energyRef * energyCand) + 1e-8;
-        const score = dot / denom;
-        if (score > bestScore) {
-          bestScore = score;
-          bestInPos = cand;
-        }
-      }
-    }
-
-    for (let i = 0; i < winSize; i++) {
-      const w = hann[i];
-      output[outPos + i] += input[bestInPos + i] * w;
-      norm[outPos + i] += w;
-    }
-
-    prevInPos = bestInPos;
-    outPos += synHop;
-  }
-
-  const finalLen = Math.min(outLength, outPos + synHop);
-  const result = new Float32Array(finalLen);
-  for (let i = 0; i < finalLen; i++) {
-    result[i] = norm[i] > 1e-5 ? output[i] / norm[i] : output[i];
-  }
-  return result;
-}
-
-/**
- * Plays audio stream using ONE clear, natural, easy-to-hear male voice profile (dry signal, zero muddy reverb).
- */
-async function playAudioBufferAsClearMale(
+async function playNaturalMaleAudioBuffer(
   arrayBuffer: ArrayBuffer,
   generation: number,
-  isFemaleSource: boolean,
   onStart?: () => void,
   onEnd?: () => void,
   onError?: () => void
@@ -292,67 +306,10 @@ async function playAudioBufferAsClearMale(
 
     if (generation !== playbackGeneration) return;
 
-    // Clear, unmistakable adult male register without heaviness or metallic artifacts
-    const pitchFactor = isFemaleSource ? 0.68 : 0.97; // ~-6.7 semitones for female TTS -> crisp natural male
-    const targetTempo = isFemaleSource ? 0.97 : 0.96; // Easy-to-follow human conversational pace
-    const stretchFactor = pitchFactor / targetTempo;
-
-    const monoIn = decoded.getChannelData(0);
-    const stretched = wsolaTimeStretch(monoIn, decoded.sampleRate, stretchFactor);
-
-    const outBuffer = ctx.createBuffer(1, stretched.length, decoded.sampleRate);
-    outBuffer.getChannelData(0).set(stretched);
-
     const source = ctx.createBufferSource();
-    source.buffer = outBuffer;
-    source.playbackRate.value = pitchFactor;
-
-    // Clean vocal-clarity EQ (easy to hear on phone & laptop speakers)
-    const highpass = ctx.createBiquadFilter();
-    highpass.type = 'highpass';
-    highpass.frequency.setValueAtTime(85, ctx.currentTime);
-
-    const chestWarmth = ctx.createBiquadFilter();
-    chestWarmth.type = 'lowshelf';
-    chestWarmth.frequency.setValueAtTime(150, ctx.currentTime);
-    chestWarmth.gain.setValueAtTime(isFemaleSource ? 2.5 : 1.5, ctx.currentTime);
-
-    const mudCut = ctx.createBiquadFilter();
-    mudCut.type = 'peaking';
-    mudCut.frequency.setValueAtTime(380, ctx.currentTime);
-    mudCut.Q.setValueAtTime(1.1, ctx.currentTime);
-    mudCut.gain.setValueAtTime(-2.5, ctx.currentTime);
-
-    const clarityBoost = ctx.createBiquadFilter();
-    clarityBoost.type = 'peaking';
-    clarityBoost.frequency.setValueAtTime(2600, ctx.currentTime);
-    clarityBoost.Q.setValueAtTime(1.0, ctx.currentTime);
-    clarityBoost.gain.setValueAtTime(3.6, ctx.currentTime);
-
-    const airShelf = ctx.createBiquadFilter();
-    airShelf.type = 'highshelf';
-    airShelf.frequency.setValueAtTime(4800, ctx.currentTime);
-    airShelf.gain.setValueAtTime(0.6, ctx.currentTime);
-
-    // Subtle peak compressor so quiet & loud syllables stay evenly audible
-    const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.setValueAtTime(-20, ctx.currentTime);
-    compressor.knee.setValueAtTime(18, ctx.currentTime);
-    compressor.ratio.setValueAtTime(3.5, ctx.currentTime);
-    compressor.attack.setValueAtTime(0.006, ctx.currentTime);
-    compressor.release.setValueAtTime(0.14, ctx.currentTime);
-
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(1.18, ctx.currentTime);
-
-    source.connect(highpass);
-    highpass.connect(chestWarmth);
-    chestWarmth.connect(mudCut);
-    mudCut.connect(clarityBoost);
-    clarityBoost.connect(airShelf);
-    airShelf.connect(compressor);
-    compressor.connect(masterGain);
-    masterGain.connect(ctx.destination);
+    source.buffer = decoded;
+    source.playbackRate.value = 1.0;
+    source.connect(ctx.destination);
 
     source.onended = () => {
       if (activeSource === source) activeSource = null;
@@ -378,10 +335,13 @@ export interface SpeakOptions {
   alreadySpoken?: boolean;
   /** Maximum characters to speak. */
   maxChars?: number;
+  /** Called when neither browser nor server offers a genuine native Vietnamese male voice. */
+  onNoMaleVoice?: (message: string) => void;
 }
 
 /**
- * Main Speech Function: Always speaks in ONE clear, natural, easy-to-hear Vietnamese male voice.
+ * Speaks strictly in a genuine native Vietnamese MALE voice at natural pitch (1.0) & calm pace.
+ * Never pitch-shifts or falls back to a female voice.
  */
 export async function speakBuddhistMaster(
   text: string,
@@ -404,74 +364,86 @@ export async function speakBuddhistMaster(
     return;
   }
 
-  // 1. Prefer genuine native Vietnamese male voice directly if the browser provides one (e.g. Edge NamMinh)
+  // 1. Prefer verified native Vietnamese male voice directly in the browser (zero latency, crisp, natural)
   const native = await getVietnameseMaleVoice();
   if (generation !== playbackGeneration) return;
   if (native.isNativeMale && native.voice) {
-    fallbackLocalSpeech(preparedText, generation, onStart, onEnd, onError);
+    speakWithNativeMaleVoice(preparedText, native.voice, generation, onStart, onEnd, onError);
     return;
   }
 
-  const ttsLimit = options?.maxChars ?? 680;
+  // 2. Otherwise check /api/tts strictly for a GENUINE server-side male voice (Azure/Google Cloud/FPT)
+  if (!serverHasNoMaleVoice) {
+    const ttsLimit = options?.maxChars ?? 680;
+    try {
+      const controller = new AbortController();
+      activeAbortController = controller;
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const response = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({ text: preparedText.slice(0, ttsLimit) }),
+      });
+      clearTimeout(timeoutId);
+      if (activeAbortController === controller) activeAbortController = null;
 
-  // 2. Fetch /api/tts audio and apply crisp, natural male conversion
-  try {
-    const controller = new AbortController();
-    activeAbortController = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
-    const response = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({ text: preparedText.slice(0, ttsLimit) }),
-    });
-    clearTimeout(timeoutId);
-    if (activeAbortController === controller) activeAbortController = null;
-
-    if (generation !== playbackGeneration) return;
-
-    const contentType = response.headers.get('content-type') || '';
-    if (response.ok && contentType.includes('application/json')) {
-      const data = await response.json();
       if (generation !== playbackGeneration) return;
 
-      if (data?.audioUrl && typeof data.audioUrl === 'string' && data.audioUrl.includes(',')) {
-        const isFemaleSource = data.voice !== 'vi-VN-NamMinhNeural' && data.sourceGender !== 'male';
-        const base64 = data.audioUrl.split(',')[1];
-        const binaryString = window.atob(base64);
-        const len = binaryString.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-          bytes[i] = binaryString.charCodeAt(i);
+      const contentType = response.headers.get('content-type') || '';
+      if (response.ok && contentType.includes('application/json')) {
+        const data = await response.json();
+        if (generation !== playbackGeneration) return;
+
+        if (
+          data?.sourceGender === 'male' &&
+          data?.audioUrl &&
+          typeof data.audioUrl === 'string' &&
+          data.audioUrl.includes(',')
+        ) {
+          const base64 = data.audioUrl.split(',')[1];
+          const binaryString = window.atob(base64);
+          const bytes = new Uint8Array(binaryString.length);
+          for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+          }
+
+          await playNaturalMaleAudioBuffer(
+            bytes.buffer,
+            generation,
+            onStart,
+            onEnd,
+            () => {
+              if (generation === playbackGeneration) {
+                onError?.();
+              }
+            }
+          );
+          return;
         }
 
-        await playAudioBufferAsClearMale(
-          bytes.buffer,
-          generation,
-          isFemaleSource,
-          onStart,
-          onEnd,
-          () => {
-            if (generation === playbackGeneration) {
-              fallbackLocalSpeech(preparedText, generation, onStart, onEnd, onError);
-            }
-          }
-        );
-        return;
+        if (data?.noNativeMaleVoice) {
+          serverHasNoMaleVoice = true;
+        }
       }
+    } catch {
+      if (generation !== playbackGeneration) return;
     }
-  } catch {
-    if (generation !== playbackGeneration) return;
   }
 
   if (generation !== playbackGeneration) return;
 
-  // 3. Offline fallback: chunked browser SpeechSynthesis tuned to a clear male register
-  fallbackLocalSpeech(preparedText, generation, onStart, onEnd, onError);
+  // 3. Do NOT fall back to a female voice. Inform caller honestly instead.
+  if (options?.onNoMaleVoice) {
+    options.onNoMaleVoice(NO_MALE_VOICE_MESSAGE);
+  } else {
+    onError?.();
+  }
 }
 
-async function fallbackLocalSpeech(
+function speakWithNativeMaleVoice(
   text: string,
+  voice: SpeechSynthesisVoice,
   generation: number,
   onStart?: () => void,
   onEnd?: () => void,
@@ -483,10 +455,8 @@ async function fallbackLocalSpeech(
   }
 
   window.speechSynthesis.cancel();
-  const { voice, isNativeMale } = await getVietnameseMaleVoice();
-  if (generation !== playbackGeneration) return;
 
-  const chunks = splitIntoSpeechChunks(text, 175);
+  const chunks = splitIntoSpeechChunks(text, 210);
   if (chunks.length === 0) {
     onEnd?.();
     return;
@@ -494,9 +464,6 @@ async function fallbackLocalSpeech(
 
   let index = 0;
   let started = false;
-
-  const pitch = isNativeMale ? 0.94 : 0.68;
-  const rate = isNativeMale ? 0.96 : 0.94;
 
   const speakNext = () => {
     if (generation !== playbackGeneration) return;
@@ -506,10 +473,11 @@ async function fallbackLocalSpeech(
     }
 
     const utterance = new SpeechSynthesisUtterance(chunks[index++]);
-    utterance.lang = 'vi-VN';
-    if (voice) utterance.voice = voice;
-    utterance.pitch = pitch;
-    utterance.rate = rate;
+    utterance.lang = voice.lang || 'vi-VN';
+    utterance.voice = voice;
+    // Natural unedited male register — zero pitch-shift artifacts
+    utterance.pitch = 1.0;
+    utterance.rate = 0.96;
     utterance.volume = 1.0;
 
     utterance.onstart = () => {
