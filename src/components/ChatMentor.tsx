@@ -4,7 +4,7 @@ import { getQuestionsForFocusArea } from '../data/scriptures';
 import { getTailoredDiscourse } from '../utils/fallbackDiscourse';
 import { generateNaturalMonkReply } from '../utils/naturalMonkReply';
 import { getChapterForCitation } from '../utils/scriptureMatcher';
-import { MonkVoicePreset, speakBuddhistMaster, stopSpeaking, unlockSpeechAudio } from '../utils/speech';
+import { speakBuddhistMaster, stopSpeaking, unlockSpeechAudio } from '../utils/speech';
 import { LiveVoiceSanctuary } from './LiveVoiceSanctuary';
 import { 
   Mic,
@@ -395,19 +395,12 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       return;
     }
 
-    const saved = localStorage.getItem('khaitam_monk_voice_preset');
-    const preset: MonkVoicePreset =
-      saved === 'deep_monk' || saved === 'browser_male' || saved === 'warm_male'
-        ? saved
-        : 'warm_male';
-
     setSpeakingId(id);
     speakBuddhistMaster(
       text,
       () => setSpeakingId(id),
       () => setSpeakingId(null),
-      () => setSpeakingId(null),
-      { preset }
+      () => setSpeakingId(null)
     );
   };
 

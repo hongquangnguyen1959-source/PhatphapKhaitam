@@ -1,12 +1,9 @@
-// Master Buddhist Dharma Speech Synthesizer & Male Monk DSP Processor
-// Features:
-// - Genuine WSOLA time-stretch + pitch/formant lowering to turn female TTS into a calm,
-//   warm, natural Vietnamese MALE monk voice at human speaking pace (no slow-motion slur).
-// - Presets: 'warm_male' (Thầy Trung Niên Trầm Ấm), 'deep_monk' (Lão Tăng Sâu Lắng),
-//   and 'browser_male' (Ưu tiên giọng nam gốc của trình duyệt như Microsoft NamMinh).
-// - Generation-token cancellation & chunked SpeechSynthesis fallback.
-
-export type MonkVoicePreset = 'warm_male' | 'deep_monk' | 'browser_male';
+// Master Buddhist Dharma Speech Synthesizer & Clear Male Voice DSP
+// Single clean, natural, easy-to-hear Vietnamese MALE voice:
+// - Uses native Vietnamese male browser voice when available (e.g., Microsoft NamMinh on Edge).
+// - Otherwise uses /api/tts MP3 with high-accuracy WSOLA pitch/formant shift (step=1, 32ms window)
+//   and clarity-focused monastic EQ (zero reverb mud, crisp Vietnamese diction).
+// - Falls back cleanly to chunked browser SpeechSynthesis with clear male pitch.
 
 let activeSource: AudioBufferSourceNode | null = null;
 let activeAudioCtx: AudioContext | null = null;
@@ -94,7 +91,6 @@ export async function getVietnameseMaleVoice(): Promise<{
 
   if (viVoices.length === 0) return { voice: null, isNativeMale: false };
 
-  // 1. Explicit Vietnamese male voice (e.g. Microsoft NamMinh Online (Natural))
   const explicitMale = viVoices.find((v) => {
     const n = v.name.toLowerCase();
     return KNOWN_MALE_VOICE_HINTS.some((h) => n.includes(h)) && !KNOWN_FEMALE_VOICE_HINTS.some((f) => n.includes(f));
@@ -103,21 +99,12 @@ export async function getVietnameseMaleVoice(): Promise<{
     return { voice: explicitMale, isNativeMale: true };
   }
 
-  // 2. Any Vietnamese voice that isn't explicitly known female
   const neutral = viVoices.find((v) => {
     const n = v.name.toLowerCase();
     return !KNOWN_FEMALE_VOICE_HINTS.some((f) => n.includes(f));
   });
 
   return { voice: neutral || viVoices[0], isNativeMale: false };
-}
-
-/**
- * Checks whether the browser natively provides a real Vietnamese male voice (e.g., Edge NamMinh).
- */
-export async function hasNativeVietnameseMaleVoice(): Promise<boolean> {
-  const res = await getVietnameseMaleVoice();
-  return res.isNativeMale;
 }
 
 /**
@@ -199,9 +186,9 @@ function splitIntoSpeechChunks(text: string, maxLen = 175): string[] {
 
 /**
  * Phase-coherent WSOLA time-stretcher (mono Float32Array).
- * Stretching by (pitchFactor / targetTempo) and then playing back at `pitchFactor`
- * lowers BOTH fundamental pitch (F0) AND vocal-tract formants together while keeping
- * Vietnamese speaking speed calm and natural — creating a genuine warm male monk voice.
+ * Full-resolution correlation (step=1) with 32ms Hann window keeps Vietnamese tones crisp.
+ * Stretching by (pitchFactor / targetTempo) and playing at `pitchFactor` shifts both
+ * F0 and vocal-tract formants cleanly into a clear natural male register at human speed.
  */
 export function wsolaTimeStretch(
   input: Float32Array,
@@ -212,9 +199,9 @@ export function wsolaTimeStretch(
     return input;
   }
 
-  const winSize = Math.max(256, Math.round(sampleRate * 0.036)); // ~36ms Hann window
+  const winSize = Math.max(256, Math.round(sampleRate * 0.032)); // 32ms Hann window for crisp diction
   const synHop = Math.max(128, Math.round(winSize / 2)); // 50% overlap -> smooth unity sum
-  const searchRadius = Math.max(64, Math.round(sampleRate * 0.012)); // ±12ms correlation search
+  const searchRadius = Math.max(64, Math.round(sampleRate * 0.01)); // ±10ms phase-alignment window
 
   if (input.length <= winSize + searchRadius) {
     return input;
@@ -229,7 +216,6 @@ export function wsolaTimeStretch(
     hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / winSize));
   }
 
-  // Copy initial window
   for (let i = 0; i < winSize; i++) {
     output[i] = input[i] * hann[i];
     norm[i] = hann[i];
@@ -238,13 +224,11 @@ export function wsolaTimeStretch(
   let prevInPos = 0;
   let outPos = synHop;
   const compareLen = synHop;
-  const step = 2; // Subsample correlation by 2x for super-fast mobile processing
 
   while (outPos + winSize < output.length) {
     const targetInPos = Math.round(outPos / stretchFactor);
     if (targetInPos + winSize >= input.length) break;
 
-    // Natural continuation of previous frame to match phase
     const refPos = prevInPos + synHop;
     let bestInPos = targetInPos;
 
@@ -253,11 +237,11 @@ export function wsolaTimeStretch(
       const end = Math.min(input.length - winSize, targetInPos + searchRadius);
 
       let bestScore = -Infinity;
-      for (let cand = start; cand <= end; cand += step) {
+      for (let cand = start; cand <= end; cand++) {
         let dot = 0;
         let energyRef = 0;
         let energyCand = 0;
-        for (let i = 0; i < compareLen; i += step) {
+        for (let i = 0; i < compareLen; i++) {
           const r = input[refPos + i];
           const c = input[cand + i];
           dot += r * c;
@@ -291,64 +275,13 @@ export function wsolaTimeStretch(
   return result;
 }
 
-function getPresetParams(preset: MonkVoicePreset, isFemaleSource: boolean): {
-  pitchFactor: number;
-  targetTempo: number;
-  lowShelfGain: number;
-  highShelfGain: number;
-} {
-  if (!isFemaleSource) {
-    // Already a male neural voice (e.g. NamMinhNeural) — just warm subtly
-    return preset === 'deep_monk'
-      ? { pitchFactor: 0.92, targetTempo: 0.92, lowShelfGain: 3.0, highShelfGain: -1.5 }
-      : { pitchFactor: 0.96, targetTempo: 0.95, lowShelfGain: 2.0, highShelfGain: -0.5 };
-  }
-
-  // Converting female TTS (~225Hz) cleanly into warm Vietnamese male monk (~130–148Hz)
-  if (preset === 'deep_monk') {
-    return {
-      pitchFactor: 0.60, // ~-8.8 semitones (lão tăng trầm sâu)
-      targetTempo: 0.91,
-      lowShelfGain: 5.5,
-      highShelfGain: -3.2,
-    };
-  }
-  // 'warm_male' (default)
-  return {
-    pitchFactor: 0.66, // ~-7.2 semitones (nhà sư nam trầm ấm tự nhiên)
-    targetTempo: 0.94,
-    lowShelfGain: 4.5,
-    highShelfGain: -2.4,
-  };
-}
-
 /**
- * Generates a subtle warm wooden temple room impulse response for natural depth.
+ * Plays audio stream using ONE clear, natural, easy-to-hear male voice profile (dry signal, zero muddy reverb).
  */
-function createSubtleTempleReverb(ctx: AudioContext): ConvolverNode {
-  const duration = 0.42;
-  const len = Math.floor(ctx.sampleRate * duration);
-  const impulse = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const data = impulse.getChannelData(ch);
-    for (let i = 0; i < len; i++) {
-      const env = Math.pow(1 - i / len, 3.2);
-      data[i] = (Math.random() * 2 - 1) * env * 0.25;
-    }
-  }
-  const convolver = ctx.createConvolver();
-  convolver.buffer = impulse;
-  return convolver;
-}
-
-/**
- * Plays audio stream transformed into a warm, calm, dignified MALE Buddhist monk voice.
- */
-async function playAudioBufferAsMaleMonk(
+async function playAudioBufferAsClearMale(
   arrayBuffer: ArrayBuffer,
   generation: number,
   isFemaleSource: boolean,
-  preset: MonkVoicePreset,
   onStart?: () => void,
   onEnd?: () => void,
   onError?: () => void
@@ -359,12 +292,11 @@ async function playAudioBufferAsMaleMonk(
 
     if (generation !== playbackGeneration) return;
 
-    const { pitchFactor, targetTempo, lowShelfGain, highShelfGain } = getPresetParams(
-      preset,
-      isFemaleSource
-    );
-
+    // Clear, unmistakable adult male register without heaviness or metallic artifacts
+    const pitchFactor = isFemaleSource ? 0.68 : 0.97; // ~-6.7 semitones for female TTS -> crisp natural male
+    const targetTempo = isFemaleSource ? 0.97 : 0.96; // Easy-to-follow human conversational pace
     const stretchFactor = pitchFactor / targetTempo;
+
     const monoIn = decoded.getChannelData(0);
     const stretched = wsolaTimeStretch(monoIn, decoded.sampleRate, stretchFactor);
 
@@ -375,57 +307,52 @@ async function playAudioBufferAsMaleMonk(
     source.buffer = outBuffer;
     source.playbackRate.value = pitchFactor;
 
-    // Monastic Male Vocal EQ Chain
+    // Clean vocal-clarity EQ (easy to hear on phone & laptop speakers)
     const highpass = ctx.createBiquadFilter();
     highpass.type = 'highpass';
-    highpass.frequency.setValueAtTime(70, ctx.currentTime);
+    highpass.frequency.setValueAtTime(85, ctx.currentTime);
 
-    // Warm male chest resonance
-    const chestFilter = ctx.createBiquadFilter();
-    chestFilter.type = 'lowshelf';
-    chestFilter.frequency.setValueAtTime(165, ctx.currentTime);
-    chestFilter.gain.setValueAtTime(lowShelfGain, ctx.currentTime);
+    const chestWarmth = ctx.createBiquadFilter();
+    chestWarmth.type = 'lowshelf';
+    chestWarmth.frequency.setValueAtTime(150, ctx.currentTime);
+    chestWarmth.gain.setValueAtTime(isFemaleSource ? 2.5 : 1.5, ctx.currentTime);
 
-    // Slight mud cut for crisp Vietnamese tones
     const mudCut = ctx.createBiquadFilter();
     mudCut.type = 'peaking';
-    mudCut.frequency.setValueAtTime(420, ctx.currentTime);
+    mudCut.frequency.setValueAtTime(380, ctx.currentTime);
     mudCut.Q.setValueAtTime(1.1, ctx.currentTime);
-    mudCut.gain.setValueAtTime(-2.2, ctx.currentTime);
+    mudCut.gain.setValueAtTime(-2.5, ctx.currentTime);
 
-    // Vocal clarity presence
-    const presenceFilter = ctx.createBiquadFilter();
-    presenceFilter.type = 'peaking';
-    presenceFilter.frequency.setValueAtTime(2150, ctx.currentTime);
-    presenceFilter.Q.setValueAtTime(1.0, ctx.currentTime);
-    presenceFilter.gain.setValueAtTime(2.6, ctx.currentTime);
+    const clarityBoost = ctx.createBiquadFilter();
+    clarityBoost.type = 'peaking';
+    clarityBoost.frequency.setValueAtTime(2600, ctx.currentTime);
+    clarityBoost.Q.setValueAtTime(1.0, ctx.currentTime);
+    clarityBoost.gain.setValueAtTime(3.6, ctx.currentTime);
 
-    // Soften high female sheen/sibilance
-    const warmTopFilter = ctx.createBiquadFilter();
-    warmTopFilter.type = 'highshelf';
-    warmTopFilter.frequency.setValueAtTime(3800, ctx.currentTime);
-    warmTopFilter.gain.setValueAtTime(highShelfGain, ctx.currentTime);
+    const airShelf = ctx.createBiquadFilter();
+    airShelf.type = 'highshelf';
+    airShelf.frequency.setValueAtTime(4800, ctx.currentTime);
+    airShelf.gain.setValueAtTime(0.6, ctx.currentTime);
 
-    const dryGain = ctx.createGain();
-    dryGain.gain.setValueAtTime(1.08, ctx.currentTime);
+    // Subtle peak compressor so quiet & loud syllables stay evenly audible
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-20, ctx.currentTime);
+    compressor.knee.setValueAtTime(18, ctx.currentTime);
+    compressor.ratio.setValueAtTime(3.5, ctx.currentTime);
+    compressor.attack.setValueAtTime(0.006, ctx.currentTime);
+    compressor.release.setValueAtTime(0.14, ctx.currentTime);
 
-    const wetGain = ctx.createGain();
-    wetGain.gain.setValueAtTime(0.08, ctx.currentTime);
-
-    const reverb = createSubtleTempleReverb(ctx);
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(1.18, ctx.currentTime);
 
     source.connect(highpass);
-    highpass.connect(chestFilter);
-    chestFilter.connect(mudCut);
-    mudCut.connect(presenceFilter);
-    presenceFilter.connect(warmTopFilter);
-
-    warmTopFilter.connect(dryGain);
-    dryGain.connect(ctx.destination);
-
-    warmTopFilter.connect(reverb);
-    reverb.connect(wetGain);
-    wetGain.connect(ctx.destination);
+    highpass.connect(chestWarmth);
+    chestWarmth.connect(mudCut);
+    mudCut.connect(clarityBoost);
+    clarityBoost.connect(airShelf);
+    airShelf.connect(compressor);
+    compressor.connect(masterGain);
+    masterGain.connect(ctx.destination);
 
     source.onended = () => {
       if (activeSource === source) activeSource = null;
@@ -451,16 +378,10 @@ export interface SpeakOptions {
   alreadySpoken?: boolean;
   /** Maximum characters to speak. */
   maxChars?: number;
-  /** Male monk voice preset ('warm_male' | 'deep_monk' | 'browser_male'). */
-  preset?: MonkVoicePreset;
 }
 
 /**
- * Main Speech Function: Speaks as a calm, warm Vietnamese MALE Buddhist monk.
- * - Uses native male browser voice when preset='browser_male' and a native male voice exists.
- * - Otherwise fetches /api/tts MP3 and runs WSOLA pitch/formant lowering + monastic EQ
- *   so it genuinely sounds like a calm male monk even when /api/tts serves a female source.
- * - Falls back cleanly to lowered-pitch chunked SpeechSynthesis offline.
+ * Main Speech Function: Always speaks in ONE clear, natural, easy-to-hear Vietnamese male voice.
  */
 export async function speakBuddhistMaster(
   text: string,
@@ -471,7 +392,6 @@ export async function speakBuddhistMaster(
 ): Promise<void> {
   stopSpeaking();
   const generation = playbackGeneration;
-  const preset: MonkVoicePreset = options?.preset || 'warm_male';
 
   const preparedText = options?.alreadySpoken
     ? (text || '').replace(/\s+/g, ' ').trim()
@@ -484,19 +404,17 @@ export async function speakBuddhistMaster(
     return;
   }
 
-  // If user chose native browser voice AND a real male Vietnamese voice exists (e.g. Edge NamMinh)
-  if (preset === 'browser_male') {
-    const native = await getVietnameseMaleVoice();
-    if (generation !== playbackGeneration) return;
-    if (native.isNativeMale && native.voice) {
-      fallbackLocalSpeech(preparedText, generation, preset, onStart, onEnd, onError);
-      return;
-    }
+  // 1. Prefer genuine native Vietnamese male voice directly if the browser provides one (e.g. Edge NamMinh)
+  const native = await getVietnameseMaleVoice();
+  if (generation !== playbackGeneration) return;
+  if (native.isNativeMale && native.voice) {
+    fallbackLocalSpeech(preparedText, generation, onStart, onEnd, onError);
+    return;
   }
 
   const ttsLimit = options?.maxChars ?? 680;
 
-  // 1. Try Server TTS Audio + Male Monk WSOLA Pitch/Formant Transformation
+  // 2. Fetch /api/tts audio and apply crisp, natural male conversion
   try {
     const controller = new AbortController();
     activeAbortController = controller;
@@ -527,16 +445,15 @@ export async function speakBuddhistMaster(
           bytes[i] = binaryString.charCodeAt(i);
         }
 
-        await playAudioBufferAsMaleMonk(
+        await playAudioBufferAsClearMale(
           bytes.buffer,
           generation,
           isFemaleSource,
-          preset,
           onStart,
           onEnd,
           () => {
             if (generation === playbackGeneration) {
-              fallbackLocalSpeech(preparedText, generation, preset, onStart, onEnd, onError);
+              fallbackLocalSpeech(preparedText, generation, onStart, onEnd, onError);
             }
           }
         );
@@ -549,14 +466,13 @@ export async function speakBuddhistMaster(
 
   if (generation !== playbackGeneration) return;
 
-  // 2. Fallback: local browser chunked SpeechSynthesis with male pitch
-  fallbackLocalSpeech(preparedText, generation, preset, onStart, onEnd, onError);
+  // 3. Offline fallback: chunked browser SpeechSynthesis tuned to a clear male register
+  fallbackLocalSpeech(preparedText, generation, onStart, onEnd, onError);
 }
 
 async function fallbackLocalSpeech(
   text: string,
   generation: number,
-  preset: MonkVoicePreset,
   onStart?: () => void,
   onEnd?: () => void,
   onError?: () => void
@@ -579,16 +495,8 @@ async function fallbackLocalSpeech(
   let index = 0;
   let started = false;
 
-  // Lower pitch firmly into male register when the device only has a female/generic Vietnamese voice
-  const pitch = isNativeMale
-    ? preset === 'deep_monk'
-      ? 0.84
-      : 0.90
-    : preset === 'deep_monk'
-    ? 0.56
-    : 0.64;
-
-  const rate = preset === 'deep_monk' ? 0.88 : 0.92;
+  const pitch = isNativeMale ? 0.94 : 0.68;
+  const rate = isNativeMale ? 0.96 : 0.94;
 
   const speakNext = () => {
     if (generation !== playbackGeneration) return;

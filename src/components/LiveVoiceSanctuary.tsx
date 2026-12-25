@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FocusArea } from '../types';
 import { playZenBell } from '../utils/audio';
 import {
-  MonkVoicePreset,
   speakBuddhistMaster,
   stopSpeaking,
   unlockSpeechAudio,
@@ -43,18 +42,6 @@ const FOCUS_LABELS: Record<FocusArea, string> = {
   kinh_dien: 'Kinh Điển Căn Bản',
 };
 
-const VOICE_PRESETS: Array<{ id: MonkVoicePreset; label: string; hint: string }> = [
-  { id: 'warm_male', label: 'Trầm ấm', hint: 'Giọng nam nhà sư trầm ấm, rõ tiếng' },
-  { id: 'deep_monk', label: 'Lão tăng', hint: 'Giọng sư ông sâu lắng, khoan thai' },
-  { id: 'browser_male', label: 'Giọng máy', hint: 'Ưu tiên giọng nam sẵn có (Edge NamMinh)' },
-];
-
-const QUICK_PROMPTS = [
-  'Chào thầy, hôm nay con mệt mỏi quá',
-  'Con đang buồn vì chuyện gia đình',
-  'Làm sao để bớt nóng giận?',
-];
-
 const GREETING_TEXT =
   'A Di Đà Phật, con ngồi xuống đây nghỉ một chút đi. Hôm nay trong lòng có chuyện gì, cứ nói tự nhiên cho Thầy nghe nhé.';
 
@@ -67,13 +54,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [autoContinue, setAutoContinue] = useState(true);
   const [isVoiceOutEnabled, setIsVoiceOutEnabled] = useState(true);
-  const [voicePreset, setVoicePreset] = useState<MonkVoicePreset>(() => {
-    const saved = localStorage.getItem('khaitam_monk_voice_preset');
-    if (saved === 'warm_male' || saved === 'deep_monk' || saved === 'browser_male') {
-      return saved;
-    }
-    return 'warm_male';
-  });
   const [transcript, setTranscript] = useState('');
   const [lastUserText, setLastUserText] = useState('');
   const [spokenSubtitle, setSpokenSubtitle] = useState(GREETING_TEXT);
@@ -86,7 +66,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const isOpenRef = useRef(isOpen);
   const autoContinueRef = useRef(autoContinue);
   const voiceOutRef = useRef(isVoiceOutEnabled);
-  const voicePresetRef = useRef<MonkVoicePreset>(voicePreset);
   const sessionActiveRef = useRef(false);
   const hasGreetedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -102,11 +81,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   useEffect(() => {
     voiceOutRef.current = isVoiceOutEnabled;
   }, [isVoiceOutEnabled]);
-
-  useEffect(() => {
-    voicePresetRef.current = voicePreset;
-    localStorage.setItem('khaitam_monk_voice_preset', voicePreset);
-  }, [voicePreset]);
 
   const clearAutoTimer = useCallback(() => {
     if (autoListenTimerRef.current !== null) {
@@ -159,7 +133,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
     if (!isVoiceInputSupported()) {
       setErrorHint(
-        'Trình duyệt này chưa hỗ trợ thu micro. Đạo hữu có thể gõ câu nói bên dưới — Thầy vẫn cất tiếng nam trầm ấm trả lời tự nhiên như đang ngồi trò chuyện.'
+        'Trình duyệt này chưa hỗ trợ thu micro. Đạo hữu có thể gõ câu nói bên dưới — Thầy vẫn trả lời bằng giọng nói trực tiếp.'
       );
       setPhase('idle');
       inputRef.current?.focus();
@@ -212,7 +186,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       return;
     }
     setPhase('idle');
-    // Short calm breathing pause before opening mic again (prevents echo)
     autoListenTimerRef.current = window.setTimeout(() => {
       if (isOpenRef.current && autoContinueRef.current && sessionActiveRef.current) {
         beginListening();
@@ -221,7 +194,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   }, [beginListening, clearAutoTimer]);
 
   const speakNaturalLine = useCallback(
-    (line: string, afterSpeakListen: boolean, overridePreset?: MonkVoicePreset) => {
+    (line: string, afterSpeakListen: boolean) => {
       if (!voiceOutRef.current) {
         if (afterSpeakListen) {
           scheduleNextListen();
@@ -254,7 +227,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         },
         {
           alreadySpoken: true,
-          preset: overridePreset || voicePresetRef.current,
           maxChars: 680,
         }
       );
@@ -319,7 +291,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       return;
     }
 
-    // First tap: welcome warmly in male monk voice, then open microphone naturally
     if (!hasGreetedRef.current && !lastUserText) {
       hasGreetedRef.current = true;
       sessionActiveRef.current = true;
@@ -334,16 +305,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     }
 
     beginListening();
-  };
-
-  const handlePreviewVoice = (preset: MonkVoicePreset) => {
-    unlockSpeechAudio();
-    setVoicePreset(preset);
-    stopListening();
-    setErrorHint(null);
-    const sample = 'A Di Đà Phật, giọng Thầy như thế này con nghe có ấm áp và dễ chịu không?';
-    setSpokenSubtitle(sample);
-    speakNaturalLine(sample, false, preset);
   };
 
   const handleManualSubmit = (e: React.FormEvent) => {
@@ -406,7 +367,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
               Trò Chuyện Trực Tiếp · Thầy Khai Tâm
             </h2>
             <p className="text-[10.5px] text-[#C8B79E] truncate">
-              Giọng nam nhà sư • Chuyên đề: {FOCUS_LABELS[focusArea]}
+              Chuyên đề: {FOCUS_LABELS[focusArea]}
             </p>
           </div>
         </div>
@@ -457,11 +418,11 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         </div>
       </div>
 
-      {/* Main Centerpiece — Sized to fit 100% cleanly on 720px screens with zero clipping */}
-      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-3 sm:px-5 py-2.5 sm:py-3 gap-2.5 sm:gap-3">
+      {/* Main Centerpiece — Clean, serene, zero suggestion pills or voice pickers */}
+      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-4 py-4 gap-4">
         {/* Status Pill */}
         <div
-          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-medium tracking-wide transition-all shrink-0 ${statusBadgeClass}`}
+          className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium tracking-wide transition-all shrink-0 ${statusBadgeClass}`}
         >
           {phase === 'thinking' ? (
             <Sparkles className="w-3.5 h-3.5 animate-spin text-amber-300" />
@@ -480,16 +441,16 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         </div>
 
         {/* Meditating Monk Portrait with Living Halo */}
-        <div className="relative flex items-center justify-center shrink-0 my-0.5">
+        <div className="relative flex items-center justify-center shrink-0">
           {(phase === 'listening' || phase === 'speaking') && (
             <>
               <div
-                className={`absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full border-2 ${
+                className={`absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border-2 ${
                   phase === 'listening' ? 'border-emerald-400/50' : 'border-[#C5A059]/60'
                 } animate-halo-ripple pointer-events-none`}
               />
               <div
-                className={`absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full border ${
+                className={`absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border ${
                   phase === 'listening' ? 'border-emerald-300/40' : 'border-[#E8CFA0]/45'
                 } animate-halo-ripple-delayed pointer-events-none`}
               />
@@ -497,7 +458,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           )}
 
           <div
-            className={`relative w-44 h-44 sm:w-52 sm:h-52 rounded-full p-1 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] shadow-2xl transition-all duration-700 ${
+            className={`relative w-52 h-52 sm:w-60 sm:h-60 rounded-full p-1.5 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] shadow-2xl transition-all duration-700 ${
               phase === 'speaking' || phase === 'thinking'
                 ? 'animate-subtle-glow'
                 : phase === 'listening'
@@ -519,26 +480,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           </div>
         </div>
 
-        {/* Male Monk Voice Selector Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 shrink-0">
-          <span className="text-[10.5px] text-[#C8B79E] mr-0.5">Giọng nam nhà sư:</span>
-          {VOICE_PRESETS.map((vp) => (
-            <button
-              key={vp.id}
-              type="button"
-              onClick={() => handlePreviewVoice(vp.id)}
-              title={`${vp.hint} (nhấn để nghe thử)`}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
-                voicePreset === vp.id
-                  ? 'bg-[#C5A059] border-[#E5C687] text-[#231812] font-semibold shadow-2xs'
-                  : 'bg-[#2B1D16]/80 border-[#C5A059]/30 text-[#E6D6BC] hover:bg-[#3E2723]'
-              }`}
-            >
-              {vp.label}
-            </button>
-          ))}
-        </div>
-
         {/* Spoken Dialogue Subtitle Panel */}
         <div className="w-full max-w-2xl space-y-2 text-center shrink-0">
           {(transcript || lastUserText) && (
@@ -547,8 +488,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             </div>
           )}
 
-          <div className="rounded-2xl bg-[#1F1610]/78 border border-[#C5A059]/30 px-4 sm:px-5 py-3 backdrop-blur-xs shadow-lg max-h-28 sm:max-h-32 overflow-y-auto">
-            <p className="font-serif text-[13.5px] sm:text-[15px] leading-relaxed text-[#FAF3E3]">
+          <div className="rounded-2xl bg-[#1F1610]/78 border border-[#C5A059]/30 px-4 sm:px-6 py-3.5 backdrop-blur-xs shadow-lg max-h-36 overflow-y-auto">
+            <p className="font-serif text-[14px] sm:text-[15.5px] leading-relaxed text-[#FAF3E3]">
               {spokenSubtitle}
             </p>
           </div>
@@ -556,25 +497,6 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           {errorHint && (
             <div className="text-[11.5px] text-amber-200 bg-amber-950/60 border border-amber-400/35 rounded-xl px-3 py-1.5">
               {errorHint}
-            </div>
-          )}
-
-          {phase === 'idle' && !lastUserText && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {QUICK_PROMPTS.map((qp) => (
-                <button
-                  key={qp}
-                  type="button"
-                  onClick={() => {
-                    unlockSpeechAudio();
-                    sessionActiveRef.current = true;
-                    handleUserQuery(qp);
-                  }}
-                  className="text-[11px] px-2.5 py-1 rounded-full bg-[#3E2723]/65 hover:bg-[#5D4037] border border-[#C5A059]/30 text-[#EFE2C6] transition-all cursor-pointer"
-                >
-                  {qp}
-                </button>
-              ))}
             </div>
           )}
         </div>
@@ -599,7 +521,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             type="button"
             onClick={handlePrimaryAction}
             disabled={phase === 'thinking'}
-            className={`flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold text-sm shadow-xl transition-all cursor-pointer disabled:opacity-60 ${
+            className={`flex items-center gap-2 px-5 sm:px-6 py-3 rounded-full font-semibold text-sm shadow-xl transition-all cursor-pointer disabled:opacity-60 ${
               phase === 'listening'
                 ? 'bg-emerald-600 hover:bg-emerald-500 text-white ring-4 ring-emerald-400/30'
                 : phase === 'speaking'
@@ -652,7 +574,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             type="text"
             value={manualText}
             onChange={(e) => setManualText(e.target.value)}
-            placeholder="Hoặc gõ lời tâm sự để nhà sư cất tiếng nam trò chuyện..."
+            placeholder="Nhập lời tâm sự với Thầy..."
             disabled={phase === 'thinking'}
             className="flex-1 bg-transparent text-xs sm:text-sm text-[#FAF3E3] placeholder-[#A89680] focus:outline-hidden"
           />
