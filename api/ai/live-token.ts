@@ -1,23 +1,54 @@
+import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
-import { getSharedServerApiKey } from '../config-key';
 
 export const config = {
   maxDuration: 15,
 };
 
+const TMP_KEY_PATH = '/tmp/khaitam_shared_gemini_key.txt';
+
 function resolveRequestApiKey(body: Record<string, unknown>): string {
-  const clientKey =
-    typeof body.clientApiKey === 'string' ? body.clientApiKey.trim() : '';
-  const serverKey = getSharedServerApiKey();
-  // Prefer server-side Vercel env key; fall back to caller-supplied key if valid
-  if (serverKey && serverKey.length > 10) {
-    // Support comma-separated key pool stored in server env
-    const first = serverKey
+  const envKey =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    process.env.VITE_GEMINI_API_KEY ||
+    process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
+    '';
+
+  if (envKey && envKey !== 'MY_GEMINI_API_KEY') {
+    const firstEnv = envKey
+      .replace(/^["']+|["']+$/g, '')
       .split(',')
       .map((k) => k.trim())
       .find((k) => k.length > 10);
-    if (first) return first;
+    if (firstEnv) return firstEnv;
   }
+
+  const memKey = (globalThis as any).__KHAITAM_SHARED_KEY__;
+  if (memKey && typeof memKey === 'string' && memKey.trim().length > 10) {
+    const firstMem = memKey
+      .split(',')
+      .map((k: string) => k.trim())
+      .find((k: string) => k.length > 10);
+    if (firstMem) return firstMem;
+  }
+
+  try {
+    if (fs.existsSync(TMP_KEY_PATH)) {
+      const fileKey = fs.readFileSync(TMP_KEY_PATH, 'utf-8').trim();
+      const firstFile = fileKey
+        .split(',')
+        .map((k) => k.trim())
+        .find((k) => k.length > 10);
+      if (firstFile) return firstFile;
+    }
+  } catch {
+    // Ignore read-only fs errors
+  }
+
+  const clientKey =
+    typeof body.clientApiKey === 'string' ? body.clientApiKey.trim() : '';
   if (clientKey && clientKey.length > 10) return clientKey;
   return '';
 }
