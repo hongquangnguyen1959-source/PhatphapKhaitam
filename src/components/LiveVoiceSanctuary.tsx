@@ -2,6 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FocusArea } from '../types';
 import { playZenBell } from '../utils/audio';
 import {
+  BargeInController,
+  requestMicrophonePermission,
+  startBargeInDetector,
+} from '../utils/bargeInDetector';
+import {
   speakBuddhistMaster,
   stopSpeaking,
   unlockSpeechAudio,
@@ -45,6 +50,8 @@ const FOCUS_LABELS: Record<FocusArea, string> = {
 const GREETING_TEXT =
   'A Di Đà Phật, con ngồi xuống đây nghỉ một chút đi. Hôm nay trong lòng có chuyện gì, cứ nói tự nhiên cho Thầy nghe nhé.';
 
+const MAX_SILENT_RETRIES = 3;
+
 export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   isOpen,
   focusArea,
@@ -54,6 +61,9 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [autoContinue, setAutoContinue] = useState(true);
   const [isVoiceOutEnabled, setIsVoiceOutEnabled] = useState(true);
+  const [bargeInArmed, setBargeInArmed] = useState(false);
+  const [bargeLevel, setBargeLevel] = useState(0);
+  const [wasInterrupted, setWasInterrupted] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [lastUserText, setLastUserText] = useState('');
   const [spokenSubtitle, setSpokenSubtitle] = useState(GREETING_TEXT);
@@ -62,12 +72,15 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const [voiceSupported] = useState(() => isVoiceInputSupported());
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const bargeInRef = useRef<BargeInController | null>(null);
   const autoListenTimerRef = useRef<number | null>(null);
   const isOpenRef = useRef(isOpen);
   const autoContinueRef = useRef(autoContinue);
   const voiceOutRef = useRef(isVoiceOutEnabled);
   const sessionActiveRef = useRef(false);
   const hasGreetedRef = useRef(false);
+  const micGrantedRef = useRef(false);
+  const silentRetryRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -89,6 +102,15 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     }
   }, []);
 
+  const stopBargeIn = useCallback(() => {
+    if (bargeInRef.current) {
+      bargeInRef.current.stop();
+      bargeInRef.current = null;
+    }
+    setBargeInArmed(false);
+    setBargeLevel(0);
+  }, []);
+
   const stopListening = useCallback(() => {
     clearAutoTimer();
     const rec = recognitionRef.current;
@@ -108,10 +130,13 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const stopAll = useCallback(() => {
     sessionActiveRef.current = false;
     hasGreetedRef.current = false;
+    silentRetryRef.current = 0;
+    stopBargeIn();
     stopListening();
     stopSpeaking();
+    setWasInterrupted(false);
     setPhase('idle');
-  }, [stopListening]);
+  }, [stopBargeIn, stopListening]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -124,59 +149,99 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
   const handleUserQueryRef = useRef<(q: string) => Promise<void>>(async () => {});
 
-  const beginListening = useCallback(() => {
-    if (!isOpenRef.current) return;
-    stopSpeaking();
-    stopListening();
-    setErrorHint(null);
-    setTranscript('');
+  const beginListening = useCallback(
+    (fromInterrupt = false) => {
+      if (!isOpenRef.current) return;
+      stopBargeIn();
+      stopSpeaking();
+      stopListening();
+      setErrorHint(null);
+      setTranscript('');
+      setWasInterrupted(fromInterrupt);
 
-    if (!isVoiceInputSupported()) {
-      setErrorHint(
-        'Trình duyệt này chưa hỗ trợ thu micro. Đạo hữu có thể gõ câu nói bên dưới — Thầy vẫn trả lời bằng giọng nói trực tiếp.'
-      );
-      setPhase('idle');
-      inputRef.current?.focus();
-      return;
-    }
+      if (fromInterrupt) {
+        setSpokenSubtitle('Ừ, con cứ nói đi, Thầy dừng lại lắng nghe con đây.');
+      }
 
-    sessionActiveRef.current = true;
-    const rec = startVietnameseVoiceInput({
-      onStart: () => {
-        if (!isOpenRef.current) return;
-        setPhase('listening');
-      },
-      onInterim: (text) => {
-        if (!isOpenRef.current) return;
-        setTranscript(text);
-      },
-      onFinal: (finalText) => {
-        recognitionRef.current = null;
-        if (!isOpenRef.current) return;
-        setTranscript('');
-        handleUserQueryRef.current(finalText);
-      },
-      onError: (code, message) => {
-        recognitionRef.current = null;
-        if (!isOpenRef.current) return;
-        setErrorHint(message);
+      if (!isVoiceInputSupported()) {
+        setErrorHint(
+          'Trình duyệt này chưa hỗ trợ thu micro. Đạo hữu có thể gõ câu nói bên dưới — Thầy vẫn trả lời bằng giọng nói trực tiếp.'
+        );
         setPhase('idle');
-        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'unsupported') {
-          sessionActiveRef.current = false;
-        }
-      },
-      onEnd: () => {
-        if (recognitionRef.current === rec) {
+        inputRef.current?.focus();
+        return;
+      }
+
+      sessionActiveRef.current = true;
+      const rec = startVietnameseVoiceInput({
+        onStart: () => {
+          if (!isOpenRef.current) return;
+          setPhase('listening');
+        },
+        onInterim: (text) => {
+          if (!isOpenRef.current) return;
+          silentRetryRef.current = 0;
+          setTranscript(text);
+        },
+        onFinal: (finalText) => {
           recognitionRef.current = null;
-        }
-        setPhase((prev) => (prev === 'listening' ? 'idle' : prev));
-      },
-    });
-    recognitionRef.current = rec;
-  }, [stopListening]);
+          if (!isOpenRef.current) return;
+          silentRetryRef.current = 0;
+          setWasInterrupted(false);
+          setTranscript('');
+          handleUserQueryRef.current(finalText);
+        },
+        onError: (code, message) => {
+          recognitionRef.current = null;
+          if (!isOpenRef.current) return;
+
+          // Keep live hands-free conversation smooth on brief silence without flashing errors
+          if (
+            code === 'no-speech' &&
+            sessionActiveRef.current &&
+            autoContinueRef.current &&
+            silentRetryRef.current < MAX_SILENT_RETRIES
+          ) {
+            silentRetryRef.current += 1;
+            clearAutoTimer();
+            autoListenTimerRef.current = window.setTimeout(() => {
+              if (isOpenRef.current && sessionActiveRef.current && autoContinueRef.current) {
+                beginListening(false);
+              }
+            }, 350);
+            return;
+          }
+
+          if (code === 'no-speech') {
+            silentRetryRef.current = 0;
+            setWasInterrupted(false);
+            setPhase('idle');
+            return;
+          }
+
+          setErrorHint(message);
+          setWasInterrupted(false);
+          setPhase('idle');
+          if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'unsupported') {
+            sessionActiveRef.current = false;
+            micGrantedRef.current = false;
+          }
+        },
+        onEnd: () => {
+          if (recognitionRef.current === rec) {
+            recognitionRef.current = null;
+          }
+          setPhase((prev) => (prev === 'listening' ? 'idle' : prev));
+        },
+      });
+      recognitionRef.current = rec;
+    },
+    [clearAutoTimer, stopBargeIn, stopListening]
+  );
 
   const scheduleNextListen = useCallback(() => {
     clearAutoTimer();
+    stopBargeIn();
     if (!isOpenRef.current || !autoContinueRef.current || !sessionActiveRef.current) {
       setPhase('idle');
       return;
@@ -188,10 +253,61 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     setPhase('idle');
     autoListenTimerRef.current = window.setTimeout(() => {
       if (isOpenRef.current && autoContinueRef.current && sessionActiveRef.current) {
-        beginListening();
+        beginListening(false);
       }
-    }, 450);
-  }, [beginListening, clearAutoTimer]);
+    }, 360);
+  }, [beginListening, clearAutoTimer, stopBargeIn]);
+
+  const armBargeIn = useCallback(() => {
+    stopBargeIn();
+    if (
+      !isOpenRef.current ||
+      !autoContinueRef.current ||
+      !sessionActiveRef.current ||
+      !micGrantedRef.current ||
+      !isVoiceInputSupported()
+    ) {
+      return;
+    }
+
+    setBargeInArmed(true);
+    bargeInRef.current = startBargeInDetector({
+      graceMs: 450,
+      sustainMs: 220,
+      onLevel: (lvl) => {
+        if (isOpenRef.current) setBargeLevel(lvl);
+      },
+      onSpeechDetected: () => {
+        bargeInRef.current = null;
+        if (!isOpenRef.current) return;
+        // User spoke over Thầy: cut playback immediately and switch to listening!
+        setBargeInArmed(false);
+        setBargeLevel(0);
+        clearAutoTimer();
+        stopSpeaking();
+        silentRetryRef.current = 0;
+        setWasInterrupted(true);
+        setPhase('listening');
+        setSpokenSubtitle('Ừ, con cứ nói đi, Thầy dừng lại lắng nghe con đây.');
+
+        // Tiny 80ms gap so speaker tail settles & Android mic lock releases cleanly
+        autoListenTimerRef.current = window.setTimeout(() => {
+          if (isOpenRef.current && sessionActiveRef.current) {
+            beginListening(true);
+          }
+        }, 80);
+      },
+    });
+  }, [beginListening, clearAutoTimer, stopBargeIn]);
+
+  // Stop passive barge-in detector if user turns off autoContinue mid-sentence
+  useEffect(() => {
+    if (!autoContinue) {
+      stopBargeIn();
+    } else if (phase === 'speaking' && sessionActiveRef.current && micGrantedRef.current) {
+      armBargeIn();
+    }
+  }, [armBargeIn, autoContinue, phase, stopBargeIn]);
 
   const speakNaturalLine = useCallback(
     (line: string, afterSpeakListen: boolean) => {
@@ -208,10 +324,15 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       speakBuddhistMaster(
         line,
         () => {
-          if (isOpenRef.current) setPhase('speaking');
+          if (!isOpenRef.current) return;
+          setPhase('speaking');
+          if (afterSpeakListen) {
+            armBargeIn();
+          }
         },
         () => {
           if (!isOpenRef.current) return;
+          stopBargeIn();
           if (afterSpeakListen) {
             scheduleNextListen();
           } else {
@@ -220,6 +341,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         },
         () => {
           if (!isOpenRef.current) return;
+          stopBargeIn();
           setErrorHint(
             'Thiết bị chưa hỗ trợ phát giọng nói tự động. Lời Thầy vẫn hiện rõ ngay trên màn hình.'
           );
@@ -231,7 +353,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         }
       );
     },
-    [scheduleNextListen]
+    [armBargeIn, scheduleNextListen, stopBargeIn]
   );
 
   const handleUserQuery = useCallback(
@@ -240,9 +362,11 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       if (!clean || !isOpenRef.current) return;
 
       hasGreetedRef.current = true;
+      stopBargeIn();
       stopListening();
       stopSpeaking();
       setErrorHint(null);
+      setWasInterrupted(false);
       setLastUserText(clean);
       setPhase('thinking');
       setSpokenSubtitle('Thầy đang lắng nghe điều con vừa nói...');
@@ -260,17 +384,20 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       setSpokenSubtitle(spokenReply);
       speakNaturalLine(spokenReply, true);
     },
-    [onAskQuestion, speakNaturalLine, stopListening]
+    [onAskQuestion, speakNaturalLine, stopBargeIn, stopListening]
   );
 
   useEffect(() => {
     handleUserQueryRef.current = handleUserQuery;
   }, [handleUserQuery]);
 
-  const handlePrimaryAction = () => {
+  const handlePrimaryAction = async () => {
     unlockSpeechAudio();
+
     if (phase === 'listening') {
       stopListening();
+      stopBargeIn();
+      setWasInterrupted(false);
       if (transcript.trim()) {
         sessionActiveRef.current = true;
         handleUserQuery(transcript.trim());
@@ -282,14 +409,22 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     }
 
     if (phase === 'speaking') {
+      stopBargeIn();
       stopSpeaking();
-      beginListening();
+      beginListening(true);
       return;
     }
 
     if (phase === 'thinking') {
       return;
     }
+
+    // Request mic permission once up front so barge-in & hands-free loop work smoothly
+    if (isVoiceInputSupported() && !micGrantedRef.current) {
+      micGrantedRef.current = await requestMicrophonePermission();
+    }
+
+    if (!isOpenRef.current) return;
 
     if (!hasGreetedRef.current && !lastUserText) {
       hasGreetedRef.current = true;
@@ -300,11 +435,11 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         if (isOpenRef.current && sessionActiveRef.current) {
           speakNaturalLine(GREETING_TEXT, true);
         }
-      }, 300);
+      }, 260);
       return;
     }
 
-    beginListening();
+    beginListening(false);
   };
 
   const handleManualSubmit = (e: React.FormEvent) => {
@@ -326,11 +461,15 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
   const statusText =
     phase === 'listening'
-      ? 'Thầy đang lắng nghe con...'
+      ? wasInterrupted
+        ? 'Thầy dừng lại lắng nghe con...'
+        : 'Thầy đang lắng nghe con...'
       : phase === 'thinking'
       ? 'Thầy đang nghĩ câu trả lời...'
       : phase === 'speaking'
-      ? 'Nhà sư đang trò chuyện cùng con...'
+      ? bargeInArmed
+        ? 'Thầy đang nói — con cứ nói chen vào để ngắt lời'
+        : 'Nhà sư đang trò chuyện cùng con...'
       : 'Ngồi xuống đây nói chuyện cùng Thầy nhé';
 
   const statusBadgeClass =
@@ -341,6 +480,9 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       : phase === 'speaking'
       ? 'bg-[#5D4037]/80 border-[#C5A059]/70 text-[#FFF5DC]'
       : 'bg-[#2C1E17]/70 border-[#C5A059]/40 text-[#EFE6D8]';
+
+  // Subtle ring scaling when user raises voice while Thầy speaks
+  const bargeScale = phase === 'speaking' && bargeInArmed ? 1 + bargeLevel * 0.08 : 1;
 
   return (
     <div
@@ -388,6 +530,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
               const next = !isVoiceOutEnabled;
               setIsVoiceOutEnabled(next);
               if (!next) {
+                stopBargeIn();
                 stopSpeaking();
                 setPhase((prev) => (prev === 'speaking' ? 'idle' : prev));
               }
@@ -418,30 +561,42 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         </div>
       </div>
 
-      {/* Main Centerpiece — Clean, serene, zero suggestion pills or voice pickers */}
+      {/* Main Centerpiece — Clean, serene, tappable monk portrait with full-duplex barge-in */}
       <div className="relative z-10 flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-4 py-4 gap-4">
         {/* Status Pill */}
         <div
-          className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium tracking-wide transition-all shrink-0 ${statusBadgeClass}`}
+          className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium tracking-wide transition-all shrink-0 text-center ${statusBadgeClass}`}
         >
           {phase === 'thinking' ? (
-            <Sparkles className="w-3.5 h-3.5 animate-spin text-amber-300" />
+            <Sparkles className="w-3.5 h-3.5 animate-spin text-amber-300 shrink-0" />
           ) : phase === 'listening' ? (
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
           ) : phase === 'speaking' ? (
-            <span className="flex items-center gap-0.5 h-3">
+            <span className="flex items-center gap-0.5 h-3 shrink-0">
               <span className="w-0.5 h-3 bg-[#E8CFA0] rounded-full animate-wave-bar" />
               <span className="w-0.5 h-3 bg-[#E8CFA0] rounded-full animate-wave-bar [animation-delay:150ms]" />
               <span className="w-0.5 h-3 bg-[#E8CFA0] rounded-full animate-wave-bar [animation-delay:300ms]" />
             </span>
           ) : (
-            <span className="w-2 h-2 rounded-full bg-[#C5A059]" />
+            <span className="w-2 h-2 rounded-full bg-[#C5A059] shrink-0" />
           )}
           <span>{statusText}</span>
         </div>
 
-        {/* Meditating Monk Portrait with Living Halo */}
-        <div className="relative flex items-center justify-center shrink-0">
+        {/* Tappable Meditating Monk Portrait with Living Halo & Barge-In Voice Level Ring */}
+        <button
+          type="button"
+          onClick={handlePrimaryAction}
+          disabled={phase === 'thinking'}
+          className="relative flex items-center justify-center shrink-0 cursor-pointer focus:outline-hidden disabled:cursor-default"
+          title={
+            phase === 'speaking'
+              ? 'Nói chen vào hoặc chạm hình Thầy để ngắt lời'
+              : phase === 'listening'
+              ? 'Chạm để gửi lời nói hoặc dừng nghe'
+              : 'Chạm để bắt đầu trò chuyện trực tiếp'
+          }
+        >
           {(phase === 'listening' || phase === 'speaking') && (
             <>
               <div
@@ -455,6 +610,17 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
                 } animate-halo-ripple-delayed pointer-events-none`}
               />
             </>
+          )}
+
+          {/* Subtle green voice-interrupt ring reacting to user's mic volume while Thầy speaks */}
+          {phase === 'speaking' && bargeInArmed && bargeLevel > 0.12 && (
+            <div
+              className="absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border-2 border-emerald-400/70 pointer-events-none transition-transform duration-100"
+              style={{
+                transform: `scale(${bargeScale})`,
+                opacity: Math.min(0.85, bargeLevel * 1.1),
+              }}
+            />
           )}
 
           <div
@@ -478,7 +644,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
               />
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Spoken Dialogue Subtitle Panel */}
         <div className="w-full max-w-2xl space-y-2 text-center shrink-0">
@@ -511,10 +677,10 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
                 ? 'border-[#C5A059]/60 bg-[#4A3222]/80 text-[#F6E8C8]'
                 : 'border-[#C5A059]/25 bg-[#261A14]/70 text-[#B8A690]'
             }`}
-            title="Sau khi Thầy nói xong, tự động bật micro để nghe con nói tiếp"
+            title="Bật đối thoại rảnh tay: có thể nói chen ngang ngắt lời và tự nghe tiếp"
           >
             <Repeat className="w-3.5 h-3.5 text-[#C5A059]" />
-            <span>Tự nghe tiếp: {autoContinue ? 'Bật' : 'Tắt'}</span>
+            <span>Đối thoại tự do: {autoContinue ? 'Bật' : 'Tắt'}</span>
           </button>
 
           <button
