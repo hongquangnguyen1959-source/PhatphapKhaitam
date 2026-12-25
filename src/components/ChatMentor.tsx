@@ -3,8 +3,10 @@ import { ChatMessage, FocusArea } from '../types';
 import { getQuestionsForFocusArea } from '../data/scriptures';
 import { getTailoredDiscourse } from '../utils/fallbackDiscourse';
 import { getChapterForCitation } from '../utils/scriptureMatcher';
-import { speakBuddhistMaster, stopSpeaking } from '../utils/speech';
+import { speakBuddhistMaster, stopSpeaking, unlockSpeechAudio } from '../utils/speech';
+import { LiveVoiceSanctuary } from './LiveVoiceSanctuary';
 import { 
+  Mic,
   Send, 
   Sparkles, 
   RotateCcw, 
@@ -107,9 +109,15 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   const [isApiKeyInputOpen, setIsApiKeyInputOpen] = useState(false);
   const [apiKeyInputValue, setApiKeyInputValue] = useState('');
   const [apiKeyToast, setApiKeyToast] = useState<string | null>(null);
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
 
+  const messagesRef = useRef<ChatMessage[]>(messages);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   useEffect(() => {
     const checkKeyStatus = () => {
@@ -176,9 +184,13 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
     }
   };
 
-  const handleSend = async (textToSend?: string) => {
+  const handleSend = async (
+    textToSend?: string,
+    options?: { skipStream?: boolean }
+  ): Promise<string> => {
     const text = (textToSend || input).trim();
-    if (!text || isLoading) return;
+    if (!text) return '';
+    if (isLoading && !options?.skipStream) return '';
 
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -187,10 +199,11 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       timestamp: Date.now(),
     };
 
-    const cleanHistory = messages.filter((m) => m.content && m.content.trim().length > 0);
+    const cleanHistory = messagesRef.current.filter((m) => m.content && m.content.trim().length > 0);
     const newMessages = [...cleanHistory, userMessage];
+    messagesRef.current = newMessages;
     setMessages(newMessages);
-    setInput('');
+    if (!options?.skipStream) setInput('');
     setIsLoading(true);
 
     const assistantId = `assistant-${Date.now()}`;
@@ -201,7 +214,9 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       timestamp: Date.now(),
     };
 
-    setMessages([...newMessages, assistantPlaceholder]);
+    const withPlaceholder = [...newMessages, assistantPlaceholder];
+    messagesRef.current = withPlaceholder;
+    setMessages(withPlaceholder);
 
     const storedKey = (
       localStorage.getItem('gemini_api_key') ||
@@ -295,14 +310,22 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           }
 
           if (smoothFallbackText && accumulatedText.trim().length === 0) {
-            await streamTextGradually(smoothFallbackText, assistantId);
+            if (options?.skipStream) {
+              setMessages((prev) =>
+                prev.map((msg) =>
+                  msg.id === assistantId ? { ...msg, content: smoothFallbackText } : msg
+                )
+              );
+            } else {
+              await streamTextGradually(smoothFallbackText, assistantId);
+            }
             setIsLoading(false);
-            return;
+            return smoothFallbackText;
           }
 
           if (accumulatedText.trim().length > 20) {
             setIsLoading(false);
-            return;
+            return accumulatedText;
           }
         }
       } catch {
@@ -312,8 +335,17 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
     // Built-in Scripture & Dharma Knowledge Engine — works 100% offline/in-app with zero errors
     const localDiscourse = getTailoredDiscourse(text, focusArea, cleanConversationHistory);
-    await streamTextGradually(localDiscourse, assistantId);
+    if (options?.skipStream) {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantId ? { ...msg, content: localDiscourse } : msg
+        )
+      );
+    } else {
+      await streamTextGradually(localDiscourse, assistantId);
+    }
     setIsLoading(false);
+    return localDiscourse;
   };
 
   const handleCopy = (id: string, text: string) => {
@@ -380,6 +412,23 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* Direct Voice Conversation Button */}
+          <button
+            type="button"
+            onClick={() => {
+              unlockSpeechAudio();
+              stopSpeaking();
+              setSpeakingId(null);
+              setIsVoiceModalOpen(true);
+            }}
+            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#3E2723] text-[#FAF3E3] hover:bg-[#5D4037] border border-[#C5A059]/60 shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+            title="Mở phòng đàm đạo bằng giọng nói trực tiếp cùng Thầy Khai Tâm"
+          >
+            <Mic className="w-3.5 h-3.5 text-[#E5C687]" />
+            <span className="hidden sm:inline">Nói chuyện trực tiếp</span>
+            <span className="sm:hidden">Đàm đạo</span>
+          </button>
+
           {/* Inline API Key Toggle Button */}
           <button
             onClick={() => setIsApiKeyInputOpen(!isApiKeyInputOpen)}
@@ -544,6 +593,61 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
       {/* Messages Scroll Area */}
       <div className="flex-1 overflow-y-auto space-y-3 sm:space-y-4 pr-1 sm:pr-2 rounded-xl">
+        {/* Serene Meditating Monk Presence Card */}
+        <div className="rounded-2xl bg-gradient-to-r from-[#2D1F17] via-[#3B291E] to-[#2D1F17] border border-[#C5A059]/45 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row items-center gap-3.5 sm:gap-4 text-[#FAF3E3]">
+          <button
+            type="button"
+            onClick={() => {
+              unlockSpeechAudio();
+              stopSpeaking();
+              setSpeakingId(null);
+              setIsVoiceModalOpen(true);
+            }}
+            className="relative shrink-0 group cursor-pointer focus:outline-hidden"
+            title="Nhấn để nói chuyện trực tiếp với Thầy Khai Tâm"
+          >
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-0.5 bg-gradient-to-b from-[#E5C687] via-[#C5A059] to-[#6E4F28] animate-subtle-glow">
+              <img
+                src="/master-meditating.jpg"
+                alt="Thầy Khai Tâm đang nhắm mắt ngồi thiền"
+                className="w-full h-full rounded-full object-cover object-center animate-master-breathe"
+              />
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-[#C5A059] text-[#231812] flex items-center justify-center shadow-md ring-2 ring-[#2D1F17] group-hover:scale-105 transition-transform">
+              <Mic className="w-3.5 h-3.5" />
+            </span>
+          </button>
+
+          <div className="flex-1 text-center sm:text-left min-w-0">
+            <div className="flex items-center justify-center sm:justify-start gap-2">
+              <h3 className="font-serif font-bold text-sm sm:text-base text-[#F6E8C8] tracking-wide">
+                Thầy Khai Tâm · Tĩnh Tọa Lắng Nghe
+              </h3>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-900/55 border border-emerald-400/40 text-[10px] text-emerald-100 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Sẵn sàng
+              </span>
+            </div>
+            <p className="text-xs text-[#DFCFAF] mt-1 leading-relaxed">
+              Đạo hữu có thể trò chuyện trực tiếp bằng giọng nói hai chiều hoặc nhắn tin cùng Thầy — mọi lời khai thị đều nương vào kinh điển nội tại trong ứng dụng.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              unlockSpeechAudio();
+              stopSpeaking();
+              setSpeakingId(null);
+              setIsVoiceModalOpen(true);
+            }}
+            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-b from-[#DFC07F] to-[#B98E43] hover:from-[#EAD092] hover:to-[#C89B4D] text-[#231812] text-xs font-bold shadow-md transition-all cursor-pointer whitespace-nowrap"
+          >
+            <Mic className="w-4 h-4" />
+            <span>Nói chuyện với Thầy</span>
+          </button>
+        </div>
+
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -559,8 +663,12 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
               {/* Header meta */}
               {msg.role === 'assistant' && (
                 <div className="flex items-center justify-between border-b border-[#E7DFD5]/80 pb-2 mb-3 text-xs text-[#8C6D37]">
-                  <div className="flex items-center gap-1.5 font-semibold font-serif">
-                    <Compass className="w-3.5 h-3.5 text-[#C5A059]" />
+                  <div className="flex items-center gap-2 font-semibold font-serif">
+                    <img
+                      src="/master-meditating.jpg"
+                      alt="Thầy Khai Tâm"
+                      className="w-6 h-6 rounded-full object-cover object-center ring-1 ring-[#C5A059]/70 shrink-0"
+                    />
                     <span>THẦY KHAI TÂM</span>
                     <span className="text-[10px] font-sans font-normal opacity-80">
                       • {focusArea === 'lieu_pham' ? 'Liễu Phàm Tứ Huấn' : focusArea === 'du_tinh_y' ? 'Du Tịnh Ý Công' : focusArea === 'a_di_da' ? 'Phật A Di Đà' : focusArea === 'kinh_dien' ? 'Kinh Điển Căn Bản' : 'Toàn Thể Phật Pháp'}
@@ -735,6 +843,20 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           />
 
           <button
+            type="button"
+            onClick={() => {
+              unlockSpeechAudio();
+              stopSpeaking();
+              setSpeakingId(null);
+              setIsVoiceModalOpen(true);
+            }}
+            title="Nói chuyện trực tiếp bằng giọng nói với Thầy Khai Tâm"
+            className="p-2 sm:p-2.5 mr-1 rounded-xl bg-[#EFE6D8] text-[#5D4037] hover:bg-[#E5D5BA] border border-[#C5A059]/45 transition-all cursor-pointer shrink-0"
+          >
+            <Mic className="w-4 h-4" />
+          </button>
+
+          <button
             type="submit"
             disabled={!input.trim() || isLoading}
             className="p-2 sm:p-2.5 rounded-xl bg-[#3E2723] text-[#FAF7F2] hover:bg-[#2C241D] disabled:opacity-40 transition-all cursor-pointer shrink-0 shadow-2xs"
@@ -750,6 +872,14 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
           </span>
         </div>
       </div>
+
+      {/* Immersive Live Voice Meditation Sanctuary */}
+      <LiveVoiceSanctuary
+        isOpen={isVoiceModalOpen}
+        focusArea={focusArea}
+        onClose={() => setIsVoiceModalOpen(false)}
+        onAskQuestion={(q) => handleSend(q, { skipStream: true })}
+      />
     </div>
   );
 };
