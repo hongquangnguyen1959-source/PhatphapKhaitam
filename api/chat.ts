@@ -187,8 +187,8 @@ export default async function handler(req: any, res: any) {
     }
   }
 
-  // Instant Serverless Fallback (no setTimeout delay inside Serverless Function to prevent Vercel 504 timeout)
-  const fallback = getTailoredDiscourse(lastUserMsg, focusArea);
+  // Instant Serverless Fallback grounded completely in built-in scriptures
+  const fallback = getTailoredDiscourse(lastUserMsg, focusArea, messages);
   res.write(`data: ${JSON.stringify({ text: fallback, smoothStream: true })}\n\n`);
   res.write('data: [DONE]\n\n');
   res.end();

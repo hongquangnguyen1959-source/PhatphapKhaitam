@@ -169,18 +169,22 @@ export async function speakBuddhistMaster(
     return;
   }
 
-  // 1. Fetch from Server Audio Synthesizer with Monastic DSP
+  // 1. Try Server Audio Synthesizer with short timeout; fall back cleanly to local SpeechSynthesis
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
     const response = await fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({ text: preparedText.slice(0, 700) }),
     });
+    clearTimeout(timeoutId);
 
-    if (response.ok) {
+    const contentType = response.headers.get('content-type') || '';
+    if (response.ok && contentType.includes('application/json')) {
       const data = await response.json();
-      if (data.audioUrl) {
-        // Convert base64 data URI to ArrayBuffer for Web Audio DSP
+      if (data?.audioUrl && typeof data.audioUrl === 'string' && data.audioUrl.includes(',')) {
         const base64 = data.audioUrl.split(',')[1];
         const binaryString = window.atob(base64);
         const len = binaryString.length;
@@ -189,15 +193,17 @@ export async function speakBuddhistMaster(
           bytes[i] = binaryString.charCodeAt(i);
         }
 
-        await playAudioBufferWithMasterFilter(bytes.buffer, onStart, onEnd, onError);
+        await playAudioBufferWithMasterFilter(bytes.buffer, onStart, onEnd, () => {
+          fallbackLocalSpeech(preparedText, onStart, onEnd, onError);
+        });
         return;
       }
     }
-  } catch (err) {
-    console.warn('Server TTS stream failed, fallback to local male synthesis:', err);
+  } catch {
+    // Silent fallback to browser local speech synthesis
   }
 
-  // 2. Client-Side Speech Synthesis Fallback (Strict Male Pitch 0.65 & Cadence 0.78)
+  // 2. Client-Side Speech Synthesis Fallback (works offline inside the app)
   fallbackLocalSpeech(preparedText, onStart, onEnd, onError);
 }
 
