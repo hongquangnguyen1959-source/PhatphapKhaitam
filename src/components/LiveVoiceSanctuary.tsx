@@ -25,8 +25,10 @@ import {
   startVietnameseVoiceInput,
 } from '../utils/voiceInput';
 import {
+  isLikelyEchoOfText,
   isReadNextPartIntent,
   isRecitationIntent,
+  isRestartFromBeginningIntent,
   isStopRecitationIntent,
   RecitationQueueResult,
   resolveRecitationQueue,
@@ -159,9 +161,13 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     waitingTurnEnd: boolean;
     waitingAudioDrain: boolean;
     runId: number;
+    partSentAtMs: number;
   } | null>(null);
   const sutraRunIdRef = useRef(0);
   const sutraAdvanceTimerRef = useRef<number | null>(null);
+  const lastMentionedSutraQueryRef = useRef('');
+  const lastUserFinalTextRef = useRef('');
+  const isToolHandingOffRef = useRef(false);
   const [activeRecitation, setActiveRecitation] = useState<{
     shortTitle: string;
     partTitle: string;
@@ -348,6 +354,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
   const clearRecitationQueue = useCallback(() => {
     sutraRunIdRef.current += 1;
+    isToolHandingOffRef.current = false;
     if (sutraAdvanceTimerRef.current !== null) {
       window.clearTimeout(sutraAdvanceTimerRef.current);
       sutraAdvanceTimerRef.current = null;
@@ -650,7 +657,10 @@ ${part.content}`;
 
       const part = state.queue.parts[partIdx];
       state.currentIndex = partIdx;
+      state.partSentAtMs = Date.now();
       const runId = state.runId;
+      liveUserDraftRef.current = '';
+      setTranscript('');
       setActiveRecitation({
         shortTitle: state.queue.shortTitle,
         partTitle: part.title,
@@ -746,9 +756,32 @@ ${part.content}`;
     scheduleAdvanceRecitationRef.current = scheduleAdvanceRecitation;
   }, [scheduleAdvanceRecitation]);
 
+  const resolveQueueWithContext = useCallback(async (text: string): Promise<RecitationQueueResult | null> => {
+    const direct = await resolveRecitationQueue(text, focusAreaRef.current);
+    if (direct) {
+      lastMentionedSutraQueryRef.current = direct.title;
+      return direct;
+    }
+    if (lastMentionedSutraQueryRef.current) {
+      const remembered = await resolveRecitationQueue(lastMentionedSutraQueryRef.current, focusAreaRef.current);
+      if (remembered) return remembered;
+    }
+    const recent = [...recentTurnsRef.current].reverse();
+    for (const turn of recent) {
+      const fromHistory = await resolveRecitationQueue(turn.text, focusAreaRef.current);
+      if (fromHistory) {
+        lastMentionedSutraQueryRef.current = fromHistory.title;
+        return fromHistory;
+      }
+    }
+    return null;
+  }, []);
+
   const startFullRecitation = useCallback(
     (queue: RecitationQueueResult, mode: 'live' | 'local' | 'http') => {
       clearRecitationQueue();
+      isToolHandingOffRef.current = false;
+      lastMentionedSutraQueryRef.current = queue.title;
       const runId = sutraRunIdRef.current + 1;
       sutraRunIdRef.current = runId;
       sutraQueueRef.current = {
@@ -758,6 +791,7 @@ ${part.content}`;
         waitingTurnEnd: false,
         waitingAudioDrain: false,
         runId,
+        partSentAtMs: Date.now(),
       };
       isPausedRef.current = false;
       setIsPaused(false);
@@ -776,6 +810,7 @@ ${part.content}`;
     async (question: string) => {
       const clean = question.trim();
       if (!clean || !isOpenRef.current) return;
+      lastUserFinalTextRef.current = clean;
 
       if (isStopRecitationIntent(clean) && sutraQueueRef.current) {
         stopBargeIn();
@@ -796,9 +831,17 @@ ${part.content}`;
       }
 
       if (isRecitationIntent(clean)) {
-        const queue = await resolveRecitationQueue(clean, focusAreaRef.current);
+        const queue = await resolveQueueWithContext(clean);
         if (!isOpenRef.current) return;
         if (queue) {
+          if (
+            sutraQueueRef.current &&
+            sutraQueueRef.current.queue.chapterId === queue.chapterId &&
+            !isRestartFromBeginningIntent(clean) &&
+            queue.startIndex === 0
+          ) {
+            return;
+          }
           setLastUserText(clean);
           onAppendTurnRef.current?.('user', clean);
           startFullRecitation(queue, 'local');
@@ -871,7 +914,7 @@ ${part.content}`;
         }
       );
     },
-    [armLocalBargeIn, onAskQuestion, scheduleLocalListenAfter, setVoicePhase, stopBargeIn, stopLocalListening]
+    [armLocalBargeIn, clearRecitationQueue, onAskQuestion, resolveQueueWithContext, scheduleLocalListenAfter, setVoicePhase, startFullRecitation, stopBargeIn, stopLocalListening]
   );
 
   useEffect(() => {
@@ -1149,7 +1192,9 @@ ${part.content}`;
             setErrorHint(null);
             setEngineState('live');
             setVoicePhase('listening');
-            if (isReconnect && sutraQueueRef.current && !isPausedRef.current) {
+            // Only resend current part if session resumption handle was missing (fresh session reset).
+            // When savedHandle succeeds, Gemini Live already retains the active recitation state.
+            if (isReconnect && !savedHandle && sutraQueueRef.current && !isPausedRef.current) {
               const resumePartIdx = sutraQueueRef.current.currentIndex;
               const expectedRunId = sutraQueueRef.current.runId;
               window.setTimeout(() => {
@@ -1196,9 +1241,34 @@ ${part.content}`;
             const text = liveUserDraftRef.current.trim();
             liveUserDraftRef.current = '';
             setTranscript('');
+
+            // Ignore phone speaker echo picked up by the mic while Thầy is reciting a sutra
+            const activeState = sutraQueueRef.current;
+            if (
+              activeState &&
+              !isStopRecitationIntent(text) &&
+              !isReadNextPartIntent(text)
+            ) {
+              const currentPart = activeState.queue.parts[activeState.currentIndex];
+              if (
+                currentPart &&
+                isLikelyEchoOfText(text, `${currentPart.title} ${currentPart.content}`)
+              ) {
+                return;
+              }
+            }
+
+            lastUserFinalTextRef.current = text;
             setLastUserText(text);
             recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'user', text }];
             onAppendTurnRef.current?.('user', text);
+
+            // Remember mentioned sutra name even if user hasn't asked to read yet
+            void resolveRecitationQueue(text, focusAreaRef.current).then((mentioned) => {
+              if (mentioned) {
+                lastMentionedSutraQueryRef.current = mentioned.title;
+              }
+            });
 
             if (isStopRecitationIntent(text) && sutraQueueRef.current) {
               clearRecitationQueue();
@@ -1211,14 +1281,22 @@ ${part.content}`;
               return;
             }
             if (text.length < 180 && isRecitationIntent(text)) {
-              void resolveRecitationQueue(text, focusAreaRef.current).then((queue) => {
-                if (queue && isOpenRef.current && engineRef.current === 'live' && liveCtrlRef.current) {
-                  startFullRecitation(queue, 'live');
+              void resolveQueueWithContext(text).then((queue) => {
+                if (!queue || !isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current) return;
+                // Do not loop back to Phẩm 1 if already actively reading this exact sutra!
+                if (
+                  sutraQueueRef.current &&
+                  sutraQueueRef.current.queue.chapterId === queue.chapterId &&
+                  !isRestartFromBeginningIntent(text) &&
+                  queue.startIndex === 0
+                ) {
+                  return;
                 }
+                startFullRecitation(queue, 'live');
               });
               return;
             }
-            if (sutraQueueRef.current && text.length >= 6) {
+            if (sutraQueueRef.current && text.length >= 8) {
               clearRecitationQueue();
             }
           }
@@ -1247,7 +1325,12 @@ ${part.content}`;
           } else {
             if (sutraQueueRef.current?.mode === 'live') {
               sutraQueueRef.current.waitingAudioDrain = false;
-              if (!sutraQueueRef.current.waitingTurnEnd && !isPausedRef.current && !isReconnectingRef.current) {
+              if (
+                !sutraQueueRef.current.waitingTurnEnd &&
+                Date.now() - sutraQueueRef.current.partSentAtMs >= 1000 &&
+                !isPausedRef.current &&
+                !isReconnectingRef.current
+              ) {
                 scheduleAdvanceRecitationRef.current(950);
                 return;
               }
@@ -1261,11 +1344,34 @@ ${part.content}`;
           if (!isOpenRef.current) return;
           const q = sutraQueueRef.current;
           if (q && q.mode === 'live' && q.waitingTurnEnd) {
+            // Ignore stale turnComplete events arriving immediately after sending a part
+            if (Date.now() - q.partSentAtMs < 1000) return;
             q.waitingTurnEnd = false;
             if ((!q.waitingAudioDrain || phaseRef.current !== 'speaking') && !isPausedRef.current && !isReconnectingRef.current) {
               scheduleAdvanceRecitationRef.current(950);
             }
           }
+        },
+        onToolRecitationTrigger: (query) => {
+          if (sutraQueueRef.current || isToolHandingOffRef.current) return false;
+          if (!isRecitationIntent(lastUserFinalTextRef.current) && !isRecitationIntent(query)) {
+            return false;
+          }
+          isToolHandingOffRef.current = true;
+          void resolveQueueWithContext(query).then((queue) => {
+            if (!queue || !isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current || sutraQueueRef.current) {
+              isToolHandingOffRef.current = false;
+              return;
+            }
+            window.setTimeout(() => {
+              if (!isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current || sutraQueueRef.current) {
+                isToolHandingOffRef.current = false;
+                return;
+              }
+              startFullRecitation(queue, 'live');
+            }, 120);
+          });
+          return true;
         },
         onInterrupted: () => {
           if (!isOpenRef.current) return;
@@ -1284,7 +1390,7 @@ ${part.content}`;
       setEngineState('live');
       return true;
     },
-    [clearRecitationQueue, finalizeDanglingDrafts, setEngineState, setVoicePhase, startFullRecitation]
+    [clearRecitationQueue, finalizeDanglingDrafts, resolveQueueWithContext, setEngineState, setVoicePhase, startFullRecitation]
   );
 
   const scheduleLiveReconnect = useCallback(
@@ -1611,9 +1717,18 @@ ${part.content}`;
           : engineRef.current === 'http'
           ? 'http'
           : 'local';
-      void resolveRecitationQueue(clean, focusAreaRef.current).then((queue) => {
+      lastUserFinalTextRef.current = clean;
+      void resolveQueueWithContext(clean).then((queue) => {
         if (!isOpenRef.current) return;
         if (queue) {
+          if (
+            sutraQueueRef.current &&
+            sutraQueueRef.current.queue.chapterId === queue.chapterId &&
+            !isRestartFromBeginningIntent(clean) &&
+            queue.startIndex === 0
+          ) {
+            return;
+          }
           setLastUserText(clean);
           onAppendTurnRef.current?.('user', clean);
           startFullRecitation(queue, targetMode === 'http' ? 'local' : targetMode);

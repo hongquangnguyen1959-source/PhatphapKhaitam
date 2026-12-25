@@ -38,6 +38,8 @@ export interface GeminiLiveMonkOptions {
   onTurnComplete?: () => void;
   /** Called whenever the user or barge-in interrupted the current model turn. */
   onInterrupted?: () => void;
+  /** Called when search_scriptures is invoked during a turn so the client can start the full multi-part sutra queue once without duplicate reads. */
+  onToolRecitationTrigger?: (query: string) => boolean;
   /** Called when the server signals it will close the WebSocket soon (goAway). */
   onGoAway?: (timeLeft?: string) => void;
 }
@@ -167,8 +169,11 @@ export async function connectGeminiLiveMonkSession(
     onSessionResumptionHandle,
     onTurnComplete,
     onInterrupted,
+    onToolRecitationTrigger,
     onGoAway,
   } = opts;
+
+  let userDraftDirty = false;
 
   const resampleTo16k = createContinuousPcm16Resampler(16000);
   onStatus('connecting');
@@ -608,9 +613,17 @@ export async function connectGeminiLiveMonkSession(
               onGoAway?.(message.goAway.timeLeft);
             }
 
+            const flushUserDraft = () => {
+              if (userDraftDirty) {
+                userDraftDirty = false;
+                onUserTranscript('', true);
+              }
+            };
+
             // 1. Handle local 0ms scripture lookup tool (always reply so BLOCKING calls never stall)
             const toolCalls = message.toolCall?.functionCalls;
             if (toolCalls?.length && sessionRef) {
+              flushUserDraft();
               const responses = toolCalls.map((fc) => {
                 try {
                   const args = (fc.args || {}) as { query?: string };
@@ -646,17 +659,17 @@ export async function connectGeminiLiveMonkSession(
                           'Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy',
                         ],
                         dailySutras: [
-                          'Kinh Địa Tạng Bổn Nguyện (trích tụng đại bi & hiếu hạnh)',
-                          'Bát Nhã Ba La Mật Đa Tâm Kinh (trọn bản dịch tiếng Việt)',
-                          'Kinh Phổ Môn (Quán Thế Âm Bồ Tát)',
-                          'Kinh Dược Sư & Kinh Vu Lan Báo Hiếu',
-                          'Mười Tâm Đại Bi (Chú Đại Bi) & Kệ Tán Phật A Di Đà',
-                          'Bài Sám Hối, Tam Quy Y, Ngũ Giới & Kệ Hồi Hướng',
+                          'Kinh Địa Tạng Bổn Nguyện (trọn bộ 13 phẩm)',
+                          'Bát Nhã Ba La Mật Đa Tâm Kinh (trọn bản Hán Việt & dịch nghĩa)',
+                          'Kinh Phổ Môn (Quán Thế Âm Bồ Tát — 5 phần)',
+                          'Kinh Dược Sư (4 phần) & Kinh Vu Lan Báo Hiếu (4 phần)',
+                          'Mười Tâm Đại Bi (Chú Đại Bi) & Kệ Tán Phật A Di Đà (3 phần)',
+                          'Bài Sám Hối, Tam Quy Y, Ngũ Giới & Kệ Hồi Hướng (4 phần)',
                         ],
                         buddhistBooks: [
                           'Liễu Phàm Tứ Huấn (4 chương)',
                           'Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương)',
-                          'A Di Đà & Tịnh Độ (3 chương)',
+                          'A Di Đà & Tịnh Độ (3 chương — có trọn bản Kinh A Di Đà 5 phần)',
                           'Kinh Điển Phật Pháp (6 chương)',
                         ],
                       },
@@ -664,6 +677,17 @@ export async function connectGeminiLiveMonkSession(
                   }
 
                   const wantsRecitation = /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat|a di da|tron bo|het bo)/.test(qNorm);
+                  if (wantsRecitation && onToolRecitationTrigger?.(q)) {
+                    return {
+                      id: fc.id,
+                      name: fc.name,
+                      response: {
+                        handledByFullSutraPlayer: true,
+                        note: 'Hệ thống đang tự mở bản đọc trọn bộ nhiều phần để đọc liền mạch từ đầu đến cuối. Đừng đọc trích đoạn ngắn cũ; hãy im lặng chờ hệ thống gửi Phần 1 ngay sau đây.',
+                      },
+                    };
+                  }
+
                   const matches = findRelevantScripturePassages(q, undefined, wantsRecitation ? 'all' : focusArea)
                     .slice(0, wantsRecitation ? 4 : 3)
                     .map((m) => ({
@@ -681,7 +705,7 @@ export async function connectGeminiLiveMonkSession(
                     response: {
                       found: matches.length,
                       note: wantsRecitation
-                        ? 'Hãy đọc nguyên văn chậm rãi, không tóm tắt hay rút ngắn. Hệ thống có sẵn bản trọn bộ nhiều phần (ví dụ Kinh Địa Tạng 13 phẩm, Phổ Môn 5 phần, A Di Đà 5 phần, Dược Sư 4 phần, Vu Lan 4 phần, Tâm Kinh 3 phần, Đại Bi 3 phần, Sám Hối 4 phần).'
+                        ? 'Hãy đọc nguyên văn chậm rãi, không tóm tắt hay rút ngắn.'
                         : undefined,
                       passages: matches,
                     },
@@ -705,9 +729,11 @@ export async function connectGeminiLiveMonkSession(
             const content = message.serverContent;
             if (content?.inputTranscription?.text) {
               releaseSuppression();
+              userDraftDirty = true;
               onUserTranscript(content.inputTranscription.text, false);
             }
             if (content?.outputTranscription?.text && !suppressAiAudioUntilTurnEnd) {
+              flushUserDraft();
               onAiTranscript(content.outputTranscription.text, false);
             }
 
@@ -715,6 +741,7 @@ export async function connectGeminiLiveMonkSession(
             for (const part of parts) {
               if (part.inlineData?.data) {
                 if (suppressAiAudioUntilTurnEnd) continue;
+                flushUserDraft();
                 if (playbackCtx.state === 'suspended') {
                   void playbackCtx.resume().catch(() => {});
                 }
@@ -751,7 +778,7 @@ export async function connectGeminiLiveMonkSession(
             }
             if (content?.turnComplete) {
               releaseSuppression();
-              onUserTranscript('', true);
+              flushUserDraft();
               onAiTranscript('', true);
               onTurnComplete?.();
             }

@@ -161,6 +161,31 @@ export function isReadNextPartIntent(query: string): boolean {
   return /(doc tiep|phan tiep|pham tiep|chuong tiep|tiep tuc doc|tiep di)/.test(norm);
 }
 
+export function isRestartFromBeginningIntent(query: string): boolean {
+  const norm = normalizeVietnamese(query);
+  if (!norm) return false;
+  return /(doc lai|tu dau|pham 1|phan 1|bat dau lai|doc tu pham|doc tu phan)/.test(norm);
+}
+
+/**
+ * Detects if a mic-transcribed utterance during active recitation is likely phone speaker echo
+ * (high word overlap or substring match with the currently recited sutra text).
+ */
+export function isLikelyEchoOfText(userText: string, recitingText: string): boolean {
+  const uNorm = normalizeVietnamese(userText).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const rNorm = normalizeVietnamese(recitingText).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!uNorm || !rNorm || uNorm.length < 4) return false;
+  if (rNorm.includes(uNorm) && uNorm.length >= 8) return true;
+  const uWords = uNorm.split(' ').filter((w) => w.length >= 2);
+  if (uWords.length < 3) return false;
+  const rSet = new Set(rNorm.split(' '));
+  let hits = 0;
+  for (const w of uWords) {
+    if (rSet.has(w)) hits += 1;
+  }
+  return hits / uWords.length >= 0.65;
+}
+
 /**
  * Resolves any recitation request ("đọc hết bộ kinh Địa Tạng", "đọc hết Đạo Đức Kinh",
  * "đọc Kinh Phổ Môn", "đọc từ phẩm 5 Kinh Địa Tạng", etc.) into an ordered queue of ALL parts.
