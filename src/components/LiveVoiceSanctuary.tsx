@@ -378,6 +378,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     networkRetryCountRef.current = 0;
     liveUserDraftRef.current = '';
     liveAiDraftRef.current = '';
+    lastMentionedSutraQueryRef.current = '';
+    lastUserFinalTextRef.current = '';
     setLiveDisconnected(false);
 
     clearRecitationQueue();
