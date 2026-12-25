@@ -695,7 +695,6 @@ ${part.content}`;
         () => {
           if (!isOpenRef.current || sutraQueueRef.current?.runId !== runId) return;
           stopBargeIn();
-          clearRecitationQueue();
           setVoicePhase('idle');
           scheduleLocalListenAfter(700);
         },
@@ -705,7 +704,7 @@ ${part.content}`;
           onNoMaleVoice: (notice) => {
             if (!isOpenRef.current) return;
             stopBargeIn();
-            clearRecitationQueue();
+            // Keep activeRecitation pill visible so the user can still read/step through every part
             setVoiceNotice((prev) => prev || notice);
             setVoicePhase('idle');
             if (localSessionActiveRef.current && !isPausedRef.current) {
