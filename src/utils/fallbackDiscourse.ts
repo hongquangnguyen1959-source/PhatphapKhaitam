@@ -201,6 +201,50 @@ Bần đạo là **Thầy Khai Tâm** – vị giảng sư Phật giáo ảo đ�
 Nguyện chúc đạo hữu luôn thân an tâm lạc, trí huệ sáng soi!`;
   }
 
+  // 0.2. HỎI VỀ DANH SÁCH CÁC CUỐN SÁCH VỀ ĐẠO / TỦ SÁCH TRONG APP
+  const isAskingBookCatalog =
+    (has('sách', 'cuốn sách', 'quyển sách', 'bộ sách', 'kinh sách', 'tủ sách', 'kể tên') &&
+      has('có biết', 'biết các', 'biết những', 'những cuốn', 'các cuốn', 'có những', 'trong app', 'ứng dụng', 'về đạo', 'đạo học', 'tủ sách')) &&
+    !has('nghĩa là gì', 'dạy gì', 'giải thích', 'ví dụ', 'áp dụng');
+
+  if (isAskingBookCatalog) {
+    if (has('về đạo', 'đạo học', 'lão tử', 'trang tử', 'đạo đức', 'cảm ứng', 'đệ tử quy')) {
+      return `**Nam Mô A Di Đà Phật.**
+
+**Có, thưa đạo hữu.** Ngay trong **Tủ Sách Kinh Điển & Đạo Học** của ứng dụng hiện đã tích hợp trọn vẹn chuyên đề **Đạo Đức & Đạo Học** (4 chương kinh điển):
+
+1. **Đạo Đức Kinh (Lão Tử) — Đạo Thường & Thượng Thiện Nhược Thủy:** Bàn về đức khiêm nhu như nước, làm mà không cậy công, buông lo âu thuận tự nhiên.
+> *"Đức thiện cao nhất giống như nước: lợi cho muôn loài mà chẳng tranh, ở chỗ thấp nên gần với Đạo."*
+*(Trích: Đạo Đức Kinh - Chương 8)*
+
+2. **Đạo Đức Kinh — Tri Túc, Nhu Nhược & Tự Thắng:** Dạy biết đủ là giàu, lấy mềm dẻo hóa giải cứng rắn và chiến thắng chính mình.
+> *"Biết người là trí, biết mình là sáng; thắng người là có sức, tự thắng mình mới thật là mạnh."*
+*(Trích: Đạo Đức Kinh - Chương 33)*
+
+3. **Nam Hoa Kinh (Trang Tử) — Tiêu Dao Du & Tâm Như Gương:** Giải thoát tâm trí khỏi thị phi hơn thua, giữ lòng sáng như mặt gương.
+> *"Bậc trí giữ tâm như mặt gương: việc đến thì soi, việc đi chẳng giữ, ứng xử tự nhiên không vướng bận."*
+*(Trích: Trang Tử - Nam Hoa Kinh)*
+
+4. **Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy:** Căn bản nhân quả thiện ác và đạo hiếu lễ giữa đời thường.
+> *"Họa phúc không cửa, do người tự mời; báo ứng thiện ác, như bóng theo hình."*
+*(Trích: Thái Thượng Cảm Ứng Thiên)*
+
+Đạo hữu có thể bấm **Xem kinh văn** ở trên hoặc mở mục **Kinh Điển → Đạo Đức & Đạo Học** để đọc trọn từng chương, hoặc hỏi sâu bất kỳ cuốn nào ngay tại đây!`;
+    }
+
+    return `**Nam Mô A Di Đà Phật.**
+
+**Có, thưa đạo hữu.** Tủ sách trong ứng dụng hiện gồm **5 tủ sách lớn (18 chương)** kết hợp Phật Pháp và Đạo Học cổ điển:
+
+1. **Liễu Phàm Tứ Huấn (4 chương):** Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức.
+2. **Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương):** Soi chiếu và thanh lọc ý niệm sâu xa từ gốc.
+3. **A Di Đà & Tịnh Độ (3 chương):** 48 Đại Nguyện, *Kinh A Di Đà & Thập Niệm Ký Số*, *Kinh Vô Lượng Thọ & Tam Phước Tịnh Nghiệp*.
+4. **Kinh Điển Phật Pháp (6 chương):** *Kinh Pháp Cú & Thập Thiện*, *Tứ Diệu Đế & Bát Chánh Đạo*, *Bát Nhã Tâm Kinh & Kinh Kim Cang*, *Kinh Lăng Nghiêm & Kinh Địa Tạng*, *Kinh Báo Ân Cha Mẹ & Kinh Từ Bi*, *Kinh Pháp Cú Tuyển Chọn*.
+5. **Đạo Đức & Đạo Học (4 chương):** *Đạo Đức Kinh* (Lão Tử — 2 chương), *Nam Hoa Kinh* (Trang Tử), *Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy*.
+
+Đạo hữu muốn Thầy trò ta cùng đọc sâu hay đàm đạo về bộ sách nào trước?`;
+  }
+
   // =========================================================================
   // 0.5. GIẢNG GIẢI TRỰC TIẾP ĐOẠN KINH VĂN ("HỎI THẦY ĐOẠN NÀY" TỪ TỦ SÁCH)
   // =========================================================================

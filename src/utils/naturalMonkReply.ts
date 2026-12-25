@@ -517,6 +517,23 @@ export function generateNaturalMonkReply(
     }
   }
 
+  // 7b. Catalog questions: asking if Thầy knows books about Đạo or what books are in the app
+  const isAskingBookList =
+    has('sach', 'cuon sach', 'quyen sach', 'bo sach', 'kinh sach', 'tu sach', 'ke ten', 'nhung cuon', 'nhung sach', 'cac cuon', 'co biet sach', 'co sach') &&
+    has('dao', 'dao duc', 'dao hoc', 'trang tu', 'lao tu', 'co biet', 'nhung', 'cac', 'app', 'ung dung', 'trong nay', 'tu sach', 'kinh', 'phat');
+  if (isAskingBookList && !has('noi ro hon', 'nghia la gi', 'day gi', 'day sao', 'la sao', 'giai thich', 'ap dung')) {
+    const isAboutDao = has('ve dao', 'dao hoc', 'dao duc', 'lao tu', 'trang tu', 'cam ung', 'de tu quy');
+    const full = getTailoredDiscourse(raw, focusArea, history);
+    if (isAboutDao) {
+      const reply =
+        'Có chứ con, trong ứng dụng hiện có tủ sách Đạo Đức và Đạo Học gồm 4 phần kinh điển rất quý: Đạo Đức Kinh của Lão Tử về thượng thiện như nước, vô vi, biết đủ và tự thắng mình; Nam Hoa Kinh của Trang Tử về sống tiêu dao và tâm như mặt gương sáng; Thái Thượng Cảm Ứng Thiên về họa phúc do người tự mời; và Đệ Tử Quy dạy đạo hiếu nghĩa làm người căn bản. Con muốn Thầy trò mình cùng trò chuyện về cuốn nào trước nào?';
+      return { spokenReply: reply, fullDiscourse: full };
+    }
+    const reply =
+      'Có chứ con, trong tủ sách hiện có 5 bộ kinh sách lớn gồm 18 chương: Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ và Phật A Di Đà, Kinh Điển Phật Pháp như Pháp Cú, Tứ Diệu Đế, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ, cùng tủ Đạo Học gồm Đạo Đức Kinh, Trang Tử, Thái Thượng Cảm Ứng Thiên và Đệ Tử Quy. Con đang muốn tìm hiểu cuốn nào trước, cứ bảo Thầy nhé.';
+    return { spokenReply: reply, fullDiscourse: full };
+  }
+
   // 8. Grounded Dharma & everyday Q&A — transform built-in discourse into natural spoken dialogue
   const full = getTailoredDiscourse(raw, focusArea, history);
   const { quote, bodySentences } = extractNaturalCoreFromDiscourse(full, raw);

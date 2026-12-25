@@ -32,6 +32,7 @@ const VIETNAMESE_STOPWORDS = new Set([
   'nhat', 'hon', 'chi', 'cung', 'van', 'de', 'xin', 'hoi', 'giang', 'noi',
   'ra', 'vao', 'len', 'xuong', 'lai', 'di', 'theo', 'tren', 'duoi', 'nguoi',
   'nha', 'ta', 'minh', 'chung', 'hay', 'bi', 'de', 'o', 'boi', 'vi', 'day',
+  'cuon', 'quyen', 'sach', 'app', 'ung', 'dung', 'ten', 'ke',
 ]);
 
 /**

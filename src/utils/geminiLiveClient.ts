@@ -580,30 +580,71 @@ export async function connectGeminiLiveMonkSession(
             if (closed) return;
             if (message.setupComplete) setupDone = true;
 
-            // 1. Handle local 0ms scripture lookup tool
+            // 1. Handle local 0ms scripture lookup tool (always reply so BLOCKING calls never stall)
             const toolCalls = message.toolCall?.functionCalls;
             if (toolCalls?.length && sessionRef) {
               const responses = toolCalls.map((fc) => {
-                const args = (fc.args || {}) as { query?: string };
-                const q = String(args.query || '');
-                const matches = findRelevantScripturePassages(q, undefined, focusArea)
-                  .slice(0, 3)
-                  .map((m) => ({
-                    book: m.bookTitle,
-                    chapter: m.chapterTitle,
-                    heading: m.sectionHeading,
-                    quote: m.quote || '',
-                    lesson: m.practicalLesson,
-                    story: m.originalStory ? m.originalStory.slice(0, 260) : '',
-                  }));
-                return {
-                  id: fc.id,
-                  name: fc.name,
-                  response: {
-                    found: matches.length,
-                    passages: matches,
-                  },
-                };
+                try {
+                  const args = (fc.args || {}) as { query?: string };
+                  const q = String(args.query || '');
+                  const qNorm = q
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd');
+                  const isBookCatalog =
+                    /(sach|cuon|quyen|tu sach|danh muc|ke ten)/.test(qNorm) &&
+                    /(dao|phat|kinh|app|ung dung|co gi|nhung|cac)/.test(qNorm);
+
+                  if (isBookCatalog) {
+                    return {
+                      id: fc.id,
+                      name: fc.name,
+                      response: {
+                        found: 5,
+                        summary:
+                          'Ứng dụng có 5 tủ sách (18 chương), trong đó tủ Đạo Đức & Đạo Học có 4 phần kinh điển.',
+                        taoistBooks: [
+                          'Đạo Đức Kinh (Lão Tử): Đạo Thường & Thượng Thiện Nhược Thủy',
+                          'Đạo Đức Kinh (Lão Tử): Tri Túc, Nhu Nhược & Tự Thắng',
+                          'Nam Hoa Kinh (Trang Tử): Tiêu Dao Du & Tâm Như Gương',
+                          'Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy',
+                        ],
+                        buddhistBooks: [
+                          'Liễu Phàm Tứ Huấn (4 chương)',
+                          'Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương)',
+                          'A Di Đà & Tịnh Độ (3 chương: 48 Đại Nguyện, Kinh A Di Đà & Thập Niệm Ký Số, Kinh Vô Lượng Thọ & Tam Phước)',
+                          'Kinh Điển Phật Pháp (6 chương: Pháp Cú, Thập Thiện, Tứ Diệu Đế & Bát Chánh Đạo, Tâm Kinh & Kim Cang, Lăng Nghiêm & Địa Tạng, Báo Ân Cha Mẹ & Từ Bi)',
+                        ],
+                      },
+                    };
+                  }
+
+                  const matches = findRelevantScripturePassages(q, undefined, focusArea)
+                    .slice(0, 3)
+                    .map((m) => ({
+                      book: m.bookTitle,
+                      chapter: m.chapterTitle,
+                      heading: m.sectionHeading,
+                      quote: m.quote || '',
+                      lesson: m.practicalLesson,
+                      story: m.originalStory ? m.originalStory.slice(0, 260) : '',
+                    }));
+                  return {
+                    id: fc.id,
+                    name: fc.name,
+                    response: {
+                      found: matches.length,
+                      passages: matches,
+                    },
+                  };
+                } catch {
+                  return {
+                    id: fc.id,
+                    name: fc.name,
+                    response: { found: 0, passages: [] },
+                  };
+                }
               });
               try {
                 sessionRef.sendToolResponse({ functionResponses: responses });

@@ -128,7 +128,7 @@ export default async function handler(req: any, res: any) {
     dynamicInstruction += `\n\n[CÂU HỎI TRỰC TIẾP CỦA ĐẠO HỮU]: "${lastUserMsg}".
 [CHỈ DẪN BẮT BUỘC - DẪN Ý KINH SÁCH & TRÍCH ĐOẠN CÓ SẴN]:
 - Giải quyết TRỰC DIỆN câu hỏi này.
-- BẮT BUỘC CÓ MỤC: "**Trích Đoạn Kinh Điển Soi Chiếu:**" chứa ít nhất 1-2 trích đoạn nguyên văn (> "...") từ các bộ kinh sách trong app: Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Kinh Pháp Cú, Kinh Thập Thiện, Tịnh Độ Tông (Ấn Quang Đại Sư).
+- BẮT BUỘC CÓ MỤC: "**Trích Đoạn Kinh Điển Soi Chiếu:**" chứa ít nhất 1-2 trích đoạn nguyên văn (> "...") từ các bộ kinh sách trong app: Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ Tông (A Di Đà, Vô Lượng Thọ, Thập Niệm Ký Số, Ấn Quang), Kinh Điển Phật Pháp (Pháp Cú, Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ), và Đạo Học (Đạo Đức Kinh, Trang Tử, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy).
 - BẮT BUỘC CÓ MỤC: "**Luận Giải & Dẫn Ý Sâu Sắc:**" bóc tách sâu xa tầng ý niệm vi tế, nghiệp báo, tập khí.
 - BẮT BUỘC CÓ MỤC: "**Lộ Trình Hành Trì Chuyển Hóa:**" với 3-4 bước thực hành cụ thể.`;
 
