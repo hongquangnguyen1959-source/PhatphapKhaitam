@@ -44,8 +44,8 @@ export default function App() {
         onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
       />
 
-      {/* Main Content Area */}
-      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto">
+      {/* Main Content Area (no z-index stacking context so fixed modals sit above sticky Navbar) */}
+      <main className="flex-1 min-h-0 overflow-y-auto">
         {activeTab === 'chat' && (
           <ChatMentor
             initialPrompt={initialChatPrompt}
