@@ -34,6 +34,10 @@ export interface GeminiLiveMonkOptions {
   resumeHandle?: string | null;
   /** Called whenever the server provides a fresh resumable handle. */
   onSessionResumptionHandle?: (handle: string, resumable: boolean) => void;
+  /** Called whenever the server signals the model turn finished completely. */
+  onTurnComplete?: () => void;
+  /** Called whenever the user or barge-in interrupted the current model turn. */
+  onInterrupted?: () => void;
   /** Called when the server signals it will close the WebSocket soon (goAway). */
   onGoAway?: (timeLeft?: string) => void;
 }
@@ -161,6 +165,8 @@ export async function connectGeminiLiveMonkSession(
     onError,
     resumeHandle,
     onSessionResumptionHandle,
+    onTurnComplete,
+    onInterrupted,
     onGoAway,
   } = opts;
 
@@ -657,14 +663,14 @@ export async function connectGeminiLiveMonkSession(
                     };
                   }
 
-                  const wantsRecitation = /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat)/.test(qNorm);
+                  const wantsRecitation = /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat|a di da|tron bo|het bo)/.test(qNorm);
                   const matches = findRelevantScripturePassages(q, undefined, wantsRecitation ? 'all' : focusArea)
-                    .slice(0, wantsRecitation ? 2 : 3)
+                    .slice(0, wantsRecitation ? 4 : 3)
                     .map((m) => ({
                       book: m.bookTitle,
                       chapter: m.chapterTitle,
                       heading: m.sectionHeading,
-                      fullText: wantsRecitation ? m.content.slice(0, 1600) : m.content.slice(0, 420),
+                      fullText: wantsRecitation ? m.content.slice(0, 3600) : m.content.slice(0, 420),
                       quote: m.quote || '',
                       lesson: m.practicalLesson,
                       story: m.originalStory ? m.originalStory.slice(0, 260) : '',
@@ -674,6 +680,9 @@ export async function connectGeminiLiveMonkSession(
                     name: fc.name,
                     response: {
                       found: matches.length,
+                      note: wantsRecitation
+                        ? 'Hãy đọc nguyên văn chậm rãi, không tóm tắt hay rút ngắn. Hệ thống có sẵn bản trọn bộ nhiều phần (ví dụ Kinh Địa Tạng 13 phẩm, Phổ Môn 5 phần, A Di Đà 5 phần, Dược Sư 4 phần, Vu Lan 4 phần, Tâm Kinh 3 phần, Đại Bi 3 phần, Sám Hối 4 phần).'
+                        : undefined,
                       passages: matches,
                     },
                   };
@@ -738,11 +747,13 @@ export async function connectGeminiLiveMonkSession(
               stopQueuedAudio();
               releaseSuppression();
               onAiTranscript('', true);
+              onInterrupted?.();
             }
             if (content?.turnComplete) {
               releaseSuppression();
               onUserTranscript('', true);
               onAiTranscript('', true);
+              onTurnComplete?.();
             }
           },
           onerror: (err: unknown) => {

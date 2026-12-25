@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { SCRIPTURES_DATA } from '../data/scriptures';
-import { BookId, ScriptureChapter } from '../types';
+import { FullSutraEntry, getFullSutrasForChapter, loadFullSutra } from '../data/fullSutras';
+import { BookId } from '../types';
 import { speakBuddhistMaster, stopSpeaking } from '../utils/speech';
-import { BookOpen, Search, MessageSquare, Quote, Sparkles, ChevronRight, Bookmark, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, MessageSquare, Quote, Sparkles, ChevronRight, Bookmark, Volume2, VolumeX, Play, Square, SkipForward } from 'lucide-react';
 
 interface ScriptureReaderProps {
   onAskAboutSection: (prompt: string) => void;
@@ -20,14 +21,53 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
   );
   const [activeChapterId, setActiveChapterId] = useState<string>(initialChapterId || 'lieu-pham-1');
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+  const [activeFullSutra, setActiveFullSutra] = useState<FullSutraEntry | null>(null);
+  const [activeFullPartIndex, setActiveFullPartIndex] = useState<number | null>(null);
+  const [isAutoReadingChapter, setIsAutoReadingChapter] = useState(false);
+  const [isLoadingSutra, setIsLoadingSutra] = useState(false);
+  const autoReadRunIdRef = useRef(0);
+  const fullPartRefs = useRef<Array<HTMLElement | null>>([]);
+  const sectionRefs = useRef<Array<HTMLElement | null>>([]);
+
+  const stopAllReading = () => {
+    autoReadRunIdRef.current += 1;
+    stopSpeaking();
+    setSpeakingIndex(null);
+    setActiveFullPartIndex(null);
+    setIsAutoReadingChapter(false);
+  };
 
   React.useEffect(() => {
-    if (initialBook) setSelectedBook(initialBook);
+    if (initialBook) {
+      stopAllReading();
+      setActiveFullSutra(null);
+      setSelectedBook(initialBook);
+    }
   }, [initialBook]);
 
   React.useEffect(() => {
-    if (initialChapterId) setActiveChapterId(initialChapterId);
+    if (initialChapterId) {
+      stopAllReading();
+      setActiveFullSutra(null);
+      setActiveChapterId(initialChapterId);
+    }
   }, [initialChapterId]);
+
+  React.useEffect(() => {
+    autoReadRunIdRef.current += 1;
+    stopSpeaking();
+    setSpeakingIndex(null);
+    setActiveFullPartIndex(null);
+    setIsAutoReadingChapter(false);
+    setActiveFullSutra(null);
+  }, [selectedBook]);
+
+  React.useEffect(() => {
+    return () => {
+      autoReadRunIdRef.current += 1;
+      stopSpeaking();
+    };
+  }, []);
 
   // Filter chapters based on active book
   const chaptersForBook = SCRIPTURES_DATA.filter((c) => c.bookId === selectedBook);
@@ -36,6 +76,8 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
   const currentChapter =
     chaptersForBook.find((c) => c.id === activeChapterId) || chaptersForBook[0] || SCRIPTURES_DATA[0];
 
+  const availableFullSutras = getFullSutrasForChapter(currentChapter.id);
+
   const handleAskQuestion = (heading: string, content: string, quote?: string) => {
     const quoteSnippet = quote ? ` Lời vàng kinh sách: "${quote}".` : '';
     const prompt = `Thưa Thầy, con vừa đọc đoạn "${heading}" trong kinh ${currentChapter.title} (${currentChapter.subTitle}). Kinh văn chép: "${content.slice(0, 180)}...".${quoteSnippet} Kính xin Thầy trích dẫn thêm những trích đoạn kinh điển liên quan và dẫn giải sâu sắc ý nghĩa này để soi sáng cho con cách tu sửa tâm tánh trong đời sống hôm nay?`;
@@ -43,20 +85,112 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
   };
 
   const handleSpeakSection = (idx: number, heading: string, content: string, quote?: string) => {
-    if (speakingIndex === idx) {
-      stopSpeaking();
-      setSpeakingIndex(null);
+    if (speakingIndex === idx && !isAutoReadingChapter) {
+      stopAllReading();
       return;
     }
 
+    stopAllReading();
+    const runId = autoReadRunIdRef.current;
     const fullTextToRead = `${heading}. ${content}. ${quote ? `Lời vàng khai thị: ${quote}` : ''}`;
     setSpeakingIndex(idx);
     speakBuddhistMaster(
       fullTextToRead,
-      () => setSpeakingIndex(idx),
-      () => setSpeakingIndex(null),
-      () => setSpeakingIndex(null)
+      () => {
+        if (autoReadRunIdRef.current === runId) setSpeakingIndex(idx);
+      },
+      () => {
+        if (autoReadRunIdRef.current === runId) setSpeakingIndex(null);
+      },
+      () => {
+        if (autoReadRunIdRef.current === runId) setSpeakingIndex(null);
+      },
+      { maxChars: Math.max(fullTextToRead.length + 100, 12000) }
     );
+  };
+
+  const readChapterFromSection = (startIdx: number) => {
+    stopAllReading();
+    const runId = autoReadRunIdRef.current;
+    setIsAutoReadingChapter(true);
+
+    const playNext = (idx: number) => {
+      if (autoReadRunIdRef.current !== runId) return;
+      if (idx >= currentChapter.sections.length) {
+        setSpeakingIndex(null);
+        setIsAutoReadingChapter(false);
+        return;
+      }
+      const sec = currentChapter.sections[idx];
+      const text = `${sec.heading}. ${sec.content}. ${sec.quote ? `Lời vàng: ${sec.quote}` : ''}`;
+      setSpeakingIndex(idx);
+      sectionRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      speakBuddhistMaster(
+        text,
+        () => {
+          if (autoReadRunIdRef.current === runId) setSpeakingIndex(idx);
+        },
+        () => {
+          if (autoReadRunIdRef.current === runId) {
+            window.setTimeout(() => playNext(idx + 1), 500);
+          }
+        },
+        () => {
+          if (autoReadRunIdRef.current === runId) {
+            setSpeakingIndex(null);
+            setIsAutoReadingChapter(false);
+          }
+        },
+        { maxChars: Math.max(text.length + 100, 12000) }
+      );
+    };
+
+    playNext(startIdx);
+  };
+
+  const playFullSutraPart = (entry: FullSutraEntry, partIdx: number, runId: number) => {
+    if (autoReadRunIdRef.current !== runId) return;
+    if (partIdx >= entry.parts.length) {
+      setActiveFullPartIndex(null);
+      return;
+    }
+    const part = entry.parts[partIdx];
+    const spokenText = `${part.title}. ${part.content}`;
+    setActiveFullPartIndex(partIdx);
+    fullPartRefs.current[partIdx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    speakBuddhistMaster(
+      spokenText,
+      () => {
+        if (autoReadRunIdRef.current === runId) setActiveFullPartIndex(partIdx);
+      },
+      () => {
+        if (autoReadRunIdRef.current === runId) {
+          window.setTimeout(() => playFullSutraPart(entry, partIdx + 1, runId), 650);
+        }
+      },
+      () => {
+        if (autoReadRunIdRef.current === runId) setActiveFullPartIndex(null);
+      },
+      { alreadySpoken: true, maxChars: Math.max(spokenText.length + 100, 12000) }
+    );
+  };
+
+  const handleStartFullSutra = async (sutraId: string) => {
+    if (activeFullSutra?.id === sutraId && activeFullPartIndex !== null) {
+      stopAllReading();
+      return;
+    }
+    stopAllReading();
+    setIsLoadingSutra(true);
+    try {
+      const entry = await loadFullSutra(sutraId);
+      if (!entry) return;
+      setActiveFullSutra(entry);
+      const runId = autoReadRunIdRef.current;
+      window.setTimeout(() => playFullSutraPart(entry, 0, runId), 120);
+    } finally {
+      setIsLoadingSutra(false);
+    }
   };
 
   return (
@@ -182,7 +316,11 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
               return (
                 <button
                   key={ch.id}
-                  onClick={() => setActiveChapterId(ch.id)}
+                  onClick={() => {
+                    stopAllReading();
+                    setActiveFullSutra(null);
+                    setActiveChapterId(ch.id);
+                  }}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-[#2B1F17] border-[#C5A059]/70 shadow-xs ring-1 ring-[#C5A059]/40'
@@ -211,7 +349,7 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
               Yếu Chỉ Tu Học
             </div>
             <p className="leading-relaxed">
-              Bảy tủ sách hội tụ tinh hoa Tam Giáo viên dung: Liễu Phàm &amp; Cảm Ứng Thiên dạy lập mệnh; Du Tịnh Ý soi sạch ý niệm; Kinh Điển Phật Pháp &amp; Tịnh Độ mở trí tuệ giải thoát; Kinh Tụng Hằng Ngày (Địa Tạng, Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Sám Hối) để lắng nghe an lành; Lão Tử &amp; Trang Tử nuôi tâm nhu hòa tự tại; Khổng Tử (Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh) giữ nền tu thân và đại hiếu.
+              Bảy tủ sách hội tụ tinh hoa Tam Giáo viên dung: Liễu Phàm &amp; Cảm Ứng Thiên dạy lập mệnh; Du Tịnh Ý soi sạch ý niệm; Kinh Điển Phật Pháp &amp; Tịnh Độ mở trí tuệ giải thoát; Kinh Tụng Hằng Ngày (Địa Tạng trọn 13 phẩm, Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Sám Hối) để đọc nghe liên tục không cắt ngắn; Lão Tử &amp; Trang Tử nuôi tâm nhu hòa tự tại; Khổng Tử (Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh) giữ nền tu thân và đại hiếu.
             </p>
           </div>
         </div>
@@ -232,14 +370,179 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
             <p className="text-sm text-[#D6C6AE] mt-3 pt-3 border-t border-[#C5A059]/15 leading-relaxed">
               {currentChapter.summary}
             </p>
+
+            {/* Full Continuous Reading Controls */}
+            <div className="mt-4 pt-4 border-t border-[#C5A059]/15 flex flex-wrap items-center gap-2">
+              {availableFullSutras.map((meta) => {
+                const isReadingThis = activeFullSutra?.id === meta.id && activeFullPartIndex !== null;
+                return (
+                  <button
+                    key={meta.id}
+                    type="button"
+                    disabled={isLoadingSutra}
+                    onClick={() => void handleStartFullSutra(meta.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer disabled:opacity-60 ${
+                      isReadingThis
+                        ? 'bg-red-950/70 border-red-400/50 text-red-100 hover:bg-red-900/75'
+                        : 'bg-gradient-to-r from-[#8E6B32] to-[#B78D44] border-[#E0BE78]/60 text-[#FFF8EA] hover:brightness-110 shadow-sm'
+                    }`}
+                  >
+                    {isReadingThis ? (
+                      <>
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                        <span>Dừng đọc ({activeFullPartIndex + 1}/{meta.partCount})</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>Đọc Hết Trọn Bộ: {meta.shortTitle}</span>
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isAutoReadingChapter) {
+                    stopAllReading();
+                  } else {
+                    readChapterFromSection(0);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all cursor-pointer ${
+                  isAutoReadingChapter
+                    ? 'bg-red-950/60 border-red-400/45 text-red-100'
+                    : 'bg-[#19120D] border-[#C5A059]/35 text-[#E8CFA0] hover:bg-[#2E2219]'
+                }`}
+              >
+                {isAutoReadingChapter ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                    <span>Dừng đọc chương</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>Đọc hết chương này ({currentChapter.sections.length} phần)</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
+
+          {/* Expanded Full Multi-Part Sutra Reader (e.g. All 13 Phẩm Kinh Địa Tạng) */}
+          {activeFullSutra && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-xl bg-[#2A1F16] border border-[#C5A059]/45">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-[#E4C27A]">
+                    Bản Đọc Liên Tục Trọn Bộ ({activeFullSutra.parts.length} phần)
+                  </div>
+                  <h2 className="text-lg font-bold font-serif text-[#F8E9C5]">
+                    {activeFullSutra.title}
+                  </h2>
+                  <p className="text-xs text-[#CBB89D] mt-0.5">{activeFullSutra.editionNote}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeFullPartIndex !== null && activeFullPartIndex < activeFullSutra.parts.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAllReading();
+                        const runId = autoReadRunIdRef.current;
+                        playFullSutraPart(activeFullSutra, activeFullPartIndex + 1, runId);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#C5A059]/45 bg-[#1C140F] text-[#FCEFCC] text-xs font-medium hover:bg-[#33261C] cursor-pointer"
+                    >
+                      <SkipForward className="w-3.5 h-3.5" />
+                      <span>Phần tiếp</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAllReading();
+                      setActiveFullSutra(null);
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg border border-[#C5A059]/30 bg-[#19120D] text-[#D8C7AE] text-xs hover:text-white cursor-pointer"
+                  >
+                    Đóng bản đầy đủ
+                  </button>
+                </div>
+              </div>
+
+              {activeFullSutra.parts.map((part, pIdx) => {
+                const isActivePart = activeFullPartIndex === pIdx;
+                return (
+                  <article
+                    key={part.index}
+                    ref={(el) => {
+                      fullPartRefs.current[pIdx] = el;
+                    }}
+                    className={`p-5 sm:p-6 rounded-2xl border transition-all space-y-3 ${
+                      isActivePart
+                        ? 'bg-[#2E2116] border-[#DFB968]/80 ring-1 ring-[#DFB968]/45 shadow-lg'
+                        : 'bg-[#1F1610] border-[#C5A059]/22'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3 pb-2 border-b border-[#C5A059]/15">
+                      <h3 className="text-base sm:text-lg font-bold font-serif text-[#F6E8C8]">
+                        {part.title}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isActivePart) {
+                            stopAllReading();
+                          } else {
+                            stopAllReading();
+                            const runId = autoReadRunIdRef.current;
+                            playFullSutraPart(activeFullSutra, pIdx, runId);
+                          }
+                        }}
+                        className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                          isActivePart
+                            ? 'bg-red-950/60 border-red-400/50 text-red-100'
+                            : 'bg-[#18110C] border-[#C5A059]/30 text-[#E5CA94] hover:bg-[#2E2219]'
+                        }`}
+                      >
+                        {isActivePart ? (
+                          <>
+                            <Square className="w-3 h-3 fill-current" />
+                            <span>Dừng</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="w-3 h-3 fill-current" />
+                            <span>Đọc từ đây</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="text-[14.5px] sm:text-[15.5px] font-serif leading-relaxed text-[#EDE0C9] whitespace-pre-line">
+                      {part.content}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
 
           {/* Chapter Sections */}
           <div className="space-y-6">
             {currentChapter.sections.map((section, idx) => (
               <article
                 key={idx}
-                className="p-6 rounded-2xl bg-[#201711] border border-[#C5A059]/22 shadow-md space-y-4"
+                ref={(el) => {
+                  sectionRefs.current[idx] = el;
+                }}
+                className={`p-6 rounded-2xl border shadow-md space-y-4 transition-all ${
+                  speakingIndex === idx
+                    ? 'bg-[#2B1F15] border-[#DFB968]/75 ring-1 ring-[#DFB968]/40'
+                    : 'bg-[#201711] border-[#C5A059]/22'
+                }`}
               >
                 <div className="flex items-start justify-between gap-4 pb-2 border-b border-[#C5A059]/15">
                   <h3 className="text-lg font-bold font-serif text-[#F6E8C8]">

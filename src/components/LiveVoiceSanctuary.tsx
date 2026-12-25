@@ -25,11 +25,20 @@ import {
   startVietnameseVoiceInput,
 } from '../utils/voiceInput';
 import {
+  isReadNextPartIntent,
+  isRecitationIntent,
+  isStopRecitationIntent,
+  RecitationQueueResult,
+  resolveRecitationQueue,
+} from '../data/fullSutras';
+import {
   BookOpen,
   Pause,
   Play,
   Send,
+  SkipForward,
   Sparkles,
+  Square,
   Volume2,
   VolumeX,
   X,
@@ -141,6 +150,24 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const isManualCloseRef = useRef(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const [liveDisconnected, setLiveDisconnected] = useState(false);
+
+  // Continuous full-sutra auto-recitation queue (reads all parts sequentially until the end)
+  const sutraQueueRef = useRef<{
+    queue: RecitationQueueResult;
+    currentIndex: number;
+    mode: 'live' | 'local' | 'http';
+    waitingTurnEnd: boolean;
+    waitingAudioDrain: boolean;
+    runId: number;
+  } | null>(null);
+  const sutraRunIdRef = useRef(0);
+  const sutraAdvanceTimerRef = useRef<number | null>(null);
+  const [activeRecitation, setActiveRecitation] = useState<{
+    shortTitle: string;
+    partTitle: string;
+    current: number;
+    total: number;
+  } | null>(null);
 
   // Local fallback recognition & barge-in resources (used ONLY when no GEMINI_API_KEY is configured)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -319,6 +346,19 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     }
   }, []);
 
+  const clearRecitationQueue = useCallback(() => {
+    sutraRunIdRef.current += 1;
+    if (sutraAdvanceTimerRef.current !== null) {
+      window.clearTimeout(sutraAdvanceTimerRef.current);
+      sutraAdvanceTimerRef.current = null;
+    }
+    sutraQueueRef.current = null;
+    setActiveRecitation(null);
+  }, []);
+
+  const scheduleAdvanceRecitationRef = useRef<(delayMs?: number) => void>(() => {});
+  const playRecitationPartRef = useRef<(partIdx: number) => void>(() => {});
+
   const stopAll = useCallback(() => {
     isManualCloseRef.current = true;
     isReconnectingRef.current = false;
@@ -333,6 +373,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     liveAiDraftRef.current = '';
     setLiveDisconnected(false);
 
+    clearRecitationQueue();
     clearResilienceTimers();
     releaseWakeLock();
     clearAutoTimer();
@@ -363,7 +404,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     setVoicePhase('idle');
     setWasInterrupted(false);
     setMicLevel(0);
-  }, [clearAutoTimer, clearResilienceTimers, releaseWakeLock, setEngineState, setVoicePhase, stopBargeIn, stopHttpAudio, stopLocalListening]);
+  }, [clearAutoTimer, clearRecitationQueue, clearResilienceTimers, releaseWakeLock, setEngineState, setVoicePhase, stopBargeIn, stopHttpAudio, stopLocalListening]);
 
   // Auto-unlock AudioContext & keep screen awake (Android Chrome/Samsung fix for long conversations)
   useEffect(() => {
@@ -577,11 +618,196 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     beginLocalListeningRef.current = beginLocalListening;
   }, [beginLocalListening]);
 
+  const buildLiveRecitationPrompt = (queue: RecitationQueueResult, partIdx: number): string => {
+    const part = queue.parts[partIdx];
+    const isLast = partIdx >= queue.parts.length - 1;
+    return `[CHẾ ĐỘ ĐỌC TRỌN BỘ KINH — PHẦN ${partIdx + 1}/${queue.parts.length}: ${part.title}]
+Hãy đọc NGUYÊN VĂN, CHẬM RÃI, TRANG NGHIÊM, TRUYỀN CẢM từ đầu đến cuối đoạn kinh sau đây. TUYỆT ĐỐI KHÔNG tóm tắt, KHÔNG rút gọn, KHÔNG bỏ sót câu nào, KHÔNG đọc các dòng ngoặc vuông hay chỉ dẫn này${
+      isLast
+        ? '. Đây là phần cuối cùng, đọc hết rồi ngừng êm dịu.'
+        : '. Đọc hết chữ cuối cùng của phần này thì dừng lại êm dịu (KHÔNG hỏi đáp, KHÔNG tạm biệt) để hệ thống tự nối tiếp phần tiếp theo.'
+    }
+
+${part.content}`;
+  };
+
+  const playRecitationPart = useCallback(
+    (partIdx: number) => {
+      const state = sutraQueueRef.current;
+      if (!state || !isOpenRef.current || isPausedRef.current) return;
+      if (partIdx >= state.queue.parts.length) {
+        const doneTitle = state.queue.title;
+        clearRecitationQueue();
+        setSpokenSubtitle(
+          `Nam Mô A Di Đà Phật. Thầy đã đọc trọn bộ ${doneTitle} cho con nghe xong rồi. Nguyện cho tâm con luôn an lành và nhẹ nhõm nhé.`
+        );
+        if (engineRef.current === 'local' && localSessionActiveRef.current) {
+          setVoicePhase('idle');
+          scheduleLocalListenAfter(600);
+        }
+        return;
+      }
+
+      const part = state.queue.parts[partIdx];
+      state.currentIndex = partIdx;
+      const runId = state.runId;
+      setActiveRecitation({
+        shortTitle: state.queue.shortTitle,
+        partTitle: part.title,
+        current: partIdx + 1,
+        total: state.queue.parts.length,
+      });
+
+      isFollowingSubtitleRef.current = true;
+      setSpokenSubtitle(`${part.title}\n\n${part.content}`);
+
+      if (state.mode === 'live' && liveCtrlRef.current) {
+        state.waitingTurnEnd = true;
+        state.waitingAudioDrain = true;
+        liveAiDraftRef.current = '';
+        setVoicePhase('thinking');
+        liveCtrlRef.current.sendText(buildLiveRecitationPrompt(state.queue, partIdx));
+        return;
+      }
+
+      // Local or HTTP fallback: read every word of this part smoothly via chunked native male speech
+      stopBargeIn();
+      stopLocalListening();
+      stopSpeaking();
+      const spokenChunk = `${part.title}. ${part.content}`;
+      if (!voiceOutRef.current) {
+        scheduleAdvanceRecitationRef.current(1500);
+        return;
+      }
+      setVoicePhase('speaking');
+      void speakBuddhistMaster(
+        spokenChunk,
+        () => {
+          if (!isOpenRef.current || sutraQueueRef.current?.runId !== runId) return;
+          setVoicePhase('speaking');
+          armLocalBargeIn();
+        },
+        () => {
+          if (!isOpenRef.current || sutraQueueRef.current?.runId !== runId) return;
+          stopBargeIn();
+          scheduleAdvanceRecitationRef.current(750);
+        },
+        () => {
+          if (!isOpenRef.current || sutraQueueRef.current?.runId !== runId) return;
+          stopBargeIn();
+          clearRecitationQueue();
+          setVoicePhase('idle');
+          scheduleLocalListenAfter(700);
+        },
+        {
+          alreadySpoken: true,
+          maxChars: Math.max(spokenChunk.length + 50, 12000),
+          onNoMaleVoice: (notice) => {
+            if (!isOpenRef.current) return;
+            stopBargeIn();
+            clearRecitationQueue();
+            setVoiceNotice((prev) => prev || notice);
+            setVoicePhase('idle');
+            if (localSessionActiveRef.current && !isPausedRef.current) {
+              scheduleLocalListenAfter(1100);
+            }
+          },
+          onPlatformVoiceTip: (tip) => {
+            if (!isOpenRef.current) return;
+            setVoiceNotice((prev) => prev || tip);
+          },
+        }
+      );
+    },
+    [armLocalBargeIn, clearRecitationQueue, scheduleLocalListenAfter, setVoicePhase, stopBargeIn, stopLocalListening]
+  );
+
+  useEffect(() => {
+    playRecitationPartRef.current = playRecitationPart;
+  }, [playRecitationPart]);
+
+  const scheduleAdvanceRecitation = useCallback((delayMs = 950) => {
+    if (sutraAdvanceTimerRef.current !== null) {
+      window.clearTimeout(sutraAdvanceTimerRef.current);
+      sutraAdvanceTimerRef.current = null;
+    }
+    const state = sutraQueueRef.current;
+    if (!state || !isOpenRef.current || isPausedRef.current) return;
+    const expectedRunId = state.runId;
+    const nextIdx = state.currentIndex + 1;
+    sutraAdvanceTimerRef.current = window.setTimeout(() => {
+      sutraAdvanceTimerRef.current = null;
+      if (!isOpenRef.current || isPausedRef.current) return;
+      if (!sutraQueueRef.current || sutraQueueRef.current.runId !== expectedRunId) return;
+      playRecitationPartRef.current(nextIdx);
+    }, delayMs);
+  }, []);
+
+  useEffect(() => {
+    scheduleAdvanceRecitationRef.current = scheduleAdvanceRecitation;
+  }, [scheduleAdvanceRecitation]);
+
+  const startFullRecitation = useCallback(
+    (queue: RecitationQueueResult, mode: 'live' | 'local' | 'http') => {
+      clearRecitationQueue();
+      const runId = sutraRunIdRef.current + 1;
+      sutraRunIdRef.current = runId;
+      sutraQueueRef.current = {
+        queue,
+        currentIndex: queue.startIndex,
+        mode,
+        waitingTurnEnd: false,
+        waitingAudioDrain: false,
+        runId,
+      };
+      isPausedRef.current = false;
+      setIsPaused(false);
+      setWasInterrupted(false);
+      setErrorHint(null);
+      onAppendTurnRef.current?.(
+        'assistant',
+        `**Bắt đầu đọc trọn bộ ${queue.title} (${queue.parts.length} phần).** Con cứ thả lỏng lắng nghe, muốn dừng hay hỏi thêm cứ nói *"dừng lại"* hoặc bấm nút **Dừng đọc**.`
+      );
+      playRecitationPartRef.current(queue.startIndex);
+    },
+    [clearRecitationQueue]
+  );
+
   const handleLocalUserQuery = useCallback(
     async (question: string) => {
       const clean = question.trim();
       if (!clean || !isOpenRef.current) return;
 
+      if (isStopRecitationIntent(clean) && sutraQueueRef.current) {
+        stopBargeIn();
+        stopLocalListening();
+        stopSpeaking();
+        clearRecitationQueue();
+        setLastUserText(clean);
+        setSpokenSubtitle('Thầy tạm dừng đọc kinh rồi. Khi nào con muốn nghe tiếp hoặc tâm sự gì, cứ nói nhé.');
+        setVoicePhase('idle');
+        scheduleLocalListenAfter(450);
+        return;
+      }
+
+      if (isReadNextPartIntent(clean) && sutraQueueRef.current) {
+        setLastUserText(clean);
+        playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
+        return;
+      }
+
+      if (isRecitationIntent(clean)) {
+        const queue = await resolveRecitationQueue(clean, focusAreaRef.current);
+        if (!isOpenRef.current) return;
+        if (queue) {
+          setLastUserText(clean);
+          onAppendTurnRef.current?.('user', clean);
+          startFullRecitation(queue, 'local');
+          return;
+        }
+      }
+
+      clearRecitationQueue();
       stopBargeIn();
       stopLocalListening();
       stopSpeaking();
@@ -886,7 +1112,9 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           ? `\n\n[NGỮ CẢNH CUỘC TRÒ CHUYỆN VỪA RỒI — TIẾP TỤC TỰ NHIÊN, KHÔNG CHÀO LẠI]:\n${rawContinuity}`
           : '';
 
-      const greetingPrompt = !isReconnect
+      const greetingPrompt = sutraQueueRef.current
+        ? undefined
+        : !isReconnect
         ? 'Chào ngắn đúng 1 câu tiếng Việt ấm áp như vị sư hiền từ vừa mở lời lắng nghe: "A Di Đà Phật, con ngồi xuống thong thả, có chuyện gì cứ kể Thầy nghe nhé." Không đọc dấu ngoặc kép.'
         : !savedHandle
         ? 'Kết nối vừa nối lại sau một nhịp gián đoạn nhẹ. Đừng chào lại từ đầu; chỉ nói ngắn đúng 1 câu dịu dàng: "Thầy vẫn đang nghe con đây, con cứ nói tiếp nhé." Không đọc dấu ngoặc kép.'
@@ -912,7 +1140,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           goAwayTimerRef.current = window.setTimeout(() => {
             goAwayTimerRef.current = null;
             scheduleLiveReconnectRef.current('goAway');
-          }, phaseRef.current === 'speaking' ? 1800 : 250);
+          }, phaseRef.current === 'speaking' ? 2200 : 250);
         },
         onStatus: (st) => {
           if (!isOpenRef.current || isManualCloseRef.current) return;
@@ -922,6 +1150,20 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             setErrorHint(null);
             setEngineState('live');
             setVoicePhase('listening');
+            if (isReconnect && sutraQueueRef.current && !isPausedRef.current) {
+              const resumePartIdx = sutraQueueRef.current.currentIndex;
+              const expectedRunId = sutraQueueRef.current.runId;
+              window.setTimeout(() => {
+                if (
+                  isOpenRef.current &&
+                  !isPausedRef.current &&
+                  sutraQueueRef.current?.runId === expectedRunId &&
+                  liveCtrlRef.current
+                ) {
+                  playRecitationPartRef.current(resumePartIdx);
+                }
+              }, 500);
+            }
             if (liveHealthyTimerRef.current !== null) {
               window.clearTimeout(liveHealthyTimerRef.current);
             }
@@ -958,6 +1200,28 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
             setLastUserText(text);
             recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'user', text }];
             onAppendTurnRef.current?.('user', text);
+
+            if (isStopRecitationIntent(text) && sutraQueueRef.current) {
+              clearRecitationQueue();
+              liveCtrlRef.current?.interruptPlayback();
+              setSpokenSubtitle('Thầy tạm dừng đọc kinh rồi. Khi nào con muốn nghe tiếp hoặc tâm sự gì, cứ nói nhé.');
+              return;
+            }
+            if (isReadNextPartIntent(text) && sutraQueueRef.current) {
+              playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
+              return;
+            }
+            if (text.length < 180 && isRecitationIntent(text)) {
+              void resolveRecitationQueue(text, focusAreaRef.current).then((queue) => {
+                if (queue && isOpenRef.current && engineRef.current === 'live' && liveCtrlRef.current) {
+                  startFullRecitation(queue, 'live');
+                }
+              });
+              return;
+            }
+            if (sutraQueueRef.current && text.length >= 6) {
+              clearRecitationQueue();
+            }
           }
         },
         onAiTranscript: (chunk, final) => {
@@ -981,8 +1245,33 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           if (!isOpenRef.current) return;
           if (speaking) {
             setVoicePhase('speaking');
-          } else if (engineRef.current === 'live' && !isPausedRef.current && !isReconnectingRef.current) {
-            setVoicePhase('listening');
+          } else {
+            if (sutraQueueRef.current?.mode === 'live') {
+              sutraQueueRef.current.waitingAudioDrain = false;
+              if (!sutraQueueRef.current.waitingTurnEnd && !isPausedRef.current && !isReconnectingRef.current) {
+                scheduleAdvanceRecitationRef.current(950);
+                return;
+              }
+            }
+            if (engineRef.current === 'live' && !isPausedRef.current && !isReconnectingRef.current) {
+              setVoicePhase('listening');
+            }
+          }
+        },
+        onTurnComplete: () => {
+          if (!isOpenRef.current) return;
+          const q = sutraQueueRef.current;
+          if (q && q.mode === 'live' && q.waitingTurnEnd) {
+            q.waitingTurnEnd = false;
+            if ((!q.waitingAudioDrain || phaseRef.current !== 'speaking') && !isPausedRef.current && !isReconnectingRef.current) {
+              scheduleAdvanceRecitationRef.current(950);
+            }
+          }
+        },
+        onInterrupted: () => {
+          if (!isOpenRef.current) return;
+          if (sutraQueueRef.current) {
+            clearRecitationQueue();
           }
         },
         onError: (msg) => {
@@ -996,7 +1285,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       setEngineState('live');
       return true;
     },
-    [finalizeDanglingDrafts, setEngineState, setVoicePhase]
+    [clearRecitationQueue, finalizeDanglingDrafts, setEngineState, setVoicePhase, startFullRecitation]
   );
 
   const scheduleLiveReconnect = useCallback(
@@ -1247,10 +1536,17 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     if (engineRef.current === 'live') {
       liveCtrlRef.current?.setMuted(nextPaused);
       if (nextPaused) {
+        if (sutraAdvanceTimerRef.current !== null) {
+          window.clearTimeout(sutraAdvanceTimerRef.current);
+          sutraAdvanceTimerRef.current = null;
+        }
         liveCtrlRef.current?.interruptPlayback();
         setVoicePhase('idle');
       } else {
         setVoicePhase('listening');
+        if (sutraQueueRef.current && liveCtrlRef.current) {
+          playRecitationPartRef.current(sutraQueueRef.current.currentIndex);
+        }
       }
       return;
     }
@@ -1291,6 +1587,57 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       void playbackCtxRef.current.resume().catch(() => {});
     }
     setManualText('');
+
+    if (isStopRecitationIntent(clean) && sutraQueueRef.current) {
+      clearRecitationQueue();
+      liveCtrlRef.current?.interruptPlayback();
+      stopHttpAudio();
+      stopSpeaking();
+      setLastUserText(clean);
+      setSpokenSubtitle('Thầy tạm dừng đọc kinh rồi. Khi nào con muốn nghe tiếp hoặc tâm sự gì, cứ nói nhé.');
+      setVoicePhase(engineRef.current === 'live' ? 'listening' : 'idle');
+      return;
+    }
+
+    if (isReadNextPartIntent(clean) && sutraQueueRef.current) {
+      setLastUserText(clean);
+      playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
+      return;
+    }
+
+    if (isRecitationIntent(clean)) {
+      const targetMode: 'live' | 'local' | 'http' =
+        engineRef.current === 'live' && liveCtrlRef.current
+          ? 'live'
+          : engineRef.current === 'http'
+          ? 'http'
+          : 'local';
+      void resolveRecitationQueue(clean, focusAreaRef.current).then((queue) => {
+        if (!isOpenRef.current) return;
+        if (queue) {
+          setLastUserText(clean);
+          onAppendTurnRef.current?.('user', clean);
+          startFullRecitation(queue, targetMode === 'http' ? 'local' : targetMode);
+          return;
+        }
+        if (targetMode === 'live' && liveCtrlRef.current) {
+          setLastUserText(clean);
+          onAppendTurnRef.current?.('user', clean);
+          liveAiDraftRef.current = '';
+          isFollowingSubtitleRef.current = true;
+          setSpokenSubtitle('Thầy đang lắng nghe điều con vừa nói...');
+          setVoicePhase('thinking');
+          liveCtrlRef.current.sendText(clean);
+        } else if (targetMode === 'http') {
+          void callHttpTurn({ text: clean });
+        } else {
+          void handleLocalUserQuery(clean);
+        }
+      });
+      return;
+    }
+
+    clearRecitationQueue();
 
     if (engineRef.current === 'live' && liveCtrlRef.current) {
       setLastUserText(clean);
@@ -1516,6 +1863,44 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
 
         {/* Spoken Dialogue Subtitle Panel */}
         <div className="w-full max-w-2xl space-y-2 text-center shrink-0">
+          {activeRecitation && (
+            <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-[#2A1E15]/90 border border-[#C5A059]/45 px-3 py-1.5 text-xs text-[#F5E4C3] shadow-sm">
+              <BookOpen className="w-3.5 h-3.5 text-[#D8B56A] shrink-0" />
+              <span className="font-semibold truncate max-w-[230px] sm:max-w-[320px]">
+                {activeRecitation.shortTitle} · {activeRecitation.current}/{activeRecitation.total}
+              </span>
+              {activeRecitation.current < activeRecitation.total && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (sutraQueueRef.current) {
+                      playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#C5A059]/20 hover:bg-[#C5A059]/35 border border-[#C5A059]/45 text-[#FCEFCC] transition-colors cursor-pointer"
+                >
+                  <SkipForward className="w-3 h-3" />
+                  <span>Phần tiếp</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  clearRecitationQueue();
+                  liveCtrlRef.current?.interruptPlayback();
+                  stopHttpAudio();
+                  stopSpeaking();
+                  setVoicePhase(engineRef.current === 'live' ? 'listening' : 'idle');
+                  setSpokenSubtitle('Thầy đã dừng đọc kinh. Con muốn nghe tiếp hay hỏi gì thì cứ nói nhé.');
+                }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-950/60 hover:bg-red-900/70 border border-red-400/40 text-red-100 transition-colors cursor-pointer"
+              >
+                <Square className="w-2.5 h-2.5 fill-current" />
+                <span>Dừng đọc</span>
+              </button>
+            </div>
+          )}
+
           {(transcript || lastUserText) && (
             <div className="inline-block max-w-full px-3.5 py-1 rounded-full bg-[#3E2723]/75 border border-[#C5A059]/30 text-xs text-[#F4E8D0] italic">
               {transcript ? `Con đang nói: "${transcript}"` : `Con vừa nói: "${lastUserText}"`}

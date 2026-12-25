@@ -216,8 +216,7 @@ export async function getVietnameseMaleVoice(): Promise<{
  */
 export function prepareBuddhistDiscourseText(text: string): string {
   return (text || '')
-    .replace(/\(Trích:[^)]*\)/gi, '')
-    .replace(/\*\(Trích:[^)]*\)\*/gi, '')
+    .replace(/\*?\(Trích:[^\n]*\)\*?/gi, '')
     .replace(/[#*`_>~]/g, '')
     .replace(/\[.*?\]/g, '')
     .replace(/^\s*[-•]\s*/gm, '')

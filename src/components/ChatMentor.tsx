@@ -1,6 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { BookId, ChatMessage, FocusArea } from '../types';
 import { getQuestionsForFocusArea } from '../data/scriptures';
+import {
+  formatFullRecitationMarkdown,
+  isRecitationIntent,
+  resolveRecitationQueue,
+} from '../data/fullSutras';
 import { getTailoredDiscourse } from '../utils/fallbackDiscourse';
 import { generateNaturalMonkReply } from '../utils/naturalMonkReply';
 import { getChapterForCitation } from '../utils/scriptureMatcher';
@@ -225,6 +230,22 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       .filter((m) => m.id !== 'welcome' && m.content.trim().length > 0)
       .map((m) => ({ id: m.id, role: m.role, content: m.content }));
 
+    // Intercept explicit sutra/book recitation requests so users ALWAYS get the complete
+    // multi-part sutra (e.g. all 13 phẩm of Kinh Địa Tạng) immediately with zero truncation.
+    if (isRecitationIntent(text)) {
+      const queue = await resolveRecitationQueue(text, focusArea);
+      if (queue) {
+        const fullMd = formatFullRecitationMarkdown(queue);
+        const updated = messagesRef.current.map((m) =>
+          m.id === assistantId ? { ...m, content: fullMd } : m
+        );
+        messagesRef.current = updated;
+        setMessages(updated);
+        setIsLoading(false);
+        return queue.parts.map((p) => `${p.title}. ${p.content}`).join(' ');
+      }
+    }
+
     // Only call external /api/chat if the user explicitly configured a Gemini API key.
     // Otherwise run 100% inside the app with zero network errors or timeouts.
     if (storedKey.length > 10) {
@@ -410,7 +431,8 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       text,
       () => setSpeakingId(id),
       () => setSpeakingId(null),
-      () => setSpeakingId(null)
+      () => setSpeakingId(null),
+      { maxChars: Math.max(text.length + 100, 12000) }
     );
   };
 
@@ -793,7 +815,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
 
                       // Scripture Citation Source lines: *(Trích: ...)* or (Trích: ...)
                       if (trimmed.startsWith('*(Trích:') || trimmed.startsWith('(Trích:')) {
-                        const citationText = trimmed.replace(/^\*?\((Trích:[^)]+)\)\*?/, '$1');
+                        const citationText = trimmed
+                          .replace(/^\*?\((Trích:.+)\)\*?$/, '$1')
+                          .replace(/\*+$/, '')
+                          .trim();
                         const { bookId: targetBook, chapterId: targetChapter } = getChapterForCitation(citationText);
 
                         return (
