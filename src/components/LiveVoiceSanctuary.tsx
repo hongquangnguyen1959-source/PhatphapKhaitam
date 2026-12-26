@@ -25,6 +25,8 @@ import {
   startVietnameseVoiceInput,
 } from '../utils/voiceInput';
 import {
+  extractRequestedPartIndex,
+  isAskingCurrentPartIntent,
   isLikelyEchoOfText,
   isReadNextPartIntent,
   isRecitationIntent,
@@ -38,6 +40,7 @@ import {
   Pause,
   Play,
   Send,
+  SkipBack,
   SkipForward,
   Sparkles,
   Square,
@@ -759,21 +762,36 @@ ${part.content}`;
   }, [scheduleAdvanceRecitation]);
 
   const resolveQueueWithContext = useCallback(async (text: string): Promise<RecitationQueueResult | null> => {
+    const explicitStart = extractRequestedPartIndex(text);
     const direct = await resolveRecitationQueue(text, focusAreaRef.current);
     if (direct) {
       lastMentionedSutraQueryRef.current = direct.title;
+      if (explicitStart !== null) {
+        return {
+          ...direct,
+          startIndex: Math.min(explicitStart, direct.parts.length - 1),
+        };
+      }
       return direct;
     }
     if (lastMentionedSutraQueryRef.current) {
       const remembered = await resolveRecitationQueue(lastMentionedSutraQueryRef.current, focusAreaRef.current);
-      if (remembered) return remembered;
+      if (remembered) {
+        return {
+          ...remembered,
+          startIndex: explicitStart !== null ? Math.min(explicitStart, remembered.parts.length - 1) : remembered.startIndex,
+        };
+      }
     }
     const recent = [...recentTurnsRef.current].reverse();
     for (const turn of recent) {
       const fromHistory = await resolveRecitationQueue(turn.text, focusAreaRef.current);
       if (fromHistory) {
         lastMentionedSutraQueryRef.current = fromHistory.title;
-        return fromHistory;
+        return {
+          ...fromHistory,
+          startIndex: explicitStart !== null ? Math.min(explicitStart, fromHistory.parts.length - 1) : fromHistory.startIndex,
+        };
       }
     }
     return null;
@@ -799,9 +817,10 @@ ${part.content}`;
       setIsPaused(false);
       setWasInterrupted(false);
       setErrorHint(null);
+      const startPart = queue.parts[queue.startIndex];
       onAppendTurnRef.current?.(
         'assistant',
-        `**Bắt đầu đọc trọn bộ ${queue.title} (${queue.parts.length} phần).** Con cứ thả lỏng lắng nghe, muốn dừng hay hỏi thêm cứ nói *"dừng lại"* hoặc bấm nút **Dừng đọc**.`
+        `**Bắt đầu đọc ${queue.title} từ phần ${queue.startIndex + 1}/${queue.parts.length}: ${startPart?.title || ''}.** Muốn chuyển phẩm, hỏi đang đọc phẩm nào hay dừng đọc, con cứ nói hoặc bấm nút trên thanh tiến độ.`
       );
       playRecitationPartRef.current(queue.startIndex);
     },
@@ -813,6 +832,16 @@ ${part.content}`;
       const clean = question.trim();
       if (!clean || !isOpenRef.current) return;
       lastUserFinalTextRef.current = clean;
+
+      if (isAskingCurrentPartIntent(clean) && sutraQueueRef.current) {
+        const q = sutraQueueRef.current;
+        const part = q.queue.parts[q.currentIndex];
+        setLastUserText(clean);
+        setSpokenSubtitle(
+          `Thầy đang ở phần ${q.currentIndex + 1}/${q.queue.parts.length} của ${q.queue.shortTitle}: ${part?.title || ''}. Con bấm Phần trước / Phần tiếp hoặc nói "đọc phẩm thứ ..." để chuyển ngay nhé.`
+        );
+        return;
+      }
 
       if (isStopRecitationIntent(clean) && sutraQueueRef.current) {
         stopBargeIn();
@@ -832,15 +861,16 @@ ${part.content}`;
         return;
       }
 
-      if (isRecitationIntent(clean)) {
+      const explicitPartJump = extractRequestedPartIndex(clean);
+      if (isRecitationIntent(clean) || (explicitPartJump !== null && sutraQueueRef.current)) {
         const queue = await resolveQueueWithContext(clean);
         if (!isOpenRef.current) return;
         if (queue) {
           if (
             sutraQueueRef.current &&
             sutraQueueRef.current.queue.chapterId === queue.chapterId &&
-            !isRestartFromBeginningIntent(clean) &&
-            queue.startIndex === 0
+            explicitPartJump === null &&
+            !isRestartFromBeginningIntent(clean)
           ) {
             return;
           }
@@ -1272,6 +1302,14 @@ ${part.content}`;
               }
             });
 
+            if (isAskingCurrentPartIntent(text) && sutraQueueRef.current) {
+              const q = sutraQueueRef.current;
+              const part = q.queue.parts[q.currentIndex];
+              setSpokenSubtitle(
+                `Thầy đang ở phần ${q.currentIndex + 1}/${q.queue.parts.length} của ${q.queue.shortTitle}: ${part?.title || ''}.`
+              );
+              return;
+            }
             if (isStopRecitationIntent(text) && sutraQueueRef.current) {
               clearRecitationQueue();
               liveCtrlRef.current?.interruptPlayback();
@@ -1282,15 +1320,16 @@ ${part.content}`;
               playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
               return;
             }
-            if (text.length < 180 && isRecitationIntent(text)) {
+            const explicitPartJump = extractRequestedPartIndex(text);
+            if (text.length < 180 && (isRecitationIntent(text) || (explicitPartJump !== null && sutraQueueRef.current))) {
               void resolveQueueWithContext(text).then((queue) => {
                 if (!queue || !isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current) return;
-                // Do not loop back to Phẩm 1 if already actively reading this exact sutra!
+                // Do not loop back to Phẩm 1 if already actively reading this exact sutra without specifying a chapter!
                 if (
                   sutraQueueRef.current &&
                   sutraQueueRef.current.queue.chapterId === queue.chapterId &&
-                  !isRestartFromBeginningIntent(text) &&
-                  queue.startIndex === 0
+                  explicitPartJump === null &&
+                  !isRestartFromBeginningIntent(text)
                 ) {
                   return;
                 }
@@ -1695,6 +1734,16 @@ ${part.content}`;
     }
     setManualText('');
 
+    if (isAskingCurrentPartIntent(clean) && sutraQueueRef.current) {
+      const q = sutraQueueRef.current;
+      const part = q.queue.parts[q.currentIndex];
+      setLastUserText(clean);
+      setSpokenSubtitle(
+        `Thầy đang ở phần ${q.currentIndex + 1}/${q.queue.parts.length} của ${q.queue.shortTitle}: ${part?.title || ''}.`
+      );
+      return;
+    }
+
     if (isStopRecitationIntent(clean) && sutraQueueRef.current) {
       clearRecitationQueue();
       liveCtrlRef.current?.interruptPlayback();
@@ -1712,7 +1761,8 @@ ${part.content}`;
       return;
     }
 
-    if (isRecitationIntent(clean)) {
+    const explicitPartJump = extractRequestedPartIndex(clean);
+    if (isRecitationIntent(clean) || (explicitPartJump !== null && sutraQueueRef.current)) {
       const targetMode: 'live' | 'local' | 'http' =
         engineRef.current === 'live' && liveCtrlRef.current
           ? 'live'
@@ -1726,8 +1776,8 @@ ${part.content}`;
           if (
             sutraQueueRef.current &&
             sutraQueueRef.current.queue.chapterId === queue.chapterId &&
-            !isRestartFromBeginningIntent(clean) &&
-            queue.startIndex === 0
+            explicitPartJump === null &&
+            !isRestartFromBeginningIntent(clean)
           ) {
             return;
           }
@@ -1980,11 +2030,46 @@ ${part.content}`;
         {/* Spoken Dialogue Subtitle Panel */}
         <div className="w-full max-w-2xl space-y-2 text-center shrink-0">
           {activeRecitation && (
-            <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-[#2A1E15]/90 border border-[#C5A059]/45 px-3 py-1.5 text-xs text-[#F5E4C3] shadow-sm">
-              <BookOpen className="w-3.5 h-3.5 text-[#D8B56A] shrink-0" />
-              <span className="font-semibold truncate max-w-[230px] sm:max-w-[320px]">
-                {activeRecitation.shortTitle} · {activeRecitation.current}/{activeRecitation.total}
-              </span>
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-[#2A1E15]/92 border border-[#C5A059]/45 px-2.5 sm:px-3 py-1.5 text-xs text-[#F5E4C3] shadow-sm">
+              <BookOpen className="w-3.5 h-3.5 text-[#D8B56A] shrink-0 hidden sm:inline" />
+              {sutraQueueRef.current && sutraQueueRef.current.queue.parts.length > 1 ? (
+                <select
+                  aria-label="Chọn phẩm hoặc phần cần đọc"
+                  value={activeRecitation.current - 1}
+                  onChange={(e) => {
+                    const nextIdx = Number(e.target.value);
+                    if (sutraQueueRef.current && Number.isFinite(nextIdx)) {
+                      playRecitationPartRef.current(nextIdx);
+                    }
+                  }}
+                  className="bg-[#1B130E] border border-[#C5A059]/40 rounded-lg px-2 py-0.5 text-xs font-semibold text-[#FCEFCC] max-w-[200px] sm:max-w-[280px] truncate cursor-pointer focus:outline-hidden"
+                >
+                  {sutraQueueRef.current.queue.parts.map((p, idx) => (
+                    <option key={p.index} value={idx} className="bg-[#1B130E] text-[#FCEFCC]">
+                      {idx + 1}/{activeRecitation.total} · {p.title}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-semibold truncate max-w-[220px] sm:max-w-[300px]">
+                  {activeRecitation.shortTitle} · {activeRecitation.current}/{activeRecitation.total}
+                </span>
+              )}
+              {activeRecitation.current > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (sutraQueueRef.current) {
+                      playRecitationPartRef.current(Math.max(0, sutraQueueRef.current.currentIndex - 1));
+                    }
+                  }}
+                  title="Quay lại phần trước"
+                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#C5A059]/15 hover:bg-[#C5A059]/30 border border-[#C5A059]/40 text-[#FCEFCC] transition-colors cursor-pointer"
+                >
+                  <SkipBack className="w-3 h-3" />
+                  <span className="hidden sm:inline">Trước</span>
+                </button>
+              )}
               {activeRecitation.current < activeRecitation.total && (
                 <button
                   type="button"

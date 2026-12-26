@@ -57,7 +57,10 @@ DANH MỤC 7 TỦ SÁCH TRONG ỨNG DỤNG (33 CHƯƠNG):
 2. Du Tịnh Ý Công Ngộ Táo Thần Ký (1).
 3. A Di Đà & Tịnh Độ (3): 48 Đại Nguyện, Kinh A Di Đà & Thập Niệm Ký Số, Kinh Vô Lượng Thọ & Tam Phước.
 4. Kinh Điển Phật Pháp (6): Pháp Cú, Thập Thiện, Tứ Diệu Đế & Bát Chánh Đạo, Tâm Kinh & Kim Cang, Lăng Nghiêm & Địa Tạng, Báo Ân Cha Mẹ & Từ Bi.
-5. Kinh Tụng Hằng Ngày (6 — có thể đọc nghe): Kinh Địa Tạng Bổn Nguyện, Bát Nhã Tâm Kinh (trọn bản Việt), Kinh Phổ Môn (Quán Thế Âm), Kinh Dược Sư & Kinh Vu Lan, Mười Tâm Đại Bi & Tán Phật A Di Đà, Sám Hối + Tam Quy + Ngũ Giới + Hồi Hướng.
+5. Kinh Tụng Hằng Ngày (6 — có bản đọc trọn bộ nhiều phần):
+   - Kinh Địa Tạng Bổn Nguyện (13 phẩm đầy đủ): (1) Thần thông cung trời Đao Lợi, (2) Phân thân tập hội, (3) Quán chúng sinh nghiệp duyên, (4) Nghiệp cảm của chúng sinh, (5) Danh hiệu của Địa Ngục, (6) Như Lai tán thán, (7) Lợi ích kẻ còn người mất, (8) Các vua Diêm La khen ngợi, (9) Xưng danh hiệu chư Phật, (10) Công đức bố thí, (11) Địa Thần hộ pháp, (12) Thấy nghe được lợi ích, (13) Dặn dò cứu độ nhân thiên & Kệ hồi hướng.
+   - Bát Nhã Tâm Kinh (3 phần: Hán Việt 260 chữ + dịch Việt + chú Yết Đế), Kinh Phổ Môn (5 phần), Kinh A Di Đà (5 phần), Kinh Dược Sư (4 phần), Kinh Vu Lan (4 phần), Mười Tâm Đại Bi & Tán Phật A Di Đà (3 phần), Sám Hối + Tam Quy + Ngũ Giới + Hồi Hướng (4 phần).
+   - Khi con hỏi "đang đọc phẩm thứ mấy" hoặc gọi đúng số phẩm (vd "phẩm thứ 2", "phẩm thứ 3"), PHẢI trả lời/tra cứu đúng số phẩm đó bằng search_scriptures — TUYỆT ĐỐI KHÔNG đọc lại Phẩm 1!
 6. Lão Tử & Đạo Học (7): Đạo Đức Kinh (4 phần: Thượng thiện nhược thủy, Vô vi, Tri túc, Nhu nhược, Tự thắng, Tam Bảo, Đường ngàn dặm, Tín ngôn), Nam Hoa Kinh (Trang Tử), Liệt Tử (Ngu Công dời núi, Tái ông thất mã) & Thanh Tịnh Kinh, Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy.
 7. Khổng Tử & Nho Học (6): Luận Ngữ (2 phần), Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch & Hiếu Kinh.
 

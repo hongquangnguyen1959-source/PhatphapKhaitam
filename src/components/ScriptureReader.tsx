@@ -78,6 +78,20 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
 
   const availableFullSutras = getFullSutrasForChapter(currentChapter.id);
 
+  React.useEffect(() => {
+    if (currentChapter.bookId !== 'kinh_tung' || availableFullSutras.length === 0) return;
+    if (activeFullSutra?.chapterId === currentChapter.id) return;
+    let cancelled = false;
+    void loadFullSutra(availableFullSutras[0].id).then((entry) => {
+      if (!cancelled && entry) {
+        setActiveFullSutra(entry);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentChapter.id, currentChapter.bookId]);
+
   const handleAskQuestion = (heading: string, content: string, quote?: string) => {
     const quoteSnippet = quote ? ` Lời vàng kinh sách: "${quote}".` : '';
     const prompt = `Thưa Thầy, con vừa đọc đoạn "${heading}" trong kinh ${currentChapter.title} (${currentChapter.subTitle}). Kinh văn chép: "${content.slice(0, 180)}...".${quoteSnippet} Kính xin Thầy trích dẫn thêm những trích đoạn kinh điển liên quan và dẫn giải sâu sắc ý nghĩa này để soi sáng cho con cách tu sửa tâm tánh trong đời sống hôm nay?`;

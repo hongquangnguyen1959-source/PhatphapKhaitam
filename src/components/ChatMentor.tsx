@@ -242,7 +242,7 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         messagesRef.current = updated;
         setMessages(updated);
         setIsLoading(false);
-        return queue.parts.map((p) => `${p.title}. ${p.content}`).join(' ');
+        return queue.parts.slice(queue.startIndex).map((p) => `${p.title}. ${p.content}`).join(' ');
       }
     }
 

@@ -10,6 +10,7 @@ import {
   Type,
 } from '@google/genai';
 import { FocusArea } from '../types';
+import { extractRequestedPartIndex, resolveRecitationQueue } from '../data/fullSutras';
 import { findRelevantScripturePassages } from './scriptureMatcher';
 
 export const MISSING_GEMINI_KEY_ERROR = 'MISSING_GEMINI_KEY';
@@ -624,105 +625,145 @@ export async function connectGeminiLiveMonkSession(
             const toolCalls = message.toolCall?.functionCalls;
             if (toolCalls?.length && sessionRef) {
               flushUserDraft();
-              const responses = toolCalls.map((fc) => {
+              const targetSession = sessionRef;
+              void (async () => {
+                const responses = await Promise.all(
+                  toolCalls.map(async (fc) => {
+                    try {
+                      const args = (fc.args || {}) as { query?: string };
+                      const q = String(args.query || '');
+                      const qNorm = q
+                        .toLowerCase()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .replace(/đ/g, 'd');
+                      const isBookCatalog =
+                        /(sach|cuon|quyen|tu sach|danh muc|ke ten)/.test(qNorm) &&
+                        /(dao|phat|kinh|app|ung dung|co gi|nhung|cac|khong tu|lao tu|nho)/.test(qNorm);
+
+                      if (isBookCatalog) {
+                        return {
+                          id: fc.id,
+                          name: fc.name,
+                          response: {
+                            found: 7,
+                            summary:
+                              'Ứng dụng có 7 tủ sách lớn gồm 33 chương kinh điển Phật – Đạo – Nho và kinh tụng hằng ngày.',
+                            confuciusBooks: [
+                              'Luận Ngữ (2 phần: Học nhi, Tam tỉnh, Kỷ sở bất dục, Quân tử, Sắc nan, Hòa vi quý)',
+                              'Đại Học (Minh đức, Tân dân, Tu thân làm gốc)',
+                              'Trung Dung (Trung hòa, Thành ý, Thận độc)',
+                              'Mạnh Tử (Tính thiện, Tứ đoan, Nghịch cảnh rèn chí)',
+                              'Kinh Dịch & Hiếu Kinh (Tự cường bất tức, Hậu đức tải vật, Đại hiếu)',
+                            ],
+                            taoistBooks: [
+                              'Đạo Đức Kinh (Lão Tử — 4 phần: Thượng thiện nhược thủy, Vô vi, Tri túc, Nhu nhược, Tự thắng, Tam Bảo, Đường ngàn dặm, Tín ngôn)',
+                              'Nam Hoa Kinh (Trang Tử): Tiêu Dao Du & Tâm Như Gương',
+                              'Liệt Tử (Ngu Công dời núi, Tái ông thất mã) & Thái Thượng Thanh Tịnh Kinh',
+                              'Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy',
+                            ],
+                            dailySutras: [
+                              'Kinh Địa Tạng Bổn Nguyện (trọn bộ 13 phẩm)',
+                              'Bát Nhã Ba La Mật Đa Tâm Kinh (trọn bản Hán Việt & dịch nghĩa)',
+                              'Kinh Phổ Môn (Quán Thế Âm Bồ Tát — 5 phần)',
+                              'Kinh Dược Sư (4 phần) & Kinh Vu Lan Báo Hiếu (4 phần)',
+                              'Mười Tâm Đại Bi (Chú Đại Bi) & Kệ Tán Phật A Di Đà (3 phần)',
+                              'Bài Sám Hối, Tam Quy Y, Ngũ Giới & Kệ Hồi Hướng (4 phần)',
+                            ],
+                            buddhistBooks: [
+                              'Liễu Phàm Tứ Huấn (4 chương)',
+                              'Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương)',
+                              'A Di Đà & Tịnh Độ (3 chương — có trọn bản Kinh A Di Đà 5 phần)',
+                              'Kinh Điển Phật Pháp (6 chương)',
+                            ],
+                          },
+                        };
+                      }
+
+                      const parsedPartIdx = extractRequestedPartIndex(q);
+                      const wantsRecitation =
+                        parsedPartIdx !== null ||
+                        /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat|a di da|tron bo|het bo)/.test(
+                          qNorm
+                        );
+
+                      if (wantsRecitation && onToolRecitationTrigger?.(q)) {
+                        return {
+                          id: fc.id,
+                          name: fc.name,
+                          response: {
+                            handledByFullSutraPlayer: true,
+                            note: 'Hệ thống đang tự mở đúng phẩm/phần yêu cầu từ bản đọc trọn bộ. Đừng tự đọc lại Phẩm 1 hay trích đoạn ngắn cũ; hãy im lặng chờ hệ thống gửi nội dung ngay sau đây.',
+                          },
+                        };
+                      }
+
+                      // When asking for a specific full-sutra chapter (e.g. Kinh Địa Tạng phẩm thứ 2, 3...),
+                      // return the EXACT chapter(s) from the full lazy-loaded sutra edition instead of Phẩm 1!
+                      if (
+                        parsedPartIdx !== null ||
+                        /(dia tang|pho mon|a di da|duoc su|vu lan|tam kinh|dai bi|sam hoi)/.test(qNorm)
+                      ) {
+                        const queue = await resolveRecitationQueue(q, focusArea);
+                        if (queue) {
+                          const startIdx = parsedPartIdx !== null ? Math.min(parsedPartIdx, queue.parts.length - 1) : queue.startIndex;
+                          const slice = queue.parts.slice(startIdx, startIdx + 2).map((p) => ({
+                            book: queue.title,
+                            chapter: `${p.index}/${queue.parts.length}: ${p.title}`,
+                            heading: p.title,
+                            fullText: p.content.slice(0, 3600),
+                            totalParts: queue.parts.length,
+                          }));
+                          return {
+                            id: fc.id,
+                            name: fc.name,
+                            response: {
+                              found: slice.length,
+                              note: `Trả về đúng từ phần ${startIdx + 1}/${queue.parts.length} của ${queue.title}. Hãy đọc nguyên văn phần được trả về, KHÔNG quay lại Phẩm 1.`,
+                              passages: slice,
+                            },
+                          };
+                        }
+                      }
+
+                      const matches = findRelevantScripturePassages(q, undefined, wantsRecitation ? 'all' : focusArea)
+                        .slice(0, wantsRecitation ? 4 : 3)
+                        .map((m) => ({
+                          book: m.bookTitle,
+                          chapter: m.chapterTitle,
+                          heading: m.sectionHeading,
+                          fullText: wantsRecitation ? m.content.slice(0, 3600) : m.content.slice(0, 420),
+                          quote: m.quote || '',
+                          lesson: m.practicalLesson,
+                          story: m.originalStory ? m.originalStory.slice(0, 260) : '',
+                        }));
+                      return {
+                        id: fc.id,
+                        name: fc.name,
+                        response: {
+                          found: matches.length,
+                          note: wantsRecitation
+                            ? 'Hãy đọc nguyên văn chậm rãi, không tóm tắt hay rút ngắn.'
+                            : undefined,
+                          passages: matches,
+                        },
+                      };
+                    } catch {
+                      return {
+                        id: fc.id,
+                        name: fc.name,
+                        response: { found: 0, passages: [] },
+                      };
+                    }
+                  })
+                );
+                if (closed || !sessionRef) return;
                 try {
-                  const args = (fc.args || {}) as { query?: string };
-                  const q = String(args.query || '');
-                  const qNorm = q
-                    .toLowerCase()
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .replace(/đ/g, 'd');
-                  const isBookCatalog =
-                    /(sach|cuon|quyen|tu sach|danh muc|ke ten)/.test(qNorm) &&
-                    /(dao|phat|kinh|app|ung dung|co gi|nhung|cac|khong tu|lao tu|nho)/.test(qNorm);
-
-                  if (isBookCatalog) {
-                    return {
-                      id: fc.id,
-                      name: fc.name,
-                      response: {
-                        found: 7,
-                        summary:
-                          'Ứng dụng có 7 tủ sách lớn gồm 33 chương kinh điển Phật – Đạo – Nho và kinh tụng hằng ngày.',
-                        confuciusBooks: [
-                          'Luận Ngữ (2 phần: Học nhi, Tam tỉnh, Kỷ sở bất dục, Quân tử, Sắc nan, Hòa vi quý)',
-                          'Đại Học (Minh đức, Tân dân, Tu thân làm gốc)',
-                          'Trung Dung (Trung hòa, Thành ý, Thận độc)',
-                          'Mạnh Tử (Tính thiện, Tứ đoan, Nghịch cảnh rèn chí)',
-                          'Kinh Dịch & Hiếu Kinh (Tự cường bất tức, Hậu đức tải vật, Đại hiếu)',
-                        ],
-                        taoistBooks: [
-                          'Đạo Đức Kinh (Lão Tử — 4 phần: Thượng thiện nhược thủy, Vô vi, Tri túc, Nhu nhược, Tự thắng, Tam Bảo, Đường ngàn dặm, Tín ngôn)',
-                          'Nam Hoa Kinh (Trang Tử): Tiêu Dao Du & Tâm Như Gương',
-                          'Liệt Tử (Ngu Công dời núi, Tái ông thất mã) & Thái Thượng Thanh Tịnh Kinh',
-                          'Thái Thượng Cảm Ứng Thiên & Đệ Tử Quy',
-                        ],
-                        dailySutras: [
-                          'Kinh Địa Tạng Bổn Nguyện (trọn bộ 13 phẩm)',
-                          'Bát Nhã Ba La Mật Đa Tâm Kinh (trọn bản Hán Việt & dịch nghĩa)',
-                          'Kinh Phổ Môn (Quán Thế Âm Bồ Tát — 5 phần)',
-                          'Kinh Dược Sư (4 phần) & Kinh Vu Lan Báo Hiếu (4 phần)',
-                          'Mười Tâm Đại Bi (Chú Đại Bi) & Kệ Tán Phật A Di Đà (3 phần)',
-                          'Bài Sám Hối, Tam Quy Y, Ngũ Giới & Kệ Hồi Hướng (4 phần)',
-                        ],
-                        buddhistBooks: [
-                          'Liễu Phàm Tứ Huấn (4 chương)',
-                          'Du Tịnh Ý Công Ngộ Táo Thần Ký (1 chương)',
-                          'A Di Đà & Tịnh Độ (3 chương — có trọn bản Kinh A Di Đà 5 phần)',
-                          'Kinh Điển Phật Pháp (6 chương)',
-                        ],
-                      },
-                    };
-                  }
-
-                  const wantsRecitation = /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat|a di da|tron bo|het bo)/.test(qNorm);
-                  if (wantsRecitation && onToolRecitationTrigger?.(q)) {
-                    return {
-                      id: fc.id,
-                      name: fc.name,
-                      response: {
-                        handledByFullSutraPlayer: true,
-                        note: 'Hệ thống đang tự mở bản đọc trọn bộ nhiều phần để đọc liền mạch từ đầu đến cuối. Đừng đọc trích đoạn ngắn cũ; hãy im lặng chờ hệ thống gửi Phần 1 ngay sau đây.',
-                      },
-                    };
-                  }
-
-                  const matches = findRelevantScripturePassages(q, undefined, wantsRecitation ? 'all' : focusArea)
-                    .slice(0, wantsRecitation ? 4 : 3)
-                    .map((m) => ({
-                      book: m.bookTitle,
-                      chapter: m.chapterTitle,
-                      heading: m.sectionHeading,
-                      fullText: wantsRecitation ? m.content.slice(0, 3600) : m.content.slice(0, 420),
-                      quote: m.quote || '',
-                      lesson: m.practicalLesson,
-                      story: m.originalStory ? m.originalStory.slice(0, 260) : '',
-                    }));
-                  return {
-                    id: fc.id,
-                    name: fc.name,
-                    response: {
-                      found: matches.length,
-                      note: wantsRecitation
-                        ? 'Hãy đọc nguyên văn chậm rãi, không tóm tắt hay rút ngắn.'
-                        : undefined,
-                      passages: matches,
-                    },
-                  };
+                  targetSession.sendToolResponse({ functionResponses: responses });
                 } catch {
-                  return {
-                    id: fc.id,
-                    name: fc.name,
-                    response: { found: 0, passages: [] },
-                  };
+                  // ignore
                 }
-              });
-              try {
-                sessionRef.sendToolResponse({ functionResponses: responses });
-              } catch {
-                // ignore
-              }
+              })();
             }
 
             // 2. Live transcripts & 24kHz PCM neural male audio chunks
