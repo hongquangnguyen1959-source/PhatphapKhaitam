@@ -1,10 +1,92 @@
 import { GoogleGenAI } from '@google/genai';
-import { getTailoredDiscourse } from '../src/utils/fallbackDiscourse';
-import { enforcePublicApiGuards, getSharedServerApiKey } from './config-key';
 
 export const config = {
   maxDuration: 60,
 };
+
+// Keep all api/**/*.ts files zero-relative-import for Vercel Node ESM compatibility.
+const rateBuckets = new Map<string, number[]>();
+
+function getClientIp(req: any): string {
+  const forwarded = req?.headers?.['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  if (Array.isArray(forwarded) && forwarded[0]) {
+    return String(forwarded[0]).split(',')[0].trim();
+  }
+  return (
+    (typeof req?.headers?.['x-real-ip'] === 'string' && req.headers['x-real-ip'].trim()) ||
+    req?.socket?.remoteAddress ||
+    'unknown'
+  );
+}
+
+function getHostname(raw: string): string {
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function isAllowedOrigin(req: any): boolean {
+  const originHeader = req?.headers?.origin;
+  if (!originHeader || typeof originHeader !== 'string') return true;
+  const originHost = getHostname(originHeader);
+  if (!originHost) return false;
+
+  const hostHeader = String(req?.headers?.host || '').split(':')[0].toLowerCase();
+  if (hostHeader && originHost === hostHeader) return true;
+  if (originHost === 'localhost' || originHost === '127.0.0.1') return true;
+  if (originHost === 'phatphap-khaitam.vercel.app') return true;
+  if (originHost.startsWith('phatphap-khaitam') && originHost.endsWith('.vercel.app')) return true;
+
+  const extra = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  for (const item of extra) {
+    const cleanHost = item.includes('://') ? getHostname(item) : item;
+    if (cleanHost && originHost === cleanHost) return true;
+  }
+  return false;
+}
+
+function hitLimit(key: string, maxRequests: number, windowMs: number): { ok: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  if (rateBuckets.size > 500) {
+    for (const [k, stamps] of rateBuckets) {
+      const fresh = stamps.filter((t) => now - t < 3_600_000);
+      if (fresh.length === 0) rateBuckets.delete(k);
+      else rateBuckets.set(k, fresh);
+    }
+  }
+  const prev = (rateBuckets.get(key) || []).filter((t) => now - t < windowMs);
+  if (prev.length >= maxRequests) {
+    const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - (prev[0] || now))) / 1000));
+    rateBuckets.set(key, prev);
+    return { ok: false, retryAfterSec };
+  }
+  prev.push(now);
+  rateBuckets.set(key, prev);
+  return { ok: true, retryAfterSec: 0 };
+}
+
+function resolveRequestApiKey(clientApiKey?: string): string {
+  if (clientApiKey && typeof clientApiKey === 'string' && clientApiKey.trim().length > 10) {
+    return clientApiKey.trim();
+  }
+  const envKey =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    '';
+  if (envKey && envKey !== 'MY_GEMINI_API_KEY' && envKey.trim().length > 10) {
+    return envKey.trim();
+  }
+  return '';
+}
 
 const BUDDHIST_MASTER_SYSTEM_INSTRUCTION = `
 Bạn là "Thầy Khai Tâm" - một bậc Giảng Sư Phật Pháp uyên thâm, thấu suốt tâm lý chúng sinh, từ bi vô lượng, am tường Tam Tạng Kinh Điển và thông suốt tinh hoa **7 tủ sách kinh điển Phật – Đạo – Nho** (33 chương) tích hợp trong ứng dụng:
@@ -73,7 +155,7 @@ function buildSanitizedContents(
     const text = msg.content.trim();
 
     if (normalized.length === 0 && role === 'model') {
-      continue; // Gemini requires first turn to be 'user'
+      continue;
     }
 
     const prev = normalized[normalized.length - 1];
@@ -98,8 +180,24 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  if (!enforcePublicApiGuards(req, res, { bucket: 'chat', maxPerMinute: 15, maxPerHour: 120 })) {
-    return;
+  if (!isAllowedOrigin(req)) {
+    return res.status(403).json({ error: 'Nguồn truy cập không được phép.' });
+  }
+
+  const ip = getClientIp(req);
+  const minCheck = hitLimit(`chat:m:${ip}`, 15, 60_000);
+  if (!minCheck.ok) {
+    res.setHeader('Retry-After', String(minCheck.retryAfterSec));
+    return res.status(429).json({
+      error: 'Bạn gửi câu hỏi quá nhanh. Vui lòng đợi ít giây rồi thử lại nhé.',
+    });
+  }
+  const hourCheck = hitLimit(`chat:h:${ip}`, 120, 3_600_000);
+  if (!hourCheck.ok) {
+    res.setHeader('Retry-After', String(hourCheck.retryAfterSec));
+    return res.status(429).json({
+      error: 'Đã chạm giới hạn lượt hỏi tạm thời trong giờ này. Vui lòng thử lại sau.',
+    });
   }
 
   let body = req.body;
@@ -124,94 +222,92 @@ export default async function handler(req: any, res: any) {
     messages[messages.length - 1]?.content ||
     '';
 
-  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no');
-
-  const rawKeyPool = getSharedServerApiKey(clientApiKey);
+  const rawKeyPool = resolveRequestApiKey(clientApiKey);
   const apiKeys = rawKeyPool
     .split(',')
     .map((k) => k.trim())
     .filter((k) => k.length > 10);
 
-  if (apiKeys.length > 0) {
-    let dynamicInstruction = BUDDHIST_MASTER_SYSTEM_INSTRUCTION;
-    dynamicInstruction += `\n\n[CÂU HỎI TRỰC TIẾP CỦA ĐẠO HỮU]: "${lastUserMsg}".
+  if (apiKeys.length === 0) {
+    return res.status(200).json({ fallbackLocal: true });
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+
+  let dynamicInstruction = BUDDHIST_MASTER_SYSTEM_INSTRUCTION;
+  dynamicInstruction += `\n\n[CÂU HỎI TRỰC TIẾP CỦA ĐẠO HỮU]: "${lastUserMsg}".
 [CHỈ DẪN BẮT BUỘC - DẪN Ý KINH SÁCH & TRÍCH ĐOẠN CÓ SẴN]:
 - Giải quyết TRỰC DIỆN, SÂU SẮC VÀ GIÀU SỨC CẢM HÓA câu hỏi này — tuyệt đối không viết ngắn hay hời hợt.
-- BẮT BUỘC CÓ MỤC: "**Trích Đoạn Kinh Điển Soi Chiếu:**" chứa 2–3 trích đoạn nguyên văn (> "...") kết hợp hài hòa giữa **Kinh Phật**, **Đạo học (Lão – Trang – Liệt)** và **Nho học (Khổng – Mạnh)** (Liễu Phàm Tứ Huấn, Du Tịnh Ý Công Ngộ Táo Thần Ký, Tịnh Độ Tông / A Di Đà / Vô Lượng Thọ / Thập Niệm Ký Số / Ấn Quang, Kinh Pháp Cú, Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Phổ Môn, Dược Sư, Vu Lan, Báo Ân Cha Mẹ, Đạo Đức Kinh, Trang Tử, Liệt Tử, Thái Thượng Thanh Tịnh Kinh, Thái Thượng Cảm Ứng Thiên, Đệ Tử Quy, Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh).
-- Nếu đạo hữu nhờ **đọc kinh** (Kinh Địa Tạng, Bát Nhã Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Mười Tâm Đại Bi, Kệ Tán A Di Đà, Sám Hối, Tam Quy, Ngũ Giới, Hồi Hướng): hãy trích đọc đầy đủ, trang nghiêm đoạn kinh quen thuộc có sẵn trong app kèm lời hồi hướng ấm áp.
-- BẮT BUỘC CÓ MỤC: "**Điển Tích & Ẩn Dụ Soi Sáng Tâm Hồn:**" kể lại thật sống động 1 câu chuyện / điển tích kinh điển hoặc hình ảnh ẩn dụ giàu chất thiền (nước mềm thắng đá cứng, mặt gương soi bóng, tái ông thất mã, ngu công dời núi, hạt giống âm đức, dừng cỗ xe nóng giận...) để lay động lòng người.
+- BẮT BUỘC CÓ MỤC: "**Trích Đoạn Kinh Điển Soi Chiếu:**" chứa 2–3 trích đoạn nguyên văn (> "...") kết hợp hài hòa giữa **Kinh Phật**, **Đạo học (Lão – Trang – Liệt)** và **Nho học (Khổng – Mạnh)**.
+- BẮT BUỘC CÓ MỤC: "**Điển Tích & Ẩn Dụ Soi Sáng Tâm Hồn:**" kể lại thật sống động 1 câu chuyện / điển tích kinh điển hoặc hình ảnh ẩn dụ giàu chất thiền.
 - BẮT BUỘC CÓ MỤC: "**Luận Giải & Dẫn Ý Sâu Sắc:**" bóc tách 3 tầng: (1) gốc rễ nơi ý niệm vi tế & tập khí, (2) góc nhìn viên dung Phật – Đạo, (3) vì sao chuyển tâm thì chuyển cảnh và chuyển mệnh.
 - BẮT BUỘC CÓ MỤC: "**Lộ Trình Hành Trì Chuyển Hóa:**" với 4 bước thực hành rõ ràng, nhân ái, làm được ngay trong đời sống.
-- KẾT THÚC BẰNG MỤC: "**Lời Nhắn Nhủ Cảm Hóa Tâm Hồn:**" 3–4 câu văn đầy từ bi, dịu dàng, ấm áp như lời an ủi của một bậc thầy hiền từ giúp người đọc nhẹ lòng và vững tin hướng thiện.`;
+- KẾT THÚC BẰNG MỤC: "**Lời Nhắn Nhủ Cảm Hóa Tâm Hồn:**" 3–4 câu văn đầy từ bi, dịu dàng, ấm áp.`;
 
-    if (focusArea === 'lieu_pham') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Liễu Phàm Tứ Huấn (Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức). Trích dẫn lời Vân Cốc Thiền Sư hoặc Liễu Phàm.';
-    } else if (focusArea === 'du_tinh_y') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Du Tịnh Ý Công Ngộ Táo Thần Ký (Ý ác thâm căn, Táo Thần Trương Nhất, Tịnh Ý Đạo Nhân). Trích dẫn lời Táo Thần.';
-    } else if (focusArea === 'a_di_da') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Tịnh Độ Tông, Bổn nguyện 18, Thập Niệm Ký Số, lời dạy Tổ Ấn Quang.';
-    } else if (focusArea === 'kinh_dien') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Kinh Pháp Cú (Kệ 1, 2, 5, 103, 204, 222), Kinh Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Bát Nhã Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng, Báo Ân Cha Mẹ.';
-    } else if (focusArea === 'kinh_tung') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Kinh Tụng Hằng Ngày — ưu tiên trích đọc trang nghiêm các đoạn kinh quen thuộc như Kinh Địa Tạng Bổn Nguyện, Bát Nhã Tâm Kinh trọn bản Việt, Kinh Phổ Môn, Kinh Dược Sư, Vu Lan, Mười Tâm Đại Bi, Kệ Tán A Di Đà, bài Sám Hối, Tam Quy, Ngũ Giới và Kệ Hồi Hướng.';
-    } else if (focusArea === 'dao_hoc') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Lão Tử & Đạo Học: Đạo Đức Kinh trọn 4 phần (Thượng thiện nhược thủy, Vô vi, Tri túc, Nhu nhược, Tự thắng, Tam Bảo, Đường ngàn dặm, Tín ngôn), Nam Hoa Kinh (Trang Tử), Liệt Tử (Ngu Công dời núi, Tái ông thất mã), Thái Thượng Thanh Tịnh Kinh, Thái Thượng Cảm Ứng Thiên và Đệ Tử Quy.';
-    } else if (focusArea === 'khong_tu') {
-      dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Khổng Tử & Nho Học: Luận Ngữ (Học nhi, Tam tỉnh, Kỷ sở bất dục, Quân tử, Sắc nan, Hòa vi quý), Đại Học (Minh đức, Tu thân), Trung Dung (Trung hòa, Thận độc), Mạnh Tử (Tứ đoan, Nghịch cảnh rèn chí), Kinh Dịch (Tự cường bất tức, Hậu đức tải vật) và Hiếu Kinh.';
-    }
+  if (focusArea === 'lieu_pham') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Liễu Phàm Tứ Huấn (Lập Mệnh, Cải Quá, Tích Thiện, Khiêm Đức).';
+  } else if (focusArea === 'du_tinh_y') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Du Tịnh Ý Công Ngộ Táo Thần Ký (Ý ác thâm căn, Táo Thần Trương Nhất, Tịnh Ý Đạo Nhân).';
+  } else if (focusArea === 'a_di_da') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Tịnh Độ Tông, Bổn nguyện 18, Thập Niệm Ký Số, lời dạy Tổ Ấn Quang.';
+  } else if (focusArea === 'kinh_dien') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Kinh Pháp Cú, Kinh Thập Thiện, Tứ Diệu Đế, Bát Chánh Đạo, Tâm Kinh, Kim Cang, Lăng Nghiêm, Địa Tạng.';
+  } else if (focusArea === 'kinh_tung') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Kinh Tụng Hằng Ngày — ưu tiên trích đọc trang nghiêm Kinh Địa Tạng, Tâm Kinh, Phổ Môn, Dược Sư, Vu Lan, Đại Bi, Sám Hối, Tam Quy, Ngũ Giới, Hồi Hướng.';
+  } else if (focusArea === 'dao_hoc') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Lão Tử & Đạo Học: Đạo Đức Kinh 4 phần, Trang Tử, Liệt Tử, Thanh Tịnh Kinh, Cảm Ứng Thiên, Đệ Tử Quy.';
+  } else if (focusArea === 'khong_tu') {
+    dynamicInstruction += '\n[CHUYÊN ĐỀ ƯU TIÊN]: Đào sâu Khổng Tử & Nho Học: Luận Ngữ, Đại Học, Trung Dung, Mạnh Tử, Kinh Dịch, Hiếu Kinh.';
+  }
 
-    const contents = buildSanitizedContents(messages, lastUserMsg);
+  const contents = buildSanitizedContents(messages, lastUserMsg);
 
-    for (const apiKey of apiKeys) {
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: {
-          headers: { 'User-Agent': 'aistudio-build' },
-        },
-      });
+  for (const apiKey of apiKeys) {
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: { 'User-Agent': 'aistudio-build' },
+      },
+    });
 
-      for (const modelName of CANDIDATE_MODELS) {
-        let emittedChars = 0;
-        try {
-          const responseStream = await ai.models.generateContentStream({
-            model: modelName,
-            contents,
-            config: {
-              systemInstruction: dynamicInstruction,
-            },
-          });
+    for (const modelName of CANDIDATE_MODELS) {
+      let emittedChars = 0;
+      try {
+        const responseStream = await ai.models.generateContentStream({
+          model: modelName,
+          contents,
+          config: {
+            systemInstruction: dynamicInstruction,
+          },
+        });
 
-          for await (const chunk of responseStream) {
-            if (chunk.text) {
-              emittedChars += chunk.text.length;
-              res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
-            }
+        for await (const chunk of responseStream) {
+          if (chunk.text) {
+            emittedChars += chunk.text.length;
+            res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
           }
-
-          if (emittedChars > 20) {
-            res.write('data: [DONE]\n\n');
-            res.end();
-            return;
-          }
-        } catch (e: any) {
-          console.error(`Error with model ${modelName}:`, e?.message || e);
-          if (emittedChars > 100) {
-            res.write('data: [DONE]\n\n');
-            res.end();
-            return;
-          }
-          continue;
         }
+
+        if (emittedChars > 20) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+          return;
+        }
+      } catch (e: any) {
+        console.error(`Error with model ${modelName}:`, e?.message || e);
+        if (emittedChars > 100) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+          return;
+        }
+        continue;
       }
     }
   }
 
-  // Instant Serverless Fallback grounded completely in built-in scriptures
-  const fallback = getTailoredDiscourse(lastUserMsg, focusArea, messages);
-  res.write(`data: ${JSON.stringify({ text: fallback, smoothStream: true })}\n\n`);
   res.write('data: [DONE]\n\n');
   res.end();
 }
