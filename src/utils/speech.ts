@@ -501,6 +501,15 @@ export async function speakBuddhistMaster(
   }
 }
 
+let activeKeepAliveTimer: number | null = null;
+
+function clearKeepAliveTimer() {
+  if (activeKeepAliveTimer !== null && typeof window !== 'undefined') {
+    window.clearInterval(activeKeepAliveTimer);
+    activeKeepAliveTimer = null;
+  }
+}
+
 function speakWithNativeMaleVoice(
   text: string,
   voice: SpeechSynthesisVoice,
@@ -514,6 +523,7 @@ function speakWithNativeMaleVoice(
     return;
   }
 
+  clearKeepAliveTimer();
   window.speechSynthesis.cancel();
 
   const chunks = splitIntoSpeechChunks(text, 210);
@@ -524,21 +534,68 @@ function speakWithNativeMaleVoice(
 
   let index = 0;
   let started = false;
+  let chunkWatchdog: number | null = null;
+
+  const clearChunkWatchdog = () => {
+    if (chunkWatchdog !== null) {
+      window.clearTimeout(chunkWatchdog);
+      chunkWatchdog = null;
+    }
+  };
+
+  // Chromium/Android bug workaround: long speechSynthesis sessions silently pause after ~15s
+  // unless gently resumed on an interval while speaking.
+  activeKeepAliveTimer = window.setInterval(() => {
+    if (generation !== playbackGeneration) {
+      clearKeepAliveTimer();
+      return;
+    }
+    try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      } else if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+        window.speechSynthesis.resume();
+      }
+    } catch {
+      // ignore
+    }
+  }, 10000);
+
+  const finishAll = (cb?: () => void) => {
+    clearChunkWatchdog();
+    clearKeepAliveTimer();
+    cb?.();
+  };
 
   const speakNext = () => {
-    if (generation !== playbackGeneration) return;
+    clearChunkWatchdog();
+    if (generation !== playbackGeneration) {
+      clearKeepAliveTimer();
+      return;
+    }
     if (index >= chunks.length) {
-      onEnd?.();
+      finishAll(onEnd);
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(chunks[index++]);
+    const chunkText = chunks[index++];
+    const utterance = new SpeechSynthesisUtterance(chunkText);
     utterance.lang = (voice.lang || 'vi-VN').replace('_', '-');
     utterance.voice = voice;
     // Natural unedited male register — zero pitch-shift artifacts
     utterance.pitch = 1.0;
     utterance.rate = 0.96;
     utterance.volume = 1.0;
+
+    // Watchdog in case Android TTS silently drops onend for a chunk
+    const maxChunkMs = Math.max(12000, chunkText.length * 140);
+    chunkWatchdog = window.setTimeout(() => {
+      if (generation !== playbackGeneration) return;
+      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+        speakNext();
+      }
+    }, maxChunkMs);
 
     utterance.onstart = () => {
       if (!started && generation === playbackGeneration) {
@@ -548,20 +605,25 @@ function speakWithNativeMaleVoice(
     };
 
     utterance.onend = () => {
+      clearChunkWatchdog();
       if (generation !== playbackGeneration) return;
-      speakNext();
+      window.setTimeout(speakNext, 60);
     };
 
     utterance.onerror = (ev) => {
+      clearChunkWatchdog();
       if (generation !== playbackGeneration) return;
-      if (ev.error === 'canceled' || ev.error === 'interrupted') return;
-      onError?.();
+      if (ev.error === 'canceled' || ev.error === 'interrupted') {
+        clearKeepAliveTimer();
+        return;
+      }
+      finishAll(onError);
     };
 
     try {
       window.speechSynthesis.speak(utterance);
     } catch {
-      if (generation === playbackGeneration) onError?.();
+      if (generation === playbackGeneration) finishAll(onError);
     }
   };
 
@@ -570,6 +632,7 @@ function speakWithNativeMaleVoice(
 
 export function stopSpeaking() {
   playbackGeneration += 1;
+  clearKeepAliveTimer();
 
   if (activeAbortController) {
     try {

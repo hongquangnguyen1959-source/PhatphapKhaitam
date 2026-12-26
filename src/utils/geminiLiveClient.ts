@@ -48,6 +48,7 @@ export interface GeminiLiveMonkOptions {
 export interface GeminiLiveMonkController {
   sendText: (text: string) => void;
   setMuted: (muted: boolean) => void;
+  setRecitationMode: (active: boolean) => void;
   interruptPlayback: () => void;
   close: () => void;
 }
@@ -220,6 +221,7 @@ export async function connectGeminiLiveMonkSession(
 
   let closed = false;
   let muted = false;
+  let recitationMode = false;
   let nextStartTime = playbackCtx.currentTime;
   const activeSources = new Set<AudioBufferSourceNode>();
   let speakingEndTimer: number | null = null;
@@ -240,10 +242,21 @@ export async function connectGeminiLiveMonkSession(
   let silentGain: GainNode | null = null;
   let sessionRef: Awaited<ReturnType<GoogleGenAI['live']['connect']>> | null = null;
 
-  const setAiSpeaking = (speaking: boolean) => {
-    if (speaking && !isAiSpeakingActive) {
-      aiStartedSpeakingAt = performance.now();
+  const clearSpeakingEndTimer = () => {
+    if (speakingEndTimer !== null) {
+      window.clearTimeout(speakingEndTimer);
+      speakingEndTimer = null;
     }
+  };
+
+  const setAiSpeaking = (speaking: boolean) => {
+    if (speaking) {
+      clearSpeakingEndTimer();
+      if (!isAiSpeakingActive) {
+        aiStartedSpeakingAt = performance.now();
+      }
+    }
+    if (isAiSpeakingActive === speaking) return;
     isAiSpeakingActive = speaking;
     if (!speaking) bargeInHotFrames = 0;
     onAiSpeaking(speaking);
@@ -273,10 +286,7 @@ export async function connectGeminiLiveMonkSession(
     }
     activeSources.clear();
     nextStartTime = playbackCtx.currentTime;
-    if (speakingEndTimer) {
-      window.clearTimeout(speakingEndTimer);
-      speakingEndTimer = null;
-    }
+    clearSpeakingEndTimer();
     setAiSpeaking(false);
   };
 
@@ -345,21 +355,39 @@ export async function connectGeminiLiveMonkSession(
 
     onUserLevel(Math.min(1, rms * 14));
 
-    // Adaptive client-side barge-in: resists loud phone speaker echo while still cutting off cleanly on real human speech
-    const bargeThreshold = Math.max(0.052, Math.min(0.11, noiseFloor * 4.2));
-    if (isAiSpeakingActive && performance.now() - aiStartedSpeakingAt > 500) {
-      if (rms > bargeThreshold) {
-        bargeInHotFrames++;
-        if (bargeInHotFrames >= 5) {
-          bargeInHotFrames = 0;
-          interruptAndSuppress();
+    // Adaptive client-side barge-in: resists loud phone speaker echo, coughs, and room noise
+    // while still cutting off cleanly on deliberate human speech.
+    const bargeThreshold = recitationMode
+      ? Math.max(0.085, Math.min(0.145, noiseFloor * 6.0))
+      : Math.max(0.064, Math.min(0.125, noiseFloor * 4.8));
+    const requiredFrames = recitationMode ? 10 : 7; // ~200ms in recitation, ~140ms in normal talk
+    const graceMs = recitationMode ? 900 : 650;
+
+    let allowStreamToServer = true;
+    if (isAiSpeakingActive) {
+      if (recitationMode) {
+        // Gate faint noise/echo away from server-side START_OF_ACTIVITY_INTERRUPTS during reading!
+        allowStreamToServer = false;
+      }
+      if (performance.now() - aiStartedSpeakingAt > graceMs) {
+        if (rms > bargeThreshold) {
+          bargeInHotFrames++;
+          if (bargeInHotFrames >= requiredFrames) {
+            bargeInHotFrames = 0;
+            allowStreamToServer = true;
+            interruptAndSuppress();
+          }
+        } else {
+          bargeInHotFrames = Math.max(0, bargeInHotFrames - 1);
         }
       } else {
-        bargeInHotFrames = Math.max(0, bargeInHotFrames - 1);
+        bargeInHotFrames = 0;
       }
     } else {
       bargeInHotFrames = 0;
     }
+
+    if (!allowStreamToServer) return;
 
     try {
       const b64 = resampleTo16k(ch, sampleRate);
@@ -414,12 +442,12 @@ export async function connectGeminiLiveMonkSession(
 
     if (ownsInputCtx) {
       inputCtx.onstatechange = () => {
-        if (!closed && inputCtx?.state === 'suspended') {
+        if (!closed && inputCtx && inputCtx.state !== 'closed' && inputCtx.state !== 'running') {
           void inputCtx.resume().catch(() => {});
         }
       };
     }
-    if (inputCtx.state === 'suspended') {
+    if (inputCtx.state !== 'closed' && inputCtx.state !== 'running') {
       try {
         await Promise.race([
           inputCtx.resume(),
@@ -555,10 +583,10 @@ export async function connectGeminiLiveMonkSession(
           realtimeInputConfig: {
             activityHandling: ActivityHandling.START_OF_ACTIVITY_INTERRUPTS,
             automaticActivityDetection: {
-              startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_HIGH,
-              endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH,
-              prefixPaddingMs: 200,
-              silenceDurationMs: 260,
+              startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_LOW,
+              endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_LOW,
+              prefixPaddingMs: 320,
+              silenceDurationMs: 550,
             },
           },
           inputAudioTranscription: {
@@ -783,19 +811,23 @@ export async function connectGeminiLiveMonkSession(
               if (part.inlineData?.data) {
                 if (suppressAiAudioUntilTurnEnd) continue;
                 flushUserDraft();
-                if (playbackCtx.state === 'suspended') {
+                if (playbackCtx.state !== 'closed' && playbackCtx.state !== 'running') {
                   void playbackCtx.resume().catch(() => {});
                 }
+                clearSpeakingEndTimer();
                 const rateMatch = (part.inlineData.mimeType || '').match(/rate=(\d+)/i);
                 const pcmRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
                 const buf = decodeBase64Pcm24(part.inlineData.data, playbackCtx, pcmRate);
                 const src = playbackCtx.createBufferSource();
                 src.buffer = buf;
                 src.connect(playbackCtx.destination);
+                const now = playbackCtx.currentTime;
                 const startAt =
                   activeSources.size === 0
-                    ? Math.max(playbackCtx.currentTime + 0.025, nextStartTime)
-                    : Math.max(playbackCtx.currentTime, nextStartTime);
+                    ? Math.max(now + 0.16, nextStartTime)
+                    : nextStartTime < now + 0.01
+                    ? now + 0.08
+                    : nextStartTime;
                 src.start(startAt);
                 nextStartTime = startAt + buf.duration;
                 activeSources.add(src);
@@ -804,8 +836,13 @@ export async function connectGeminiLiveMonkSession(
                 src.onended = () => {
                   activeSources.delete(src);
                   if (activeSources.size === 0) {
-                    if (speakingEndTimer) window.clearTimeout(speakingEndTimer);
-                    speakingEndTimer = window.setTimeout(() => setAiSpeaking(false), 60);
+                    clearSpeakingEndTimer();
+                    speakingEndTimer = window.setTimeout(() => {
+                      speakingEndTimer = null;
+                      if (!closed && activeSources.size === 0) {
+                        setAiSpeaking(false);
+                      }
+                    }, 420);
                   }
                 };
               }
@@ -913,6 +950,10 @@ export async function connectGeminiLiveMonkSession(
     setMuted: (nextMuted: boolean) => {
       muted = nextMuted;
       if (muted) onUserLevel(0);
+    },
+    setRecitationMode: (active: boolean) => {
+      recitationMode = active;
+      bargeInHotFrames = 0;
     },
     interruptPlayback: () => {
       interruptAndSuppress();

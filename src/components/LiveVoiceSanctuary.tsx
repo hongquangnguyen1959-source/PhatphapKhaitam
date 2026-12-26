@@ -153,6 +153,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const reconnectAttemptsRef = useRef(0);
   const isReconnectingRef = useRef(false);
   const isManualCloseRef = useRef(false);
+  const pendingGoAwayRef = useRef(false);
+  const resumeNextPartAfterReconnectRef = useRef(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const [liveDisconnected, setLiveDisconnected] = useState(false);
 
@@ -233,7 +235,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       playbackCtxRef.current = new AudioCtx();
     }
-    if (playbackCtxRef.current.state === 'suspended') {
+    if (playbackCtxRef.current.state !== 'closed' && playbackCtxRef.current.state !== 'running') {
       void playbackCtxRef.current.resume().catch(() => {});
     }
     return playbackCtxRef.current;
@@ -363,6 +365,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       sutraAdvanceTimerRef.current = null;
     }
     sutraQueueRef.current = null;
+    liveCtrlRef.current?.setRecitationMode(false);
     setActiveRecitation(null);
   }, []);
 
@@ -372,6 +375,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const stopAll = useCallback(() => {
     isManualCloseRef.current = true;
     isReconnectingRef.current = false;
+    pendingGoAwayRef.current = false;
+    resumeNextPartAfterReconnectRef.current = false;
     reconnectAttemptsRef.current = 0;
     resumeHandleRef.current = null;
     recentTurnsRef.current = [];
@@ -439,7 +444,11 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
         .catch(() => {});
     };
     const unlock = () => {
-      if (playbackCtxRef.current?.state === 'suspended') {
+      if (
+        playbackCtxRef.current &&
+        playbackCtxRef.current.state !== 'closed' &&
+        playbackCtxRef.current.state !== 'running'
+      ) {
         void playbackCtxRef.current.resume().catch(() => {});
       }
       acquireWakeLock();
@@ -681,6 +690,7 @@ ${part.content}`;
         state.waitingAudioDrain = true;
         liveAiDraftRef.current = '';
         setVoicePhase('thinking');
+        liveCtrlRef.current.setRecitationMode(true);
         liveCtrlRef.current.sendText(buildLiveRecitationPrompt(state.queue, partIdx));
         return;
       }
@@ -1207,26 +1217,55 @@ ${part.content}`;
         onSessionResumptionHandle: (handle) => {
           resumeHandleRef.current = handle;
         },
-        onGoAway: () => {
+        onGoAway: (timeLeft) => {
           if (!isOpenRef.current || isManualCloseRef.current || isPausedRef.current) return;
-          if (goAwayTimerRef.current !== null) return;
-          // Proactively rotate WebSocket before Gemini closes it mid-sentence
+          if (goAwayTimerRef.current !== null || pendingGoAwayRef.current) return;
+          const match = String(timeLeft || '').match(/(\d+(?:\.\d+)?)/);
+          const secs = match ? Number(match[1]) : 30;
+          if (phaseRef.current === 'speaking' && secs > 6) {
+            pendingGoAwayRef.current = true;
+            // Defer WebSocket rotation until the current sutra part/sentence completes;
+            // keep a safety deadline 5s before the server hard-closes the socket.
+            const safetyMs = Math.max(2000, Math.round((secs - 5) * 1000));
+            goAwayTimerRef.current = window.setTimeout(() => {
+              goAwayTimerRef.current = null;
+              pendingGoAwayRef.current = false;
+              scheduleLiveReconnectRef.current('goAway');
+            }, safetyMs);
+            return;
+          }
+          // Rotate promptly when idle/listening or when server hard-close is imminent (<= 6s)
           goAwayTimerRef.current = window.setTimeout(() => {
             goAwayTimerRef.current = null;
             scheduleLiveReconnectRef.current('goAway');
-          }, phaseRef.current === 'speaking' ? 2200 : 250);
+          }, 250);
         },
         onStatus: (st) => {
           if (!isOpenRef.current || isManualCloseRef.current) return;
           if (st === 'live') {
             isReconnectingRef.current = false;
+            pendingGoAwayRef.current = false;
+            if (goAwayTimerRef.current !== null) {
+              window.clearTimeout(goAwayTimerRef.current);
+              goAwayTimerRef.current = null;
+            }
             setLiveDisconnected(false);
             setErrorHint(null);
             setEngineState('live');
             setVoicePhase('listening');
-            // Only resend current part if session resumption handle was missing (fresh session reset).
-            // When savedHandle succeeds, Gemini Live already retains the active recitation state.
-            if (isReconnect && !savedHandle && sutraQueueRef.current && !isPausedRef.current) {
+            if (sutraQueueRef.current) {
+              liveCtrlRef.current?.setRecitationMode(true);
+            }
+            const mustSendNextAfterGoAway = resumeNextPartAfterReconnectRef.current;
+            resumeNextPartAfterReconnectRef.current = false;
+            // Resend current part if resumption handle was missing (fresh reset) OR
+            // if a deferred goAway rotated cleanly between parts before sending the next part.
+            if (
+              isReconnect &&
+              (mustSendNextAfterGoAway || !savedHandle) &&
+              sutraQueueRef.current &&
+              !isPausedRef.current
+            ) {
               const resumePartIdx = sutraQueueRef.current.currentIndex;
               const expectedRunId = sutraQueueRef.current.runId;
               window.setTimeout(() => {
@@ -1364,17 +1403,50 @@ ${part.content}`;
           if (speaking) {
             setVoicePhase('speaking');
           } else {
-            if (sutraQueueRef.current?.mode === 'live') {
-              sutraQueueRef.current.waitingAudioDrain = false;
+            const q = sutraQueueRef.current;
+            if (q?.mode === 'live') {
+              q.waitingAudioDrain = false;
               if (
-                !sutraQueueRef.current.waitingTurnEnd &&
-                Date.now() - sutraQueueRef.current.partSentAtMs >= 1000 &&
+                !q.waitingTurnEnd &&
+                Date.now() - q.partSentAtMs >= 1000 &&
                 !isPausedRef.current &&
                 !isReconnectingRef.current
               ) {
+                if (pendingGoAwayRef.current) {
+                  pendingGoAwayRef.current = false;
+                  if (goAwayTimerRef.current !== null) {
+                    window.clearTimeout(goAwayTimerRef.current);
+                    goAwayTimerRef.current = null;
+                  }
+                  const nextIdx = q.currentIndex + 1;
+                  if (nextIdx < q.queue.parts.length) {
+                    q.currentIndex = nextIdx;
+                    q.waitingTurnEnd = false;
+                    q.waitingAudioDrain = false;
+                    resumeNextPartAfterReconnectRef.current = true;
+                  } else {
+                    playRecitationPartRef.current(nextIdx);
+                  }
+                  scheduleLiveReconnectRef.current('goAway');
+                  return;
+                }
                 scheduleAdvanceRecitationRef.current(950);
                 return;
               }
+            }
+            if (
+              !sutraQueueRef.current &&
+              pendingGoAwayRef.current &&
+              !isPausedRef.current &&
+              !isReconnectingRef.current
+            ) {
+              pendingGoAwayRef.current = false;
+              if (goAwayTimerRef.current !== null) {
+                window.clearTimeout(goAwayTimerRef.current);
+                goAwayTimerRef.current = null;
+              }
+              scheduleLiveReconnectRef.current('goAway');
+              return;
             }
             if (engineRef.current === 'live' && !isPausedRef.current && !isReconnectingRef.current) {
               setVoicePhase('listening');
@@ -1389,8 +1461,41 @@ ${part.content}`;
             if (Date.now() - q.partSentAtMs < 1000) return;
             q.waitingTurnEnd = false;
             if ((!q.waitingAudioDrain || phaseRef.current !== 'speaking') && !isPausedRef.current && !isReconnectingRef.current) {
+              if (pendingGoAwayRef.current) {
+                pendingGoAwayRef.current = false;
+                if (goAwayTimerRef.current !== null) {
+                  window.clearTimeout(goAwayTimerRef.current);
+                  goAwayTimerRef.current = null;
+                }
+                const nextIdx = q.currentIndex + 1;
+                if (nextIdx < q.queue.parts.length) {
+                  q.currentIndex = nextIdx;
+                  q.waitingTurnEnd = false;
+                  q.waitingAudioDrain = false;
+                  resumeNextPartAfterReconnectRef.current = true;
+                } else {
+                  playRecitationPartRef.current(nextIdx);
+                }
+                scheduleLiveReconnectRef.current('goAway');
+                return;
+              }
               scheduleAdvanceRecitationRef.current(950);
             }
+            return;
+          }
+          if (
+            !sutraQueueRef.current &&
+            pendingGoAwayRef.current &&
+            phaseRef.current !== 'speaking' &&
+            !isPausedRef.current &&
+            !isReconnectingRef.current
+          ) {
+            pendingGoAwayRef.current = false;
+            if (goAwayTimerRef.current !== null) {
+              window.clearTimeout(goAwayTimerRef.current);
+              goAwayTimerRef.current = null;
+            }
+            scheduleLiveReconnectRef.current('goAway');
           }
         },
         onToolRecitationTrigger: (query) => {
@@ -1428,6 +1533,7 @@ ${part.content}`;
       });
 
       liveCtrlRef.current = controller;
+      controller.setRecitationMode(Boolean(sutraQueueRef.current));
       setEngineState('live');
       return true;
     },
@@ -1615,7 +1721,11 @@ ${part.content}`;
 
   const handlePortraitTap = () => {
     unlockSpeechAudio();
-    if (playbackCtxRef.current?.state === 'suspended') {
+    if (
+      playbackCtxRef.current &&
+      playbackCtxRef.current.state !== 'closed' &&
+      playbackCtxRef.current.state !== 'running'
+    ) {
       void playbackCtxRef.current.resume().catch(() => {});
     }
 
@@ -1729,7 +1839,11 @@ ${part.content}`;
     const clean = manualText.trim();
     if (!clean || phase === 'thinking') return;
     unlockSpeechAudio();
-    if (playbackCtxRef.current?.state === 'suspended') {
+    if (
+      playbackCtxRef.current &&
+      playbackCtxRef.current.state !== 'closed' &&
+      playbackCtxRef.current.state !== 'running'
+    ) {
       void playbackCtxRef.current.resume().catch(() => {});
     }
     setManualText('');
