@@ -1,19 +1,83 @@
-import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
 
 export const config = {
   maxDuration: 15,
 };
 
-const TMP_KEY_PATH = '/tmp/khaitam_shared_gemini_key.txt';
+// Keep api/ai/*.ts zero-relative-import for Vercel ESM compatibility.
+const rateBuckets = new Map<string, number[]>();
 
-function resolveRequestApiKey(body: Record<string, unknown>): string {
+function getClientIp(req: any): string {
+  const forwarded = req?.headers?.['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  if (Array.isArray(forwarded) && forwarded[0]) {
+    return String(forwarded[0]).split(',')[0].trim();
+  }
+  return (
+    (typeof req?.headers?.['x-real-ip'] === 'string' && req.headers['x-real-ip'].trim()) ||
+    req?.socket?.remoteAddress ||
+    'unknown'
+  );
+}
+
+function getHostname(raw: string): string {
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function isAllowedOrigin(req: any): boolean {
+  const originHeader = req?.headers?.origin;
+  if (!originHeader || typeof originHeader !== 'string') return true;
+  const originHost = getHostname(originHeader);
+  if (!originHost) return false;
+
+  const hostHeader = String(req?.headers?.host || '').split(':')[0].toLowerCase();
+  if (hostHeader && originHost === hostHeader) return true;
+  if (originHost === 'localhost' || originHost === '127.0.0.1') return true;
+  if (originHost === 'phatphap-khaitam.vercel.app') return true;
+  if (originHost.startsWith('phatphap-khaitam') && originHost.endsWith('.vercel.app')) return true;
+
+  const extra = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  for (const item of extra) {
+    const cleanHost = item.includes('://') ? getHostname(item) : item;
+    if (cleanHost && originHost === cleanHost) return true;
+  }
+  return false;
+}
+
+function hitLimit(key: string, maxRequests: number, windowMs: number): { ok: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  if (rateBuckets.size > 500) {
+    for (const [k, stamps] of rateBuckets) {
+      const fresh = stamps.filter((t) => now - t < 3_600_000);
+      if (fresh.length === 0) rateBuckets.delete(k);
+      else rateBuckets.set(k, fresh);
+    }
+  }
+  const prev = (rateBuckets.get(key) || []).filter((t) => now - t < windowMs);
+  if (prev.length >= maxRequests) {
+    const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - (prev[0] || now))) / 1000));
+    rateBuckets.set(key, prev);
+    return { ok: false, retryAfterSec };
+  }
+  prev.push(now);
+  rateBuckets.set(key, prev);
+  return { ok: true, retryAfterSec: 0 };
+}
+
+function resolveRequestApiKey(body: Record<string, unknown>): { key: string; isUserKey: boolean } {
   const envKey =
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
     process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.VITE_GEMINI_API_KEY ||
-    process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
     '';
 
   if (envKey && envKey !== 'MY_GEMINI_API_KEY') {
@@ -22,35 +86,13 @@ function resolveRequestApiKey(body: Record<string, unknown>): string {
       .split(',')
       .map((k) => k.trim())
       .find((k) => k.length > 10);
-    if (firstEnv) return firstEnv;
-  }
-
-  const memKey = (globalThis as any).__KHAITAM_SHARED_KEY__;
-  if (memKey && typeof memKey === 'string' && memKey.trim().length > 10) {
-    const firstMem = memKey
-      .split(',')
-      .map((k: string) => k.trim())
-      .find((k: string) => k.length > 10);
-    if (firstMem) return firstMem;
-  }
-
-  try {
-    if (fs.existsSync(TMP_KEY_PATH)) {
-      const fileKey = fs.readFileSync(TMP_KEY_PATH, 'utf-8').trim();
-      const firstFile = fileKey
-        .split(',')
-        .map((k) => k.trim())
-        .find((k) => k.length > 10);
-      if (firstFile) return firstFile;
-    }
-  } catch {
-    // Ignore read-only fs errors
+    if (firstEnv) return { key: firstEnv, isUserKey: false };
   }
 
   const clientKey =
     typeof body.clientApiKey === 'string' ? body.clientApiKey.trim() : '';
-  if (clientKey && clientKey.length > 10) return clientKey;
-  return '';
+  if (clientKey && clientKey.length > 10) return { key: clientKey, isUserKey: true };
+  return { key: '', isUserKey: false };
 }
 
 function formatGeminiError(err: unknown): { status: number; message: string } {
@@ -78,14 +120,17 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
 }
 
 /**
- * Ported from Chinesestudy/api/ai/live-token.ts:
  * Mints a short-lived single-use ephemeral token for direct browser-to-Gemini Live WebSocket,
- * enabling ~300–600ms full-duplex voice conversation with genuine male voice (Charon) & barge-in.
+ * enabling low-latency full-duplex voice conversation with genuine male voice (Charon) & barge-in.
  */
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', ['POST']);
     return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  if (!isAllowedOrigin(req)) {
+    return res.status(403).json({ error: 'Nguồn truy cập không được phép.' });
   }
 
   let body: Record<string, unknown> = req.body;
@@ -98,7 +143,7 @@ export default async function handler(req: any, res: any) {
   }
   body = body || {};
 
-  const apiKey = resolveRequestApiKey(body);
+  const { key: apiKey, isUserKey } = resolveRequestApiKey(body);
   if (!apiKey) {
     // Return HTTP 200 so unconfigured deployments fall back cleanly to local scripture mode with zero console errors
     return res.status(200).json({
@@ -110,12 +155,29 @@ export default async function handler(req: any, res: any) {
     });
   }
 
+  const ip = getClientIp(req);
+  const minLimit = isUserKey ? 12 : 8;
+  const hourLimit = isUserKey ? 60 : 30;
+  const minCheck = hitLimit(`lt:m:${ip}`, minLimit, 60_000);
+  if (!minCheck.ok) {
+    res.setHeader('Retry-After', String(minCheck.retryAfterSec));
+    return res.status(429).json({
+      token: null,
+      error: 'Bạn kết nối quá nhanh. Vui lòng đợi ít giây rồi thử lại nhé.',
+    });
+  }
+  const hourCheck = hitLimit(`lt:h:${ip}`, hourLimit, 3_600_000);
+  if (!hourCheck.ok) {
+    res.setHeader('Retry-After', String(hourCheck.retryAfterSec));
+    return res.status(429).json({
+      token: null,
+      error: 'Đã chạm giới hạn phiên thoại tạm thời trong giờ này. Vui lòng thử lại sau.',
+    });
+  }
+
   try {
-    // Always default to genuine deep warm male voice Charon (same voice as Thầy Trần in Chinesestudy)
-    const voiceName =
-      typeof body.voiceName === 'string' && body.voiceName.trim()
-        ? body.voiceName.trim()
-        : 'Charon';
+    // Strictly enforce genuine deep warm male voice Charon
+    const voiceName = 'Charon';
     const systemInstruction =
       typeof body.systemInstruction === 'string'
         ? body.systemInstruction.slice(0, 16000)

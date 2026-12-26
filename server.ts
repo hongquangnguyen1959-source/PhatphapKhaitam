@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import { getTailoredDiscourse } from './src/utils/fallbackDiscourse';
 import { generateLocalLedgerReflection } from './src/utils/localReflection';
-import { getSharedServerApiKey, saveSharedServerApiKey } from './api/config-key';
+import { enforcePublicApiGuards, getSharedServerApiKey } from './api/config-key';
 import { synthesizeOfficialMaleVoice } from './api/tts';
 import liveTokenHandler from './api/ai/live-token';
 import speakingTurnHandler from './api/ai/speaking-turn';
@@ -112,15 +112,18 @@ app.get('/api/config-key', (_req: Request, res: Response) => {
   res.json({ hasServerKey: Boolean(activeKey), ready: true });
 });
 
-app.post('/api/config-key', (req: Request, res: Response) => {
-  const { apiKey = '' } = req.body || {};
-  saveSharedServerApiKey(apiKey);
-  const activeKey = getSharedServerApiKey();
-  res.json({ success: true, hasServerKey: Boolean(activeKey) });
+app.post('/api/config-key', (_req: Request, res: Response) => {
+  res.status(403).json({
+    error:
+      'Chức năng cập nhật khóa máy chủ qua HTTP đã bị khóa để bảo mật. Vui lòng cấu hình GEMINI_API_KEY qua biến môi trường.',
+  });
 });
 
 // API: Streaming Chat with Buddhist Dharma Master
 app.post('/api/chat', async (req: Request, res: Response) => {
+  if (!enforcePublicApiGuards(req, res, { bucket: 'chat', maxPerMinute: 15, maxPerHour: 120 })) {
+    return;
+  }
   const { messages, focusArea, clientApiKey } = req.body;
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -216,6 +219,9 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 
 // API: Reflect Ledger (Công Quá Cách - Phân tích sổ tâm niệm)
 app.post('/api/reflect-ledger', async (req: Request, res: Response) => {
+  if (!enforcePublicApiGuards(req, res, { bucket: 'ledger', maxPerMinute: 8, maxPerHour: 40 })) {
+    return;
+  }
   const { goodDeeds, mentalFaults, notes, clientApiKey } = req.body;
 
   const prompt = `
@@ -293,6 +299,9 @@ Hãy trả về định dạng JSON thuần túy:
 // API: Synthesize Genuine Vietnamese Male Voice via official configured providers only
 // (never falls back to female TTS or unauthenticated/DRM-protected endpoints)
 app.post('/api/tts', async (req: Request, res: Response) => {
+  if (!enforcePublicApiGuards(req, res, { bucket: 'tts', maxPerMinute: 12, maxPerHour: 60 })) {
+    return;
+  }
   try {
     const { text } = req.body;
     if (!text || typeof text !== 'string') {
@@ -300,7 +309,7 @@ app.post('/api/tts', async (req: Request, res: Response) => {
       return;
     }
 
-    const result = await synthesizeOfficialMaleVoice(text);
+    const result = await synthesizeOfficialMaleVoice(text.slice(0, 1000));
     if (result) {
       res.json(result);
       return;

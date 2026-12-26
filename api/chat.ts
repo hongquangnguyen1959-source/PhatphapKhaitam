@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { getTailoredDiscourse } from '../src/utils/fallbackDiscourse';
-import { getSharedServerApiKey } from './config-key';
+import { enforcePublicApiGuards, getSharedServerApiKey } from './config-key';
 
 export const config = {
   maxDuration: 60,
@@ -98,6 +98,10 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  if (!enforcePublicApiGuards(req, res, { bucket: 'chat', maxPerMinute: 15, maxPerHour: 120 })) {
+    return;
+  }
+
   let body = req.body;
   if (typeof body === 'string') {
     try {
@@ -107,10 +111,16 @@ export default async function handler(req: any, res: any) {
     }
   }
 
-  const { messages = [], focusArea = 'all', clientApiKey } = body || {};
+  const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
+  const messages = rawMessages.slice(-12).map((m: any) => ({
+    id: typeof m?.id === 'string' ? m.id : undefined,
+    role: m?.role === 'assistant' || m?.role === 'model' ? 'assistant' : 'user',
+    content: typeof m?.content === 'string' ? m.content.slice(0, 3000) : '',
+  }));
+  const focusArea = typeof body?.focusArea === 'string' ? body.focusArea : 'all';
+  const clientApiKey = typeof body?.clientApiKey === 'string' ? body.clientApiKey : undefined;
   const lastUserMsg =
-    (Array.isArray(messages) &&
-      [...messages].reverse().find((m: any) => m?.role === 'user' && m?.content?.trim())?.content?.trim()) ||
+    ([...messages].reverse().find((m) => m.role === 'user' && m.content.trim())?.content?.trim()) ||
     messages[messages.length - 1]?.content ||
     '';
 

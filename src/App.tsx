@@ -86,7 +86,10 @@ export default function App() {
                 "Mệnh do ngã tác, phúc tự kỷ cầu · Ý dẫn đầu các pháp, ý làm chủ ý tạo"
               </p>
               <p className="text-[11px] text-[#8E7C64]">
-                Khai Tâm AI — Ứng dụng trợ duyên học Phật &amp; Đạo Học cổ điển.
+                Khai Tâm AI — Ứng dụng trợ duyên học Phật, Đạo Học &amp; Nho Học cổ điển.
+              </p>
+              <p className="text-[10.5px] text-[#7D6C56] font-sans leading-relaxed max-w-2xl mx-auto">
+                Nội dung do AI tham chiếu kinh sách biên tập để hỗ trợ học tập và suy ngẫm, không thay thế sự hướng dẫn của chư tăng hay chuyên gia y tế/tâm lý. Các bộ kinh dài trong app là bản lược đọc tham khảo.
               </p>
             </div>
           </footer>

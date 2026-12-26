@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { getSharedServerApiKey } from './config-key';
+import { enforcePublicApiGuards, getSharedServerApiKey } from './config-key';
 import { generateLocalLedgerReflection } from '../src/utils/localReflection';
 
 export const config = {
@@ -19,6 +19,10 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  if (!enforcePublicApiGuards(req, res, { bucket: 'ledger', maxPerMinute: 8, maxPerHour: 40 })) {
+    return;
+  }
+
   let body = req.body;
   if (typeof body === 'string') {
     try {
@@ -28,7 +32,14 @@ export default async function handler(req: any, res: any) {
     }
   }
 
-  const { goodDeeds, mentalFaults, notes, clientApiKey } = body || {};
+  const rawBody = body || {};
+  const goodDeeds =
+    typeof rawBody.goodDeeds === 'string' ? rawBody.goodDeeds.slice(0, 2000) : '';
+  const mentalFaults =
+    typeof rawBody.mentalFaults === 'string' ? rawBody.mentalFaults.slice(0, 2000) : '';
+  const notes = typeof rawBody.notes === 'string' ? rawBody.notes.slice(0, 2000) : '';
+  const clientApiKey =
+    typeof rawBody.clientApiKey === 'string' ? rawBody.clientApiKey : undefined;
 
   const rawKeyPool = getSharedServerApiKey(clientApiKey);
   const apiKeys = rawKeyPool

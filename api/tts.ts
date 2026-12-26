@@ -1,3 +1,5 @@
+import { enforcePublicApiGuards } from './config-key';
+
 export const config = {
   maxDuration: 30,
 };
@@ -195,6 +197,10 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  if (!enforcePublicApiGuards(req, res, { bucket: 'tts', maxPerMinute: 12, maxPerHour: 60 })) {
+    return;
+  }
+
   let body = req.body;
   if (typeof body === 'string') {
     try {
@@ -205,10 +211,11 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { text } = body || {};
-    if (!text || typeof text !== 'string') {
+    const rawText = body?.text;
+    if (!rawText || typeof rawText !== 'string') {
       return res.status(400).json({ error: 'Nội dung văn bản không hợp lệ.' });
     }
+    const text = rawText.slice(0, 1000);
 
     const result = await synthesizeOfficialMaleVoice(text);
     if (result) {

@@ -77,7 +77,7 @@ const MALE_VOICE_NAME = 'Charon'; // Same genuine neural male voice as Thầy Tr
 const GREETING_TEXT =
   'A Di Đà Phật, con ngồi xuống đây nghỉ một chút đi. Con cứ nói tự nhiên, Thầy đang lắng nghe con đây.';
 const MISSING_KEY_HINT =
-  'Chưa gắn GEMINI_API_KEY nên tạm dùng chế độ nội tại. Thêm cùng mã GEMINI_API_KEY của Chinesestudy vào Vercel hoặc ô Khóa AI để bật giọng nam AI trực tiếp (Thầy Trần / Charon).';
+  'Đang dùng chế độ đàm đạo nội tại. Để bật giọng nam AI trực tiếp (Charon), có thể cấu hình GEMINI_API_KEY trên máy chủ hoặc nhập khóa riêng trong mục Khóa AI. Nên mở bằng Chrome hoặc Safari để dùng micro ổn định.';
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
   const binary = window.atob(base64);

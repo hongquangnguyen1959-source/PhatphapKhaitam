@@ -121,7 +121,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
         <div className="flex items-start gap-2 text-[11px] text-[#B7A48B] mb-5 bg-[#1A130E] p-2.5 rounded-lg border border-[#C5A059]/15">
           <ShieldCheck className="w-4 h-4 text-[#D8B56A] shrink-0 mt-0.5" />
           <span>
-            Khóa API được lưu an toàn trực tiếp trên trình duyệt của bạn (localStorage) và chỉ dùng để gửi yêu cầu vấn đạo đến Google Gemini.
+            Khóa riêng chỉ lưu trên trình duyệt này (localStorage) và không bao giờ dùng chung cho người khác. Khi bật trò chuyện giọng nói trực tiếp, âm thanh micro được gửi tới Google Gemini để xử lý.
           </span>
         </div>
 

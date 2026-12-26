@@ -14,9 +14,9 @@ export default defineConfig(() => {
         includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icon.svg', 'master-meditating.jpg'],
         manifest: {
           id: '/',
-          name: 'Khai Tâm - AI Giảng Pháp Phật Giáo',
+          name: 'Khai Tâm - Kinh Điển Phật · Đạo · Nho',
           short_name: 'Khai Tâm',
-          description: 'Ứng dụng trợ duyên học Phật, Liễu Phàm Tứ Huấn, Du Tịnh Ý Công và Tịnh Độ A Di Đà.',
+          description: 'Trợ duyên học tập, đàm đạo và nghe đọc 7 tủ sách kinh điển Phật giáo, Lão Tử, Khổng Tử, Liễu Phàm Tứ Huấn và Du Tịnh Ý Công.',
           theme_color: '#16100C',
           background_color: '#16100C',
           display: 'standalone',
