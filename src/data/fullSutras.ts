@@ -424,6 +424,25 @@ export async function resolveRecitationQueue(
       bookId: 'a_di_da',
       chapterFilter: (id) => id === 'a-di-da-3',
     },
+    {
+      re: /tinh do/,
+      title: 'Tủ Sách Tịnh Độ & Đức Phật A Di Đà (Trọn 3 Chương)',
+      shortTitle: 'Tịnh Độ & A Di Đà (3 Chương)',
+      bookId: 'a_di_da',
+    },
+    {
+      re: /tu dieu de|bat chanh dao/,
+      title: 'Tứ Diệu Đế & Bát Chánh Đạo',
+      shortTitle: 'Tứ Diệu Đế & Bát Chánh Đạo',
+      bookId: 'kinh_dien',
+      chapterFilter: (id) => id === 'kinh-dien-2',
+    },
+    {
+      re: /kinh dien phat phap/,
+      title: 'Tủ Kinh Điển Phật Pháp (Trọn 6 Chương)',
+      shortTitle: 'Kinh Điển Phật Pháp (6 Chương)',
+      bookId: 'kinh_dien',
+    },
   ];
 
   for (const bm of bookMatches) {

@@ -22,13 +22,13 @@ export function buildCompactScriptureContext(focusArea: FocusArea = 'all'): stri
     if (focusArea !== 'all' && chapter.bookId !== focusArea) continue;
     const secSnippets = chapter.sections
       .map((sec) => {
-        const q = sec.quote ? ` "${sec.quote.replace(/\s+/g, ' ').slice(0, 62)}"` : '';
+        const q = sec.quote ? ` "${sec.quote.replace(/\s+/g, ' ').slice(0, 32)}"` : '';
         return `${sec.heading}${q}`;
       })
       .join(' ; ');
     lines.push(`- [${chapter.title}] ${secSnippets}`);
   }
-  return lines.join('\n').slice(0, 8200);
+  return lines.join('\n').slice(0, 9800);
 }
 
 /**
