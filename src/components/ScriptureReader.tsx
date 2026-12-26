@@ -53,22 +53,6 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
     }
   }, [initialChapterId]);
 
-  React.useEffect(() => {
-    autoReadRunIdRef.current += 1;
-    stopSpeaking();
-    setSpeakingIndex(null);
-    setActiveFullPartIndex(null);
-    setIsAutoReadingChapter(false);
-    setActiveFullSutra(null);
-  }, [selectedBook]);
-
-  React.useEffect(() => {
-    return () => {
-      autoReadRunIdRef.current += 1;
-      stopSpeaking();
-    };
-  }, []);
-
   // Filter chapters based on active book
   const chaptersForBook = SCRIPTURES_DATA.filter((c) => c.bookId === selectedBook);
 
@@ -79,18 +63,37 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
   const availableFullSutras = getFullSutrasForChapter(currentChapter.id);
 
   React.useEffect(() => {
-    if (currentChapter.bookId !== 'kinh_tung' || availableFullSutras.length === 0) return;
-    if (activeFullSutra?.chapterId === currentChapter.id) return;
-    let cancelled = false;
-    void loadFullSutra(availableFullSutras[0].id).then((entry) => {
-      if (!cancelled && entry) {
-        setActiveFullSutra(entry);
+    autoReadRunIdRef.current += 1;
+    stopSpeaking();
+    setSpeakingIndex(null);
+    setActiveFullPartIndex(null);
+    setIsAutoReadingChapter(false);
+
+    if (currentChapter.bookId === 'kinh_tung') {
+      const metas = getFullSutrasForChapter(currentChapter.id);
+      if (metas.length > 0) {
+        let cancelled = false;
+        void loadFullSutra(metas[0].id)
+          .then((entry) => {
+            if (!cancelled && entry) setActiveFullSutra(entry);
+          })
+          .catch(() => {
+            if (!cancelled) setActiveFullSutra(null);
+          });
+        return () => {
+          cancelled = true;
+        };
       }
-    });
-    return () => {
-      cancelled = true;
-    };
+    }
+    setActiveFullSutra(null);
   }, [currentChapter.id, currentChapter.bookId]);
+
+  React.useEffect(() => {
+    return () => {
+      autoReadRunIdRef.current += 1;
+      stopSpeaking();
+    };
+  }, []);
 
   const handleAskQuestion = (heading: string, content: string, quote?: string) => {
     const quoteSnippet = quote ? ` Lời vàng kinh sách: "${quote}".` : '';
