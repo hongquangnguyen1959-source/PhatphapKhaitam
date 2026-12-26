@@ -14,6 +14,7 @@ import { extractRequestedPartIndex, resolveRecitationQueue } from '../data/fullS
 import { findRelevantScripturePassages } from './scriptureMatcher';
 
 export const MISSING_GEMINI_KEY_ERROR = 'MISSING_GEMINI_KEY';
+export const QUOTA_EXHAUSTED_ERROR = 'QUOTA_EXHAUSTED';
 
 export interface GeminiLiveMonkOptions {
   /** Prebuilt Gemini neural voice name — strictly male 'Charon' (from Chinesestudy's Thầy Trần). */
@@ -210,8 +211,12 @@ export async function connectGeminiLiveMonkSession(
   if (tokenData.missingKey) {
     throw new Error(MISSING_GEMINI_KEY_ERROR);
   }
+  const tokenErrText = String(tokenData.error || '');
+  if (tokenRes.status === 429 || /429|resource_exhausted|quota|giới hạn/i.test(tokenErrText)) {
+    throw new Error(QUOTA_EXHAUSTED_ERROR);
+  }
   if (!tokenRes.ok || !tokenData.token) {
-    throw new Error(tokenData.error || 'LIVE_TOKEN_FAILED');
+    throw new Error(tokenErrText || 'LIVE_TOKEN_FAILED');
   }
 
   const modelCandidates = Array.from(
@@ -862,20 +867,29 @@ export async function connectGeminiLiveMonkSession(
             }
           },
           onerror: (err: unknown) => {
+            const rawErr = err instanceof Error ? err.message : String((err as { message?: unknown })?.message || err || '');
+            const isQuotaErr = /429|resource_exhausted|quota|rate limit|giới hạn/i.test(rawErr);
             if (!opened) {
-              rejectOpen?.(err);
+              rejectOpen?.(isQuotaErr ? new Error(QUOTA_EXHAUSTED_ERROR) : err);
               return;
             }
-            onError?.('Kết nối thoại trực tiếp bị gián đoạn.');
+            onError?.(isQuotaErr ? QUOTA_EXHAUSTED_ERROR : 'Kết nối thoại trực tiếp bị gián đoạn.');
             onStatus('error');
           },
-          onclose: () => {
+          onclose: (ev?: unknown) => {
+            const closeCode = (ev as { code?: number } | undefined)?.code;
+            const closeReason = String((ev as { reason?: string } | undefined)?.reason || '');
+            const isQuotaClose =
+              closeCode === 1008 || /429|resource_exhausted|quota|rate limit/i.test(closeReason);
             if (!opened) {
-              rejectOpen?.(new Error('LIVE_CLOSED_BEFORE_OPEN'));
+              rejectOpen?.(new Error(isQuotaClose ? QUOTA_EXHAUSTED_ERROR : 'LIVE_CLOSED_BEFORE_OPEN'));
               return;
             }
             if (!closed) {
               closed = true;
+              if (isQuotaClose) {
+                onError?.(QUOTA_EXHAUSTED_ERROR);
+              }
               releaseSuppression();
               stopQueuedAudio();
               cleanupMic();

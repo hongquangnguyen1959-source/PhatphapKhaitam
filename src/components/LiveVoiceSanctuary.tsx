@@ -8,6 +8,7 @@ import {
   connectGeminiLiveMonkSession,
   GeminiLiveMonkController,
   MISSING_GEMINI_KEY_ERROR,
+  QUOTA_EXHAUSTED_ERROR,
 } from '../utils/geminiLiveClient';
 import { createHandsFreeMic, HandsFreeMicController } from '../utils/handsFreeMic';
 import {
@@ -155,8 +156,10 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const isManualCloseRef = useRef(false);
   const pendingGoAwayRef = useRef(false);
   const resumeNextPartAfterReconnectRef = useRef(false);
+  const quotaExhaustedHitRef = useRef(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const [liveDisconnected, setLiveDisconnected] = useState(false);
+  const [liveQuotaFallback, setLiveQuotaFallback] = useState(false);
 
   // Continuous full-sutra auto-recitation queue (reads all parts sequentially until the end)
   const sutraQueueRef = useRef<{
@@ -377,6 +380,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     isReconnectingRef.current = false;
     pendingGoAwayRef.current = false;
     resumeNextPartAfterReconnectRef.current = false;
+    quotaExhaustedHitRef.current = false;
     reconnectAttemptsRef.current = 0;
     resumeHandleRef.current = null;
     recentTurnsRef.current = [];
@@ -389,6 +393,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     lastMentionedSutraQueryRef.current = '';
     lastUserFinalTextRef.current = '';
     setLiveDisconnected(false);
+    setLiveQuotaFallback(false);
 
     clearRecitationQueue();
     clearResilienceTimers();
@@ -977,6 +982,78 @@ ${part.content}`;
     [beginLocalListening, setEngineState]
   );
 
+  const switchToLocalPreservingRecitation = useCallback(
+    (noticeMsg: string, skipGreetingSubtitle = false) => {
+      if (!isOpenRef.current) return;
+      clearResilienceTimers();
+      isReconnectingRef.current = false;
+      pendingGoAwayRef.current = false;
+      resumeNextPartAfterReconnectRef.current = false;
+      quotaExhaustedHitRef.current = false;
+      isThinkingRef.current = false;
+
+      if (vadCtrlRef.current) {
+        vadCtrlRef.current.destroy();
+        vadCtrlRef.current = null;
+      }
+      if (liveCtrlRef.current) {
+        const old = liveCtrlRef.current;
+        liveCtrlRef.current = null;
+        isManualCloseRef.current = true;
+        try {
+          old.close();
+        } catch {
+          // ignore
+        }
+        isManualCloseRef.current = false;
+      }
+      stopHttpAudio();
+      stopBargeIn();
+      stopLocalListening();
+      stopSpeaking();
+
+      setLiveDisconnected(false);
+      setLiveQuotaFallback(true);
+      setErrorHint(null);
+      setVoiceNotice(noticeMsg);
+      setEngineState('local');
+      isPausedRef.current = false;
+      setIsPaused(false);
+      localSessionActiveRef.current = true;
+
+      if (sutraQueueRef.current) {
+        const nextRunId = sutraRunIdRef.current + 1;
+        sutraRunIdRef.current = nextRunId;
+        const resumeIdx = sutraQueueRef.current.currentIndex;
+        sutraQueueRef.current = {
+          ...sutraQueueRef.current,
+          mode: 'local',
+          waitingTurnEnd: false,
+          waitingAudioDrain: false,
+          runId: nextRunId,
+          partSentAtMs: Date.now(),
+        };
+        playRecitationPartRef.current(resumeIdx);
+        return;
+      }
+
+      if (!skipGreetingSubtitle) {
+        setSpokenSubtitle(
+          'AI trực tiếp tạm chạm giới hạn lượt gọi nên Thầy chuyển sang chế độ nội tại để tiếp tục đồng hành cùng con. Con cứ nói tiếp nhé.'
+        );
+      }
+      beginLocalListening(false);
+    },
+    [
+      beginLocalListening,
+      clearResilienceTimers,
+      setEngineState,
+      stopBargeIn,
+      stopHttpAudio,
+      stopLocalListening,
+    ]
+  );
+
   // ===================== TIER 2: HTTP SPEAKING TURN (handsFreeMic + Gemini Charon TTS) =====================
   const callHttpTurnRef = useRef<
     (payload: {
@@ -1047,12 +1124,19 @@ ${part.content}`;
           return;
         }
 
-        if (data.fallbackLocal || !data.spokenReplyVi) {
+        const isQuotaErr =
+          res.status === 429 ||
+          /429|resource_exhausted|quota|giới hạn/i.test(String(data.error || ''));
+        if (isQuotaErr || data.fallbackLocal || !data.spokenReplyVi) {
           isThinkingRef.current = false;
+          switchToLocalPreservingRecitation(
+            isQuotaErr
+              ? 'AI trực tiếp tạm chạm giới hạn lượt gọi. Đã tự chuyển sang chế độ nội tại để con tiếp tục không bị gián đoạn — bấm "Thử lại AI" khi muốn quay lại giọng nam Charon.'
+              : 'Đường truyền AI tạm bận. Đã tự chuyển sang chế độ nội tại để con tiếp tục trò chuyện — bấm "Thử lại AI" sau ít phút để quay lại giọng nam Charon.',
+            Boolean(payload.text)
+          );
           if (payload.text) {
             await handleLocalQueryRef.current(payload.text);
-          } else {
-            resumeVadIfReady();
           }
           return;
         }
@@ -1098,7 +1182,7 @@ ${part.content}`;
         resumeVadIfReady();
       }
     },
-    [ensurePlaybackCtx, setVoicePhase, startLocalFallback, stopHttpAudio]
+    [ensurePlaybackCtx, setVoicePhase, startLocalFallback, stopHttpAudio, switchToLocalPreservingRecitation]
   );
 
   useEffect(() => {
@@ -1250,10 +1334,14 @@ ${part.content}`;
               goAwayTimerRef.current = null;
             }
             setLiveDisconnected(false);
+            setLiveQuotaFallback(false);
+            quotaExhaustedHitRef.current = false;
+            setVoiceNotice(null);
             setErrorHint(null);
             setEngineState('live');
             setVoicePhase('listening');
             if (sutraQueueRef.current) {
+              sutraQueueRef.current.mode = 'live';
               liveCtrlRef.current?.setRecitationMode(true);
             }
             const mustSendNextAfterGoAway = resumeNextPartAfterReconnectRef.current;
@@ -1526,6 +1614,10 @@ ${part.content}`;
           }
         },
         onError: (msg) => {
+          if (msg === QUOTA_EXHAUSTED_ERROR) {
+            quotaExhaustedHitRef.current = true;
+            return;
+          }
           if (isOpenRef.current && !isReconnectingRef.current) {
             setErrorHint(msg);
           }
@@ -1548,13 +1640,16 @@ ${part.content}`;
       if (reason === 'manual') {
         reconnectAttemptsRef.current = 0;
         isManualCloseRef.current = false;
+        quotaExhaustedHitRef.current = false;
       }
 
-      if (reconnectAttemptsRef.current >= 5) {
-        setEngineState('idle');
-        setVoicePhase('idle');
-        setLiveDisconnected(true);
-        setErrorHint('Kết nối thoại tạm ngắt. Con bấm "Kết nối lại" để tiếp tục nói chuyện cùng Thầy nhé.');
+      if (reason !== 'manual' && (quotaExhaustedHitRef.current || reconnectAttemptsRef.current >= 5)) {
+        const isQuota = quotaExhaustedHitRef.current;
+        switchToLocalPreservingRecitation(
+          isQuota
+            ? 'AI trực tiếp tạm chạm giới hạn lượt gọi. Đã tự chuyển sang chế độ nội tại để con tiếp tục nghe/đọc không bị gián đoạn — bấm "Thử lại AI" khi muốn quay lại giọng nam Charon.'
+            : 'Kết nối AI tạm gián đoạn. Đã tự chuyển sang chế độ nội tại để con tiếp tục nghe/đọc không bị ngắt quãng — bấm "Thử lại AI" để quay lại giọng nam Charon.'
+        );
         return;
       }
 
@@ -1595,15 +1690,22 @@ ${part.content}`;
         const { stream } = await ensureMicStream();
         if (!isOpenRef.current || !stream) {
           isReconnectingRef.current = false;
-          setEngineState('idle');
-          setVoicePhase('idle');
-          setLiveDisconnected(true);
+          switchToLocalPreservingRecitation(
+            'Không thể mở lại micro trực tiếp. Đã chuyển sang chế độ nội tại để con tiếp tục — bấm "Thử lại AI" khi sẵn sàng.'
+          );
           return;
         }
         try {
           await connectLiveStream(stream, playbackCtx, true);
           isReconnectingRef.current = false;
-        } catch {
+        } catch (err) {
+          if (err instanceof Error && err.message === QUOTA_EXHAUSTED_ERROR) {
+            isReconnectingRef.current = false;
+            switchToLocalPreservingRecitation(
+              'AI trực tiếp tạm chạm giới hạn lượt gọi. Đã tự chuyển sang chế độ nội tại để con tiếp tục nghe/đọc không bị gián đoạn — bấm "Thử lại AI" khi muốn quay lại giọng nam Charon.'
+            );
+            return;
+          }
           // If resumeHandle expired, drop it once and retry fresh keeping recentTurns context
           if (resumeHandleRef.current) {
             resumeHandleRef.current = null;
@@ -1611,8 +1713,14 @@ ${part.content}`;
               await connectLiveStream(stream, playbackCtx, true);
               isReconnectingRef.current = false;
               return;
-            } catch {
-              // Fall through to scheduled retry
+            } catch (retryErr) {
+              if (retryErr instanceof Error && retryErr.message === QUOTA_EXHAUSTED_ERROR) {
+                isReconnectingRef.current = false;
+                switchToLocalPreservingRecitation(
+                  'AI trực tiếp tạm chạm giới hạn lượt gọi. Đã tự chuyển sang chế độ nội tại để con tiếp tục nghe/đọc không bị gián đoạn — bấm "Thử lại AI" khi muốn quay lại giọng nam Charon.'
+                );
+                return;
+              }
             }
           }
           isReconnectingRef.current = false;
@@ -1620,12 +1728,36 @@ ${part.content}`;
         }
       }, delayMs);
     },
-    [connectLiveStream, ensureMicStream, ensurePlaybackCtx, finalizeDanglingDrafts, setEngineState, setVoicePhase]
+    [connectLiveStream, ensureMicStream, ensurePlaybackCtx, finalizeDanglingDrafts, setVoicePhase, switchToLocalPreservingRecitation]
   );
 
   useEffect(() => {
     scheduleLiveReconnectRef.current = scheduleLiveReconnect;
   }, [scheduleLiveReconnect]);
+
+  const retryLiveAiFromFallback = useCallback(() => {
+    unlockSpeechAudio();
+    localSessionActiveRef.current = false;
+    isPausedRef.current = false;
+    setIsPaused(false);
+    setLiveQuotaFallback(false);
+    quotaExhaustedHitRef.current = false;
+    setVoiceNotice(null);
+    setErrorHint(null);
+    stopBargeIn();
+    stopLocalListening();
+    stopSpeaking();
+    stopHttpAudio();
+    if (vadCtrlRef.current) {
+      vadCtrlRef.current.destroy();
+      vadCtrlRef.current = null;
+    }
+    if (sutraQueueRef.current) {
+      resumeHandleRef.current = null;
+      resumeNextPartAfterReconnectRef.current = true;
+    }
+    scheduleLiveReconnect('manual');
+  }, [scheduleLiveReconnect, stopBargeIn, stopHttpAudio, stopLocalListening]);
 
   const startConversation = useCallback(async () => {
     if (!isOpenRef.current) return;
@@ -1634,6 +1766,8 @@ ${part.content}`;
     isPausedRef.current = false;
     setIsPaused(false);
     setLiveDisconnected(false);
+    setLiveQuotaFallback(false);
+    quotaExhaustedHitRef.current = false;
     setErrorHint(null);
     setVoiceNotice(null);
     setTranscript('');
@@ -1648,6 +1782,7 @@ ${part.content}`;
 
     // Pre-check if any Gemini key exists (server env or user's AI Key box) before grabbing AudioWorklet
     let probeMissingKey = false;
+    let probeQuotaHit = false;
     try {
       const probeRes = await fetch('/api/ai/live-token', {
         method: 'POST',
@@ -1657,8 +1792,14 @@ ${part.content}`;
           ...(clientApiKey ? { clientApiKey } : {}),
         }),
       });
-      const probeData = (await probeRes.json()) as { missingKey?: boolean };
+      const probeData = (await probeRes.json()) as { missingKey?: boolean; error?: string };
       if (probeData.missingKey) probeMissingKey = true;
+      if (
+        probeRes.status === 429 ||
+        /429|resource_exhausted|quota|giới hạn/i.test(String(probeData.error || ''))
+      ) {
+        probeQuotaHit = true;
+      }
     } catch {
       // Network issue — fall back cleanly
       startLocalFallback(false);
@@ -1668,6 +1809,12 @@ ${part.content}`;
     if (!isOpenRef.current) return;
     if (probeMissingKey) {
       startLocalFallback(true);
+      return;
+    }
+    if (probeQuotaHit) {
+      switchToLocalPreservingRecitation(
+        'AI trực tiếp tạm chạm giới hạn lượt gọi. Đã tự chuyển sang chế độ nội tại để con tiếp tục — bấm "Thử lại AI" khi muốn quay lại giọng nam Charon.'
+      );
       return;
     }
 
@@ -1693,7 +1840,13 @@ ${part.content}`;
         startLocalFallback(true);
         return;
       }
-      // Seamless automatic fallback to Chinesestudy's HTTP speaking-turn with Charon male voice
+      if (err instanceof Error && err.message === QUOTA_EXHAUSTED_ERROR) {
+        switchToLocalPreservingRecitation(
+          'AI trực tiếp tạm chạm giới hạn lượt gọi. Đã tự chuyển sang chế độ nội tại để con tiếp tục — bấm "Thử lại AI" khi muốn quay lại giọng nam Charon.'
+        );
+        return;
+      }
+      // Seamless automatic fallback to HTTP speaking-turn with Charon male voice
       await startHttpFallbackMode(stream, playbackCtx, false);
     }
   }, [
@@ -1704,6 +1857,7 @@ ${part.content}`;
     startHttpFallbackMode,
     startLocalFallback,
     stopAll,
+    switchToLocalPreservingRecitation,
   ]);
 
   useEffect(() => {
@@ -2277,6 +2431,18 @@ ${part.content}`;
             >
               <Play className="w-3.5 h-3.5" />
               <span>Kết nối lại</span>
+            </button>
+          )}
+
+          {liveQuotaFallback && !liveDisconnected && (
+            <button
+              type="button"
+              onClick={retryLiveAiFromFallback}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#C5A059]/50 bg-[#3B281B]/90 hover:bg-[#4D3422] text-[#F5E1B5] text-xs font-semibold transition-all cursor-pointer"
+              title="Thử kết nối lại giọng nam AI trực tiếp (Charon)"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#E5C178]" />
+              <span>Thử lại AI</span>
             </button>
           )}
 
