@@ -40,7 +40,6 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
   React.useEffect(() => {
     if (initialBook) {
       stopAllReading();
-      setActiveFullSutra(null);
       setSelectedBook(initialBook);
     }
   }, [initialBook]);
@@ -48,7 +47,6 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
   React.useEffect(() => {
     if (initialChapterId) {
       stopAllReading();
-      setActiveFullSutra(null);
       setActiveChapterId(initialChapterId);
     }
   }, [initialChapterId]);
@@ -334,8 +332,8 @@ export const ScriptureReader: React.FC<ScriptureReaderProps> = ({
                 <button
                   key={ch.id}
                   onClick={() => {
+                    if (ch.id === currentChapter.id) return;
                     stopAllReading();
-                    setActiveFullSutra(null);
                     setActiveChapterId(ch.id);
                   }}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
