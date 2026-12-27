@@ -2,8 +2,16 @@ import React, { useState, useRef, useEffect } from 'react';
 import { BookId, ChatMessage, FocusArea } from '../types';
 import { getQuestionsForFocusArea } from '../data/scriptures';
 import {
+  extractDirectSayText,
+  extractRequestedPartIndex,
   formatFullRecitationMarkdown,
+  formatSinglePartMarkdown,
+  isReadNextPartIntent,
+  isReadPrevPartIntent,
   isRecitationIntent,
+  isRepeatCurrentPartIntent,
+  isRestartFromBeginningIntent,
+  RecitationQueueResult,
   resolveRecitationQueue,
 } from '../data/fullSutras';
 import { getTailoredDiscourse } from '../utils/fallbackDiscourse';
@@ -114,6 +122,11 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
 
   const messagesRef = useRef<ChatMessage[]>(messages);
+  const lastChatRecitationRef = useRef<{
+    queue: RecitationQueueResult;
+    currentIndex: number;
+    nextIndex: number;
+  } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLInputElement>(null);
 
@@ -230,11 +243,107 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
       .filter((m) => m.id !== 'welcome' && m.content.trim().length > 0)
       .map((m) => ({ id: m.id, role: m.role, content: m.content }));
 
-    // Intercept explicit sutra/book recitation requests so users ALWAYS get the complete
-    // multi-part sutra (e.g. all 13 phẩm of Kinh Địa Tạng) immediately with zero truncation.
-    if (isRecitationIntent(text)) {
-      const queue = await resolveRecitationQueue(text, focusArea);
+    // 1. Honor verbatim direct-say requests exactly as asked.
+    const directSay = extractDirectSayText(text);
+    if (directSay) {
+      const updated = messagesRef.current.map((m) =>
+        m.id === assistantId ? { ...m, content: directSay } : m
+      );
+      messagesRef.current = updated;
+      setMessages(updated);
+      setIsLoading(false);
+      return directSay;
+    }
+
+    // 2. Step cleanly through remembered chapter/sutra without ever looping back to part 1.
+    const bookmark = lastChatRecitationRef.current;
+    if (bookmark) {
+      const replySinglePart = (idx: number) => {
+        const safeIdx = Math.min(Math.max(0, idx), bookmark.queue.parts.length - 1);
+        lastChatRecitationRef.current = {
+          queue: bookmark.queue,
+          currentIndex: safeIdx,
+          nextIndex: Math.min(bookmark.queue.parts.length, safeIdx + 1),
+        };
+        const md = formatSinglePartMarkdown(bookmark.queue, safeIdx);
+        const updated = messagesRef.current.map((m) =>
+          m.id === assistantId ? { ...m, content: md } : m
+        );
+        messagesRef.current = updated;
+        setMessages(updated);
+        setIsLoading(false);
+        const part = bookmark.queue.parts[safeIdx];
+        return `${part.title}. ${part.content}`;
+      };
+
+      if (isReadNextPartIntent(text)) {
+        if (bookmark.nextIndex >= bookmark.queue.parts.length) {
+          const doneMsg = `**Nam Mô A Di Đà Phật.**\n\nThầy đã đọc đến phần cuối cùng (${bookmark.queue.parts.length}/${bookmark.queue.parts.length}) của **${bookmark.queue.shortTitle}** rồi. Nếu con muốn đọc lại từ đầu, hãy nói *"đọc lại từ đầu ${bookmark.queue.shortTitle}"*.`;
+          const updated = messagesRef.current.map((m) =>
+            m.id === assistantId ? { ...m, content: doneMsg } : m
+          );
+          messagesRef.current = updated;
+          setMessages(updated);
+          setIsLoading(false);
+          return `Thầy đã đọc đến phần cuối cùng của ${bookmark.queue.shortTitle} rồi.`;
+        }
+        return replySinglePart(bookmark.nextIndex);
+      }
+
+      if (isReadPrevPartIntent(text)) {
+        return replySinglePart(bookmark.currentIndex - 1);
+      }
+
+      if (isRepeatCurrentPartIntent(text)) {
+        return replySinglePart(bookmark.currentIndex);
+      }
+    }
+
+    // 3. Intercept explicit sutra/book/full-library recitation requests so users ALWAYS get
+    // the exact requested chapter or full 7-shelf library with zero truncation or looping.
+    const explicitPartIdx = extractRequestedPartIndex(text);
+    if (isRecitationIntent(text) || (explicitPartIdx !== null && bookmark)) {
+      let queue = await resolveRecitationQueue(text, focusArea);
+      if (!queue && bookmark && explicitPartIdx !== null) {
+        queue = {
+          ...bookmark.queue,
+          startIndex: Math.min(explicitPartIdx, bookmark.queue.parts.length - 1),
+        };
+      }
       if (queue) {
+        const isFullLib = queue.chapterId === 'full-library';
+        const batchLen = isFullLib ? 3 : queue.parts.length;
+        const endIdx = Math.min(queue.parts.length, queue.startIndex + batchLen);
+        // Prevent accidental restart from part 1 if user repeats generic read phrase on same book
+        if (
+          bookmark &&
+          bookmark.queue.chapterId === queue.chapterId &&
+          explicitPartIdx === null &&
+          !isRestartFromBeginningIntent(text) &&
+          isReadNextPartIntent(text)
+        ) {
+          const safeIdx = Math.min(bookmark.nextIndex, queue.parts.length - 1);
+          lastChatRecitationRef.current = {
+            queue,
+            currentIndex: safeIdx,
+            nextIndex: Math.min(queue.parts.length, safeIdx + 1),
+          };
+          const md = formatSinglePartMarkdown(queue, safeIdx);
+          const updated = messagesRef.current.map((m) =>
+            m.id === assistantId ? { ...m, content: md } : m
+          );
+          messagesRef.current = updated;
+          setMessages(updated);
+          setIsLoading(false);
+          const part = queue.parts[safeIdx];
+          return `${part.title}. ${part.content}`;
+        }
+
+        lastChatRecitationRef.current = {
+          queue,
+          currentIndex: queue.startIndex,
+          nextIndex: isFullLib ? endIdx : Math.min(queue.parts.length, queue.startIndex + 1),
+        };
         const fullMd = formatFullRecitationMarkdown(queue);
         const updated = messagesRef.current.map((m) =>
           m.id === assistantId ? { ...m, content: fullMd } : m
@@ -242,7 +351,10 @@ export const ChatMentor: React.FC<ChatMentorProps> = ({
         messagesRef.current = updated;
         setMessages(updated);
         setIsLoading(false);
-        return queue.parts.slice(queue.startIndex).map((p) => `${p.title}. ${p.content}`).join(' ');
+        return queue.parts
+          .slice(queue.startIndex, isFullLib ? endIdx : queue.parts.length)
+          .map((p) => `${p.title}. ${p.content}`)
+          .join(' ');
       }
     }
 

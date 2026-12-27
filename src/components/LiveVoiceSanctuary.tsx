@@ -26,11 +26,15 @@ import {
   startVietnameseVoiceInput,
 } from '../utils/voiceInput';
 import {
+  extractDirectSayText,
   extractRequestedPartIndex,
   isAskingCurrentPartIntent,
   isLikelyEchoOfText,
+  isReadAllDocumentsIntent,
   isReadNextPartIntent,
+  isReadPrevPartIntent,
   isRecitationIntent,
+  isRepeatCurrentPartIntent,
   isRestartFromBeginningIntent,
   isStopRecitationIntent,
   RecitationQueueResult,
@@ -173,6 +177,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   } | null>(null);
   const sutraRunIdRef = useRef(0);
   const sutraAdvanceTimerRef = useRef<number | null>(null);
+  const lastRecitationBookmarkRef = useRef<{ queue: RecitationQueueResult; index: number } | null>(null);
+  const lastManualStepAtRef = useRef(0);
   const lastMentionedSutraQueryRef = useRef('');
   const lastUserFinalTextRef = useRef('');
   const isToolHandingOffRef = useRef(false);
@@ -392,6 +398,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     liveAiDraftRef.current = '';
     lastMentionedSutraQueryRef.current = '';
     lastUserFinalTextRef.current = '';
+    lastRecitationBookmarkRef.current = null;
+    lastManualStepAtRef.current = 0;
     setLiveDisconnected(false);
     setLiveQuotaFallback(false);
 
@@ -647,8 +655,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const buildLiveRecitationPrompt = (queue: RecitationQueueResult, partIdx: number): string => {
     const part = queue.parts[partIdx];
     const isLast = partIdx >= queue.parts.length - 1;
-    return `[CHẾ ĐỘ ĐỌC TRỌN BỘ KINH — PHẦN ${partIdx + 1}/${queue.parts.length}: ${part.title}]
-Hãy đọc NGUYÊN VĂN, CHẬM RÃI, TRANG NGHIÊM, TRUYỀN CẢM từ đầu đến cuối đoạn kinh sau đây. TUYỆT ĐỐI KHÔNG tóm tắt, KHÔNG rút gọn, KHÔNG bỏ sót câu nào, KHÔNG đọc các dòng ngoặc vuông hay chỉ dẫn này${
+    return `[CHẾ ĐỘ ĐỌC NỐI TIẾP — PHẦN ${partIdx + 1}/${queue.parts.length}: ${part.title}]
+CHỈ đọc NGUYÊN VĂN duy nhất phần MỚI sau đây, chậm rãi, trang nghiêm, truyền cảm từ chữ đầu đến chữ cuối. TUYỆT ĐỐI KHÔNG đọc lại chương/phần trước đó, KHÔNG tóm tắt, KHÔNG rút gọn, KHÔNG bỏ sót câu nào, KHÔNG đọc các dòng ngoặc vuông hay chỉ dẫn này${
       isLast
         ? '. Đây là phần cuối cùng, đọc hết rồi ngừng êm dịu.'
         : '. Đọc hết chữ cuối cùng của phần này thì dừng lại êm dịu (KHÔNG hỏi đáp, KHÔNG tạm biệt) để hệ thống tự nối tiếp phần tiếp theo.'
@@ -674,16 +682,18 @@ ${part.content}`;
         return;
       }
 
-      const part = state.queue.parts[partIdx];
-      state.currentIndex = partIdx;
+      const safeIdx = Math.max(0, partIdx);
+      const part = state.queue.parts[safeIdx];
+      state.currentIndex = safeIdx;
       state.partSentAtMs = Date.now();
+      lastRecitationBookmarkRef.current = { queue: state.queue, index: safeIdx };
       const runId = state.runId;
       liveUserDraftRef.current = '';
       setTranscript('');
       setActiveRecitation({
         shortTitle: state.queue.shortTitle,
         partTitle: part.title,
-        current: partIdx + 1,
+        current: safeIdx + 1,
         total: state.queue.parts.length,
       });
 
@@ -696,7 +706,7 @@ ${part.content}`;
         liveAiDraftRef.current = '';
         setVoicePhase('thinking');
         liveCtrlRef.current.setRecitationMode(true);
-        liveCtrlRef.current.sendText(buildLiveRecitationPrompt(state.queue, partIdx));
+        liveCtrlRef.current.sendText(buildLiveRecitationPrompt(state.queue, safeIdx));
         return;
       }
 
@@ -776,6 +786,137 @@ ${part.content}`;
     scheduleAdvanceRecitationRef.current = scheduleAdvanceRecitation;
   }, [scheduleAdvanceRecitation]);
 
+  const stepRecitationRelative = useCallback(
+    (delta: -1 | 0 | 1, mode: 'live' | 'local' | 'http'): boolean => {
+      const active = sutraQueueRef.current;
+      const bookmark = lastRecitationBookmarkRef.current;
+      const sourceQueue = active?.queue || bookmark?.queue;
+      const baseIdx = active ? active.currentIndex : bookmark?.index;
+      if (!sourceQueue || baseIdx === undefined) return false;
+
+      // Prevent split ASR finals (e.g. "đọc tiếp" + "chương mới") from double-advancing
+      const now = Date.now();
+      if (delta !== 0 && now - lastManualStepAtRef.current < 900) {
+        return true;
+      }
+      lastManualStepAtRef.current = now;
+
+      const targetIdx = baseIdx + delta;
+      if (targetIdx >= sourceQueue.parts.length) {
+        clearRecitationQueue();
+        setSpokenSubtitle(
+          `Nam Mô A Di Đà Phật. Thầy đã đọc đến phần cuối cùng (${sourceQueue.parts.length}/${sourceQueue.parts.length}) của ${sourceQueue.shortTitle} rồi. Nếu con muốn nghe lại từ đầu, cứ nói "đọc lại từ đầu" nhé.`
+        );
+        return true;
+      }
+      if (targetIdx < 0) {
+        setSpokenSubtitle(`Đang ở phần đầu tiên (1/${sourceQueue.parts.length}) của ${sourceQueue.shortTitle} rồi con nhé.`);
+        return true;
+      }
+
+      if (sutraAdvanceTimerRef.current !== null) {
+        window.clearTimeout(sutraAdvanceTimerRef.current);
+        sutraAdvanceTimerRef.current = null;
+      }
+      isPausedRef.current = false;
+      setIsPaused(false);
+      setWasInterrupted(false);
+      setErrorHint(null);
+
+      const resolvedMode: 'live' | 'local' | 'http' = mode === 'http' ? 'local' : mode;
+      if (active && active.queue.chapterId === sourceQueue.chapterId) {
+        active.mode = resolvedMode;
+        playRecitationPartRef.current(targetIdx);
+      } else {
+        const nextRunId = sutraRunIdRef.current + 1;
+        sutraRunIdRef.current = nextRunId;
+        sutraQueueRef.current = {
+          queue: sourceQueue,
+          currentIndex: targetIdx,
+          mode: resolvedMode,
+          waitingTurnEnd: false,
+          waitingAudioDrain: false,
+          runId: nextRunId,
+          partSentAtMs: Date.now(),
+        };
+        playRecitationPartRef.current(targetIdx);
+      }
+      return true;
+    },
+    [clearRecitationQueue]
+  );
+
+  const handleDirectSayCommand = useCallback(
+    (rawText: string, mode: 'live' | 'local' | 'http'): boolean => {
+      const phrase = extractDirectSayText(rawText);
+      if (!phrase) return false;
+      clearRecitationQueue();
+      stopBargeIn();
+      stopLocalListening();
+      stopSpeaking();
+      stopHttpAudio();
+      setLastUserText(rawText);
+      onAppendTurnRef.current?.('user', rawText);
+      onAppendTurnRef.current?.('assistant', phrase);
+      isFollowingSubtitleRef.current = true;
+      setSpokenSubtitle(phrase);
+
+      if (mode === 'live' && liveCtrlRef.current) {
+        setVoicePhase('thinking');
+        liveCtrlRef.current.sendText(
+          `[YÊU CẦU TRỰC TIẾP TỪ CON]: Hãy nói nguyên văn ĐÚNG câu sau đây, không thêm lời chào, không giảng giải, không lặp lại yêu cầu: "${phrase}"`
+        );
+        return true;
+      }
+
+      if (!voiceOutRef.current) {
+        setVoicePhase('idle');
+        if (mode === 'local') scheduleLocalListenAfter(450);
+        return true;
+      }
+      setVoicePhase('speaking');
+      void speakBuddhistMaster(
+        phrase,
+        () => {
+          if (!isOpenRef.current) return;
+          setVoicePhase('speaking');
+          armLocalBargeIn();
+        },
+        () => {
+          if (!isOpenRef.current) return;
+          stopBargeIn();
+          setVoicePhase(engineRef.current === 'live' ? 'listening' : 'idle');
+          if (engineRef.current === 'local') scheduleLocalListenAfter(450);
+        },
+        () => {
+          if (!isOpenRef.current) return;
+          stopBargeIn();
+          setVoicePhase('idle');
+          if (engineRef.current === 'local') scheduleLocalListenAfter(700);
+        },
+        {
+          alreadySpoken: true,
+          maxChars: Math.max(phrase.length + 50, 2400),
+          onNoMaleVoice: (notice) => {
+            if (!isOpenRef.current) return;
+            stopBargeIn();
+            setVoiceNotice((prev) => prev || notice);
+            setVoicePhase('idle');
+            if (localSessionActiveRef.current && !isPausedRef.current) {
+              scheduleLocalListenAfter(1100);
+            }
+          },
+          onPlatformVoiceTip: (tip) => {
+            if (!isOpenRef.current) return;
+            setVoiceNotice((prev) => prev || tip);
+          },
+        }
+      );
+      return true;
+    },
+    [armLocalBargeIn, clearRecitationQueue, scheduleLocalListenAfter, setVoicePhase, stopBargeIn, stopHttpAudio, stopLocalListening]
+  );
+
   const resolveQueueWithContext = useCallback(async (text: string): Promise<RecitationQueueResult | null> => {
     const explicitStart = extractRequestedPartIndex(text);
     const direct = await resolveRecitationQueue(text, focusAreaRef.current);
@@ -788,6 +929,20 @@ ${part.content}`;
         };
       }
       return direct;
+    }
+    if (isReadAllDocumentsIntent(text)) {
+      const allQueue = await resolveRecitationQueue('đọc hết các tài liệu từ đầu đến cuối', focusAreaRef.current);
+      if (allQueue) {
+        lastMentionedSutraQueryRef.current = allQueue.title;
+        return allQueue;
+      }
+    }
+    const bookmark = lastRecitationBookmarkRef.current;
+    if (bookmark && explicitStart !== null) {
+      return {
+        ...bookmark.queue,
+        startIndex: Math.min(explicitStart, bookmark.queue.parts.length - 1),
+      };
     }
     if (lastMentionedSutraQueryRef.current) {
       const remembered = await resolveRecitationQueue(lastMentionedSutraQueryRef.current, focusAreaRef.current);
@@ -817,6 +972,7 @@ ${part.content}`;
       clearRecitationQueue();
       isToolHandingOffRef.current = false;
       lastMentionedSutraQueryRef.current = queue.title;
+      lastManualStepAtRef.current = Date.now();
       const runId = sutraRunIdRef.current + 1;
       sutraRunIdRef.current = runId;
       sutraQueueRef.current = {
@@ -835,7 +991,7 @@ ${part.content}`;
       const startPart = queue.parts[queue.startIndex];
       onAppendTurnRef.current?.(
         'assistant',
-        `**Bắt đầu đọc ${queue.title} từ phần ${queue.startIndex + 1}/${queue.parts.length}: ${startPart?.title || ''}.** Muốn chuyển phẩm, hỏi đang đọc phẩm nào hay dừng đọc, con cứ nói hoặc bấm nút trên thanh tiến độ.`
+        `**Bắt đầu đọc ${queue.title} từ phần ${queue.startIndex + 1}/${queue.parts.length}: ${startPart?.title || ''}.** Muốn chuyển chương mới, quay lại, đọc lại hay dừng đọc, con cứ nói hoặc bấm nút trên thanh tiến độ.`
       );
       playRecitationPartRef.current(queue.startIndex);
     },
@@ -848,12 +1004,15 @@ ${part.content}`;
       if (!clean || !isOpenRef.current) return;
       lastUserFinalTextRef.current = clean;
 
-      if (isAskingCurrentPartIntent(clean) && sutraQueueRef.current) {
-        const q = sutraQueueRef.current;
-        const part = q.queue.parts[q.currentIndex];
+      const currentRef = sutraQueueRef.current
+        ? { queue: sutraQueueRef.current.queue, index: sutraQueueRef.current.currentIndex }
+        : lastRecitationBookmarkRef.current;
+
+      if (isAskingCurrentPartIntent(clean) && currentRef) {
+        const part = currentRef.queue.parts[currentRef.index];
         setLastUserText(clean);
         setSpokenSubtitle(
-          `Thầy đang ở phần ${q.currentIndex + 1}/${q.queue.parts.length} của ${q.queue.shortTitle}: ${part?.title || ''}. Con bấm Phần trước / Phần tiếp hoặc nói "đọc phẩm thứ ..." để chuyển ngay nhé.`
+          `Thầy đang ở phần ${currentRef.index + 1}/${currentRef.queue.parts.length} của ${currentRef.queue.shortTitle}: ${part?.title || ''}. Con bấm Trước / Phần tiếp hoặc nói "đọc tiếp chương mới" để chuyển ngay nhé.`
         );
         return;
       }
@@ -864,20 +1023,34 @@ ${part.content}`;
         stopSpeaking();
         clearRecitationQueue();
         setLastUserText(clean);
-        setSpokenSubtitle('Thầy tạm dừng đọc kinh rồi. Khi nào con muốn nghe tiếp hoặc tâm sự gì, cứ nói nhé.');
+        setSpokenSubtitle('Thầy tạm dừng đọc rồi. Khi nào con muốn nghe tiếp chương mới hoặc tâm sự gì, cứ nói nhé.');
         setVoicePhase('idle');
         scheduleLocalListenAfter(450);
         return;
       }
 
-      if (isReadNextPartIntent(clean) && sutraQueueRef.current) {
+      if (handleDirectSayCommand(clean, 'local')) return;
+
+      if (isReadNextPartIntent(clean) && stepRecitationRelative(1, 'local')) {
         setLastUserText(clean);
-        playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
+        return;
+      }
+
+      if (isReadPrevPartIntent(clean) && stepRecitationRelative(-1, 'local')) {
+        setLastUserText(clean);
+        return;
+      }
+
+      if (isRepeatCurrentPartIntent(clean) && stepRecitationRelative(0, 'local')) {
+        setLastUserText(clean);
         return;
       }
 
       const explicitPartJump = extractRequestedPartIndex(clean);
-      if (isRecitationIntent(clean) || (explicitPartJump !== null && sutraQueueRef.current)) {
+      if (
+        isRecitationIntent(clean) ||
+        (explicitPartJump !== null && currentRef)
+      ) {
         const queue = await resolveQueueWithContext(clean);
         if (!isOpenRef.current) return;
         if (queue) {
@@ -887,6 +1060,7 @@ ${part.content}`;
             explicitPartJump === null &&
             !isRestartFromBeginningIntent(clean)
           ) {
+            stepRecitationRelative(1, 'local');
             return;
           }
           setLastUserText(clean);
@@ -961,7 +1135,7 @@ ${part.content}`;
         }
       );
     },
-    [armLocalBargeIn, clearRecitationQueue, onAskQuestion, resolveQueueWithContext, scheduleLocalListenAfter, setVoicePhase, startFullRecitation, stopBargeIn, stopLocalListening]
+    [armLocalBargeIn, clearRecitationQueue, handleDirectSayCommand, onAskQuestion, resolveQueueWithContext, scheduleLocalListenAfter, setVoicePhase, startFullRecitation, stepRecitationRelative, stopBargeIn, stopLocalListening]
   );
 
   useEffect(() => {
@@ -1401,13 +1575,21 @@ ${part.content}`;
             liveUserDraftRef.current = '';
             setTranscript('');
 
-            // Ignore phone speaker echo picked up by the mic while Thầy is reciting a sutra
+            // Ignore phone speaker echo picked up by the mic while Thầy is reciting a sutra,
+            // but NEVER drop explicit user commands.
             const activeState = sutraQueueRef.current;
-            if (
-              activeState &&
-              !isStopRecitationIntent(text) &&
-              !isReadNextPartIntent(text)
-            ) {
+            const explicitPartCheck = extractRequestedPartIndex(text);
+            const isExplicitCommand =
+              isStopRecitationIntent(text) ||
+              isReadNextPartIntent(text) ||
+              isReadPrevPartIntent(text) ||
+              isRepeatCurrentPartIntent(text) ||
+              isAskingCurrentPartIntent(text) ||
+              isRestartFromBeginningIntent(text) ||
+              isReadAllDocumentsIntent(text) ||
+              explicitPartCheck !== null ||
+              extractDirectSayText(text) !== null;
+            if (activeState && !isExplicitCommand) {
               const currentPart = activeState.queue.parts[activeState.currentIndex];
               if (
                 currentPart &&
@@ -1424,38 +1606,48 @@ ${part.content}`;
 
             // Remember mentioned sutra name even if user hasn't asked to read yet
             void resolveRecitationQueue(text, focusAreaRef.current).then((mentioned) => {
-              if (mentioned) {
+              if (mentioned && mentioned.chapterId !== 'full-library') {
                 lastMentionedSutraQueryRef.current = mentioned.title;
               }
             });
 
-            if (isAskingCurrentPartIntent(text) && sutraQueueRef.current) {
-              const q = sutraQueueRef.current;
-              const part = q.queue.parts[q.currentIndex];
+            const currentRef = sutraQueueRef.current
+              ? { queue: sutraQueueRef.current.queue, index: sutraQueueRef.current.currentIndex }
+              : lastRecitationBookmarkRef.current;
+
+            if (isAskingCurrentPartIntent(text) && currentRef) {
+              const part = currentRef.queue.parts[currentRef.index];
               setSpokenSubtitle(
-                `Thầy đang ở phần ${q.currentIndex + 1}/${q.queue.parts.length} của ${q.queue.shortTitle}: ${part?.title || ''}.`
+                `Thầy đang ở phần ${currentRef.index + 1}/${currentRef.queue.parts.length} của ${currentRef.queue.shortTitle}: ${part?.title || ''}.`
               );
               return;
             }
             if (isStopRecitationIntent(text) && sutraQueueRef.current) {
               clearRecitationQueue();
               liveCtrlRef.current?.interruptPlayback();
-              setSpokenSubtitle('Thầy tạm dừng đọc kinh rồi. Khi nào con muốn nghe tiếp hoặc tâm sự gì, cứ nói nhé.');
+              setSpokenSubtitle('Thầy tạm dừng đọc rồi. Khi nào con muốn nghe tiếp chương mới hoặc tâm sự gì, cứ nói nhé.');
               return;
             }
-            if (isReadNextPartIntent(text) && sutraQueueRef.current) {
-              playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
+            if (handleDirectSayCommand(text, 'live')) {
               return;
             }
-            const explicitPartJump = extractRequestedPartIndex(text);
-            if (text.length < 180 && (isRecitationIntent(text) || (explicitPartJump !== null && sutraQueueRef.current))) {
+            if (isReadNextPartIntent(text) && stepRecitationRelative(1, 'live')) {
+              return;
+            }
+            if (isReadPrevPartIntent(text) && stepRecitationRelative(-1, 'live')) {
+              return;
+            }
+            if (isRepeatCurrentPartIntent(text) && stepRecitationRelative(0, 'live')) {
+              return;
+            }
+            if (text.length < 180 && (isRecitationIntent(text) || (explicitPartCheck !== null && currentRef))) {
               void resolveQueueWithContext(text).then((queue) => {
                 if (!queue || !isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current) return;
                 // Do not loop back to Phẩm 1 if already actively reading this exact sutra without specifying a chapter!
                 if (
                   sutraQueueRef.current &&
                   sutraQueueRef.current.queue.chapterId === queue.chapterId &&
-                  explicitPartJump === null &&
+                  explicitPartCheck === null &&
                   !isRestartFromBeginningIntent(text)
                 ) {
                   return;
@@ -1465,6 +1657,7 @@ ${part.content}`;
               return;
             }
             if (sutraQueueRef.current && text.length >= 8) {
+              // Clears active auto-advance queue while keeping lastRecitationBookmarkRef intact!
               clearRecitationQueue();
             }
           }
@@ -1587,18 +1780,40 @@ ${part.content}`;
           }
         },
         onToolRecitationTrigger: (query) => {
-          if (sutraQueueRef.current || isToolHandingOffRef.current) return false;
+          if (!isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current) return false;
+          if (isReadNextPartIntent(query) && stepRecitationRelative(1, 'live')) {
+            return true;
+          }
+          if (isReadPrevPartIntent(query) && stepRecitationRelative(-1, 'live')) {
+            return true;
+          }
+          if (isRepeatCurrentPartIntent(query) && stepRecitationRelative(0, 'live')) {
+            return true;
+          }
+          if (isToolHandingOffRef.current) return true;
           if (!isRecitationIntent(lastUserFinalTextRef.current) && !isRecitationIntent(query)) {
             return false;
           }
+          const explicitIdx = extractRequestedPartIndex(query);
           isToolHandingOffRef.current = true;
           void resolveQueueWithContext(query).then((queue) => {
-            if (!queue || !isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current || sutraQueueRef.current) {
+            if (!queue || !isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current) {
+              isToolHandingOffRef.current = false;
+              return;
+            }
+            const active = sutraQueueRef.current;
+            // Suppress duplicate restart of the exact same book unless user asked to jump or restart
+            if (
+              active &&
+              active.queue.chapterId === queue.chapterId &&
+              explicitIdx === null &&
+              !isRestartFromBeginningIntent(query)
+            ) {
               isToolHandingOffRef.current = false;
               return;
             }
             window.setTimeout(() => {
-              if (!isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current || sutraQueueRef.current) {
+              if (!isOpenRef.current || engineRef.current !== 'live' || !liveCtrlRef.current) {
                 isToolHandingOffRef.current = false;
                 return;
               }
@@ -1629,7 +1844,7 @@ ${part.content}`;
       setEngineState('live');
       return true;
     },
-    [clearRecitationQueue, finalizeDanglingDrafts, resolveQueueWithContext, setEngineState, setVoicePhase, startFullRecitation]
+    [clearRecitationQueue, finalizeDanglingDrafts, handleDirectSayCommand, resolveQueueWithContext, setEngineState, setVoicePhase, startFullRecitation, stepRecitationRelative]
   );
 
   const scheduleLiveReconnect = useCallback(
@@ -2002,12 +2217,21 @@ ${part.content}`;
     }
     setManualText('');
 
-    if (isAskingCurrentPartIntent(clean) && sutraQueueRef.current) {
-      const q = sutraQueueRef.current;
-      const part = q.queue.parts[q.currentIndex];
+    const targetMode: 'live' | 'local' | 'http' =
+      engineRef.current === 'live' && liveCtrlRef.current
+        ? 'live'
+        : engineRef.current === 'http'
+        ? 'http'
+        : 'local';
+    const currentRef = sutraQueueRef.current
+      ? { queue: sutraQueueRef.current.queue, index: sutraQueueRef.current.currentIndex }
+      : lastRecitationBookmarkRef.current;
+
+    if (isAskingCurrentPartIntent(clean) && currentRef) {
+      const part = currentRef.queue.parts[currentRef.index];
       setLastUserText(clean);
       setSpokenSubtitle(
-        `Thầy đang ở phần ${q.currentIndex + 1}/${q.queue.parts.length} của ${q.queue.shortTitle}: ${part?.title || ''}.`
+        `Thầy đang ở phần ${currentRef.index + 1}/${currentRef.queue.parts.length} của ${currentRef.queue.shortTitle}: ${part?.title || ''}.`
       );
       return;
     }
@@ -2018,25 +2242,32 @@ ${part.content}`;
       stopHttpAudio();
       stopSpeaking();
       setLastUserText(clean);
-      setSpokenSubtitle('Thầy tạm dừng đọc kinh rồi. Khi nào con muốn nghe tiếp hoặc tâm sự gì, cứ nói nhé.');
+      setSpokenSubtitle('Thầy tạm dừng đọc rồi. Khi nào con muốn nghe tiếp chương mới hoặc tâm sự gì, cứ nói nhé.');
       setVoicePhase(engineRef.current === 'live' ? 'listening' : 'idle');
       return;
     }
 
-    if (isReadNextPartIntent(clean) && sutraQueueRef.current) {
+    if (handleDirectSayCommand(clean, targetMode)) {
+      return;
+    }
+
+    if (isReadNextPartIntent(clean) && stepRecitationRelative(1, targetMode)) {
       setLastUserText(clean);
-      playRecitationPartRef.current(sutraQueueRef.current.currentIndex + 1);
+      return;
+    }
+
+    if (isReadPrevPartIntent(clean) && stepRecitationRelative(-1, targetMode)) {
+      setLastUserText(clean);
+      return;
+    }
+
+    if (isRepeatCurrentPartIntent(clean) && stepRecitationRelative(0, targetMode)) {
+      setLastUserText(clean);
       return;
     }
 
     const explicitPartJump = extractRequestedPartIndex(clean);
-    if (isRecitationIntent(clean) || (explicitPartJump !== null && sutraQueueRef.current)) {
-      const targetMode: 'live' | 'local' | 'http' =
-        engineRef.current === 'live' && liveCtrlRef.current
-          ? 'live'
-          : engineRef.current === 'http'
-          ? 'http'
-          : 'local';
+    if (isRecitationIntent(clean) || (explicitPartJump !== null && currentRef)) {
       lastUserFinalTextRef.current = clean;
       void resolveQueueWithContext(clean).then((queue) => {
         if (!isOpenRef.current) return;
@@ -2047,6 +2278,7 @@ ${part.content}`;
             explicitPartJump === null &&
             !isRestartFromBeginningIntent(clean)
           ) {
+            stepRecitationRelative(1, targetMode);
             return;
           }
           setLastUserText(clean);

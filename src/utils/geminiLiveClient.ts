@@ -716,7 +716,7 @@ export async function connectGeminiLiveMonkSession(
                       const parsedPartIdx = extractRequestedPartIndex(q);
                       const wantsRecitation =
                         parsedPartIdx !== null ||
-                        /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat|a di da|tron bo|het bo)/.test(
+                        /(doc|tung|dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|tam quy|hoi huong|tan phat|a di da|tron bo|het bo|doc tiep|chuong moi|phan moi|pham moi|chuong tiep|phan tiep|pham tiep|tai lieu|tat ca sach|toan bo|tu dau den cuoi|het sach|chuong truoc|pham truoc|phan truoc|quay lai|doc lai)/.test(
                           qNorm
                         );
 
@@ -726,7 +726,7 @@ export async function connectGeminiLiveMonkSession(
                           name: fc.name,
                           response: {
                             handledByFullSutraPlayer: true,
-                            note: 'Hệ thống đang tự mở đúng phẩm/phần yêu cầu từ bản đọc trọn bộ. Đừng tự đọc lại Phẩm 1 hay trích đoạn ngắn cũ; hãy im lặng chờ hệ thống gửi nội dung ngay sau đây.',
+                            note: 'Hệ thống đang tự mở ĐÚNG phần/chương mới yêu cầu từ trình đọc trọn bộ. TUYỆT ĐỐI KHÔNG tự đọc lại phần cũ hay Phẩm 1; hãy giữ im lặng chờ hệ thống gửi nội dung mới ngay sau đây.',
                           },
                         };
                       }
@@ -959,7 +959,18 @@ export async function connectGeminiLiveMonkSession(
       if (closed || !sessionRef) return;
       stopQueuedAudio();
       releaseSuppression();
-      sessionRef.sendRealtimeInput({ text });
+      try {
+        sessionRef.sendClientContent({
+          turns: [{ role: 'user', parts: [{ text }] }],
+          turnComplete: true,
+        });
+      } catch {
+        try {
+          sessionRef.sendRealtimeInput({ text });
+        } catch {
+          // ignore
+        }
+      }
     },
     setMuted: (nextMuted: boolean) => {
       muted = nextMuted;

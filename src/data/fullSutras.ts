@@ -125,69 +125,317 @@ export interface RecitationQueueResult {
   chapterId: string;
   editionNote?: string;
   parts: SutraRecitationPart[];
-  /** Optional 1-based starting part if user asked e.g. "đọc từ phẩm 5" */
+  /** Optional 0-based starting part if user asked e.g. "đọc từ phẩm 5" */
   startIndex: number;
 }
 
+const BOOK_SHELF_ORDER: BookId[] = [
+  'lieu_pham',
+  'du_tinh_y',
+  'a_di_da',
+  'kinh_dien',
+  'kinh_tung',
+  'dao_hoc',
+  'khong_tu',
+];
+
+const BOOK_SHORT_LABELS: Record<BookId, string> = {
+  lieu_pham: 'Liễu Phàm Tứ Huấn',
+  du_tinh_y: 'Du Tịnh Ý Công',
+  a_di_da: 'Tịnh Độ & A Di Đà',
+  kinh_dien: 'Kinh Điển Phật Pháp',
+  kinh_tung: 'Kinh Tụng Hằng Ngày',
+  dao_hoc: 'Lão Tử & Đạo Học',
+  khong_tu: 'Khổng Tử & Nho Học',
+};
+
+const NAMED_BOOK_PATTERNS: RegExp[] = [
+  /\bdia tang\b/,
+  /tam kinh/,
+  /bat nha/,
+  /chu dai bi/,
+  /tan phat/,
+  /\bpho mon\b/,
+  /quan the am/,
+  /\bduoc su\b/,
+  /\bvu lan\b/,
+  /sam hoi/,
+  /tam quy/,
+  /ngu gioi/,
+  /hoi huong/,
+  /\ba di da\b/,
+  /vo luong tho/,
+  /tinh do/,
+  /dao duc kinh/,
+  /luan ngu/,
+  /dai hoc/,
+  /trung dung/,
+  /manh tu/,
+  /kinh dich/,
+  /hieu kinh/,
+  /lieu pham/,
+  /du tinh y/,
+  /tao than/,
+  /trang tu/,
+  /nam hoa/,
+  /liet tu/,
+  /thanh tinh kinh/,
+  /cam ung thien/,
+  /de tu quy/,
+  /phap cu/,
+  /thap thien/,
+  /kim cang/,
+  /lang nghiem/,
+  /bao an cha me/,
+  /kinh tu bi/,
+  /khong tu/,
+  /nho hoc/,
+  /lao tu/,
+  /dao hoc/,
+  /sach ve dao/,
+  /tu dieu de/,
+  /bat chanh dao/,
+  /kinh dien phat phap/,
+];
+
+function hasSpecificBookName(norm: string): boolean {
+  return NAMED_BOOK_PATTERNS.some((re) => re.test(norm));
+}
+
 /**
- * Returns true if the user is asking Thầy to read/recite a sutra or book aloud
- * (especially "đọc hết", "đọc trọn bộ", "đọc toàn bộ", "từ đầu đến cuối", "đọc tiếp").
+ * Returns true if the user is asking to read ALL documents/books/sutras in the app from start to finish.
+ */
+export function isReadAllDocumentsIntent(query: string): boolean {
+  const norm = normalizeVietnamese(query);
+  if (!norm) return false;
+  if (isAskingCurrentPartIntent(query)) return false;
+  return (
+    /(doc|tung|nghe)\s+(?:het|tat ca|toan bo|ca|nguyen)?\s*(?:cac\s+|moi\s+|het\s+|toan bo\s+|tat ca\s+)?(?:tai lieu|sach|kinh sach|kinh dien|tu sach|bai kinh|bai hoc|noi dung|moi thu|thu vien|kho sach)\b/.test(
+      norm
+    ) ||
+    /(?:het|tat ca|toan bo)\s+(?:cac\s+)?(?:tai lieu|kinh sach|tu sach|sach trong app|kinh trong app)/.test(
+      norm
+    ) ||
+    /(doc|tung)\s+(?:het\s+)?(?:7|bay)\s+tu\s+sach/.test(norm) ||
+    (/(tu dau den cuoi|tu dau toi cuoi|from start to finish)/.test(norm) &&
+      /(doc|tung|nghe|tai lieu|sach|kinh|tat ca|toan bo|het)/.test(norm))
+  );
+}
+
+/**
+ * Builds a complete sequential recitation queue spanning ALL 7 bookshelves (33 chapters),
+ * substituting the 8 lazy-loaded full sutra editions so nothing is truncated or duplicated.
+ */
+export async function buildFullLibraryQueue(startIndex = 0): Promise<RecitationQueueResult> {
+  const parts: SutraRecitationPart[] = [];
+
+  for (const bookId of BOOK_SHELF_ORDER) {
+    const chapters = SCRIPTURES_DATA.filter((c) => c.bookId === bookId);
+    const shelfLabel = BOOK_SHORT_LABELS[bookId];
+
+    for (const ch of chapters) {
+      const fullMetas = getFullSutrasForChapter(ch.id);
+      if (fullMetas.length > 0) {
+        for (const meta of fullMetas) {
+          const entry = await loadFullSutra(meta.id);
+          if (!entry) continue;
+          const shortEntryName = entry.shortTitle.replace(/\s*\([^)]*\)\s*$/, '');
+          for (const p of entry.parts) {
+            parts.push({
+              index: parts.length + 1,
+              title: `${shortEntryName} — ${p.title}`,
+              content: p.content,
+            });
+          }
+        }
+        continue;
+      }
+
+      const shortChapterName = ch.title.split(':')[0].trim();
+      for (const sec of ch.sections) {
+        parts.push({
+          index: parts.length + 1,
+          title: `${shelfLabel} · ${shortChapterName} — ${sec.heading}`,
+          content: sec.quote ? `${sec.content}\n\nLời vàng trích yếu: ${sec.quote}` : sec.content,
+        });
+      }
+    }
+  }
+
+  return {
+    title: 'Toàn Bộ 7 Tủ Sách & Kinh Điển Trong Ứng Dụng (33 Chương)',
+    shortTitle: `Toàn Bộ Tài Liệu (${parts.length} Phần)`,
+    bookId: 'kinh_tung',
+    chapterId: 'full-library',
+    editionNote: `Gồm trọn bộ 33 chương thuộc 7 tủ sách (bao gồm đủ 8 bản kinh đọc dài như Kinh Địa Tạng 13 phẩm, Phổ Môn, A Di Đà, Dược Sư, Vu Lan, Bát Nhã Tâm Kinh, Đại Bi, Sám Hối/Hồi Hướng). Các bộ kinh dài là bản lược đọc tham khảo.`,
+    parts,
+    startIndex: Math.min(Math.max(0, startIndex), Math.max(0, parts.length - 1)),
+  };
+}
+
+/**
+ * Returns true if the user is asking Thầy to read/recite a sutra, chapter, book, or entire library aloud.
  */
 export function isRecitationIntent(query: string): boolean {
   const norm = normalizeVietnamese(query);
   if (!norm) return false;
   if (isAskingCurrentPartIntent(query)) return false;
+  if (isReadAllDocumentsIntent(query)) return true;
+  if (isReadNextPartIntent(query) || isReadPrevPartIntent(query) || isRepeatCurrentPartIntent(query)) {
+    return true;
+  }
   return (
-    /(doc het|doc tron bo|doc toan bo|doc tat ca|doc tu dau|doc ca bo|doc nguyen bo|doc het bo|doc het kinh|doc het cuon|doc het sach|doc cho con nghe|doc giup con|doc kinh|tung kinh|doc bai kinh|doc pham|doc phan|tung het|doc tiep|chuyen sang pham|qua pham|nhay den pham|doc lai pham)/.test(
+    /(doc het|doc tron bo|doc toan bo|doc tat ca|doc tu dau|doc ca bo|doc nguyen bo|doc het bo|doc het kinh|doc het cuon|doc het sach|doc cho con nghe|doc giup con|doc kinh|tung kinh|doc bai kinh|doc pham|doc phan|doc chuong|tung het|chuyen sang pham|chuyen sang chuong|chuyen sang phan|qua pham|qua chuong|sang chuong|nhay den pham|nhay den chuong|doc lai pham|doc lai chuong)/.test(
       norm
     ) ||
-    (/(doc|tung|nghe|mo|chuyen|qua|sang)/.test(norm) &&
-      /(dia tang|tam kinh|pho mon|duoc su|vu lan|dai bi|sam hoi|hoi huong|a di da|dao duc kinh|luan ngu|lieu pham|trang tu|liet tu|dai hoc|trung dung|manh tu|kinh dich|hieu kinh)/.test(
-        norm
-      )) ||
-    /(?:pham|phan|chuong)\s*(?:thu\s*)?(?:\d{1,2}|nhat|mot|hai|nhi|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b/.test(
+    (/(doc|tung|nghe|mo|chuyen|qua|sang)/.test(norm) && hasSpecificBookName(norm)) ||
+    (/(?:pham|phan|chuong|bai)\s*(?:thu\s*)?(?:\d{1,3}|nhat|mot|hai|nhi|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b/.test(
       norm
-    ) && /(doc|tung|nghe|mo|chuyen|qua|sang|cho con)/.test(norm)
+    ) &&
+      /(doc|tung|nghe|mo|chuyen|qua|sang|cho con|tiep)/.test(norm))
   );
 }
 
 export function isAskingCurrentPartIntent(query: string): boolean {
   const norm = normalizeVietnamese(query);
-  if (!norm || norm.length > 72) return false;
-  return /(dang doc (?:pham|phan|chuong) (?:thu )?may|(?:pham|phan|chuong) (?:thu )?may roi|doc toi dau roi|dang doc (?:pham|phan|chuong|bai) nao|den (?:pham|phan|chuong) nao roi|day la (?:pham|phan|chuong) (?:thu )?may)/.test(
+  if (!norm || norm.length > 84) return false;
+  return /(dang doc (?:pham|phan|chuong|bai|cuon|sach) (?:thu )?may|(?:pham|phan|chuong) (?:thu )?may roi|doc toi dau roi|dang doc (?:pham|phan|chuong|bai|cuon|sach) nao|den (?:pham|phan|chuong|bai) nao roi|day la (?:pham|phan|chuong|bai) (?:thu )?may)/.test(
     norm
   );
 }
 
 export function isStopRecitationIntent(query: string): boolean {
   const norm = normalizeVietnamese(query);
-  if (!norm || norm.length > 48) return false;
-  return /^(dung|dung lai|dung doc|thoi|thoi dung|nghi|tam dung|ngung|ngung doc|tat|du roi)\b/.test(
-    norm
-  );
-}
-
-export function isReadNextPartIntent(query: string): boolean {
-  const norm = normalizeVietnamese(query);
-  if (!norm || norm.length > 48) return false;
-  return /(doc tiep|phan tiep|pham tiep|chuong tiep|tiep tuc doc|tiep di)/.test(norm);
-}
-
-export function isRestartFromBeginningIntent(query: string): boolean {
-  const norm = normalizeVietnamese(query);
-  if (!norm) return false;
-  return /(doc lai tu dau|tu dau|bat dau lai|(?:pham|phan|chuong)\s*(?:thu\s*)?(?:1|nhat|mot)\b)/.test(
+  if (!norm || norm.length > 56) return false;
+  return /^(?:thay oi\s+)?(?:dung|dung lai|dung doc|thoi|thoi dung|nghi|tam dung|ngung|ngung doc|tat|im lang|du roi|khong doc nua)\b/.test(
     norm
   );
 }
 
 /**
+ * Matches natural Vietnamese requests to advance to the next chapter/part/section:
+ * "đọc tiếp", "đọc tiếp chương mới", "qua chương mới", "sang phần sau", "bài tiếp theo", etc.
+ * Returns false if an explicit chapter number is specified (e.g. "đọc phẩm 5") or a specific book is named.
+ */
+export function isReadNextPartIntent(query: string): boolean {
+  const norm = normalizeVietnamese(query);
+  if (!norm || norm.length > 96) return false;
+  if (isAskingCurrentPartIntent(query)) return false;
+  if (extractRequestedPartIndex(query) !== null) return false;
+  if (hasSpecificBookName(norm)) return false;
+  if (isReadAllDocumentsIntent(query)) return false;
+  return /(doc tiep|tiep tuc doc|doc tiep di|doc tiep di thay|doc sang|chuyen sang|qua chuong|sang chuong|chuong moi|chuong tiep|chuong sau|qua pham|sang pham|pham moi|pham tiep|pham sau|qua phan|sang phan|phan moi|phan tiep|phan sau|bai moi|bai tiep|bai sau|cuon moi|cuon tiep|sach moi|sach tiep|doc phan tiep|doc pham tiep|doc chuong moi|doc chuong tiep|doc bai tiep|doc bai moi|tiep theo|tiep di|qua tiep|toi phan tiep|toi chuong tiep|toi pham tiep)/.test(
+    norm
+  );
+}
+
+export function isReadPrevPartIntent(query: string): boolean {
+  const norm = normalizeVietnamese(query);
+  if (!norm || norm.length > 80) return false;
+  if (extractRequestedPartIndex(query) !== null) return false;
+  return /(phan truoc|chuong truoc|pham truoc|bai truoc|quay lai|doc lui|tro lai (?:phan|chuong|pham|bai) truoc|ve (?:phan|chuong|pham|bai) truoc|lui lai)/.test(
+    norm
+  );
+}
+
+export function isRepeatCurrentPartIntent(query: string): boolean {
+  const norm = normalizeVietnamese(query);
+  if (!norm || norm.length > 80) return false;
+  if (isRestartFromBeginningIntent(query)) return false;
+  if (extractRequestedPartIndex(query) !== null) return false;
+  if (hasSpecificBookName(norm)) return false;
+  return /(doc lai (?:phan|chuong|pham|bai|doan|khuc) (?:nay|vua roi|hien tai)|nhac lai (?:phan|chuong|pham|bai|doan) (?:nay|vua roi)|doc lai doan do|doc lai cai nay|doc lai nhe|doc lai di)/.test(
+    norm
+  );
+}
+
+export function isRestartFromBeginningIntent(query: string): boolean {
+  const norm = normalizeVietnamese(query);
+  if (!norm) return false;
+  return /(doc lai tu dau|tu dau den cuoi|tu dau|bat dau lai|(?:pham|phan|chuong|bai)\s*(?:thu\s*)?(?:1|nhat|mot)\b)/.test(
+    norm
+  );
+}
+
+/**
+ * Extracts an exact phrase when the user explicitly commands Thầy to say/repeat verbatim words
+ * (e.g. "Thầy nói: ...", "Hãy nói câu ...", "Nhắc lại câu ...", "Đọc đúng câu ...").
+ * Returns null if the message appears to name a sutra/book or is a normal question.
+ */
+export function extractDirectSayText(query: string): string | null {
+  const raw = (query || '').trim();
+  if (!raw || raw.length < 6 || raw.length > 600) return null;
+  const norm = normalizeVietnamese(raw);
+  const mentionsBookRecitation =
+    hasSpecificBookName(norm) &&
+    !(
+      /\ba di da\b/.test(norm) &&
+      !/(kinh a di da|phat thuyet a di da|tron bo|het bo|doc het|doc toan bo|doc tu dau)/.test(norm)
+    );
+  if (
+    mentionsBookRecitation ||
+    isReadAllDocumentsIntent(raw) ||
+    isReadNextPartIntent(raw) ||
+    isReadPrevPartIntent(raw) ||
+    isRepeatCurrentPartIntent(raw) ||
+    isAskingCurrentPartIntent(raw) ||
+    isStopRecitationIntent(raw) ||
+    extractRequestedPartIndex(raw) !== null
+  ) {
+    return null;
+  }
+
+  // Colon form: "Thầy nói: A Di Đà Phật" / "Nói giúp con: ..." / "Đọc câu: ..."
+  const colonMatch = raw.match(
+    /^(?:thầy\s+ơi[,\s]+)?(?:hãy\s+|xin\s+|thầy\s+|giúp\s+con\s+|làm\s+ơn\s+)*(?:nói|đọc|nhắc\s+lại|lặp\s+lại|phát\s+âm)(?:\s+(?:nguyên\s+văn|đúng|theo\s+con|giúp\s+con|cho\s+con\s+nghe|lại|câu|lời|đoạn|chữ|từ|sau\s+đây))*\s*[:：]\s*(.+)$/i
+  );
+  if (colonMatch?.[1]) {
+    const cleaned = colonMatch[1].trim().replace(/^["“”'‘’]+|["“”'‘’]+$/g, '').trim();
+    if (cleaned.length >= 2) return cleaned;
+  }
+
+  // Quoted form: 'Thầy nói câu "Tâm bình thế giới bình"'
+  const quoteMatch = raw.match(
+    /^(?:thầy\s+ơi[,\s]+)?(?:hãy\s+|xin\s+|thầy\s+)*(?:nói|đọc|nhắc\s+lại|lặp\s+lại)(?:\s+(?:nguyên\s+văn|đúng|theo\s+con|giúp\s+con|cho\s+con\s+nghe|lại|câu|lời|đoạn|chữ|từ))*\s+["“'‘]([^"”'’]{2,400})["”'’]/i
+  );
+  if (quoteMatch?.[1]) {
+    return quoteMatch[1].trim();
+  }
+
+  // Direct phrase without colon/quotes: "Hãy nói câu ..." / "Thầy hãy nói ..." / "Nhắc lại câu ..."
+  const phraseMatch = raw.match(
+    /^(?:thầy\s+ơi[,\s]+)?(?:hãy|thầy\s+hãy|xin\s+thầy|thầy\s+nói\s+đúng|nói\s+đúng|nhắc\s+lại|lặp\s+lại|nói\s+theo\s+con)\s+(?:nói\s+|đọc\s+)?(?:nguyên\s+văn\s+)?(?:câu|đoạn|lời|chữ|từ)?\s+(.{2,300})$/i
+  );
+  if (phraseMatch?.[1]) {
+    const stripped = phraseMatch[1]
+      .replace(/\s*(?:cho\s+con\s+nghe|giúp\s+con|giùm\s+con|đi\s+thầy|nhé\s+thầy|đi|nhé|ạ)\s*[.!?]*$/i, '')
+      .trim()
+      .replace(/^["“”'‘’]+|["“”'‘’]+$/g, '')
+      .trim();
+    const sNorm = normalizeVietnamese(stripped);
+    if (
+      stripped.length >= 2 &&
+      !/(la gi|nhu the nao|tai sao|vi sao|co nen|co duoc|khong|may gio|may|sao lai)/.test(sNorm)
+    ) {
+      return stripped;
+    }
+  }
+
+  return null;
+}
+
+/**
  * Parses a 0-based chapter/part index from Vietnamese text such as:
  * "phẩm 2", "phẩm thứ 2", "phẩm thứ 2, 3", "phẩm thứ hai", "phẩm thứ ba",
- * "phẩm mười ba", "phần 4", "chương thứ nhất".
+ * "phẩm mười ba", "phần 4", "chương thứ nhất", "phần 45".
  * Returns null if no explicit part number is present.
  */
 export function extractRequestedPartIndex(query: string): number | null {
+  const lower = (query || '')
+    .toLowerCase()
+    .replace(/[,;/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const norm = normalizeVietnamese(query)
     .replace(/[,;/]+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -195,18 +443,47 @@ export function extractRequestedPartIndex(query: string): number | null {
   if (!norm) return null;
 
   // Ignore questions asking "phẩm thứ mấy"
-  if (/(?:pham|phan|chuong)\s*(?:thu\s*)?may\b/.test(norm)) return null;
+  if (/(?:pham|phan|chuong|bai)\s*(?:thu\s*)?may\b/.test(norm)) return null;
 
-  // 1. Arabic digits: "pham 2", "pham thu 2", "pham thu 2 3", "phan thu 13", "chuong 4"
-  const digitMatch = norm.match(/(?:pham|phan|chuong)\s*(?:so\s*|thu\s*)?(\d{1,2})\b/);
+  // 1. Arabic digits: "pham 2", "pham thu 2", "phan thu 13", "chuong 4", "phan 45"
+  const digitMatch = norm.match(/(?:pham|phan|chuong|bai)\s*(?:so\s*|thu\s*)?(\d{1,3})\b/);
   if (digitMatch) {
     const n = Number(digitMatch[1]);
     if (Number.isFinite(n) && n >= 1) return n - 1;
   }
 
-  // 2. Spoken Vietnamese ordinals (check two-word 11..13 before single words!)
+  // 2. Diacritic-safe Vietnamese ordinals ("sáu" != "sau", "tám" != "tâm", "tư" != "tự")
+  const accentedMatch = lower.match(
+    /(?:phẩm|phần|chương|bài|pham|phan|chuong|bai)\s+(?:số\s+|thứ\s+|so\s+|thu\s+)?(mười ba|mười hai|mười một|mười nhất|mười|chín|tám|bảy|bẩy|sáu|năm|bốn|tư|ba|hai|nhì|nhất|một)(?=$|\s|[.,!?])/
+  );
+  if (accentedMatch) {
+    const accentedMap: Record<string, number> = {
+      'nhất': 1,
+      'một': 1,
+      'hai': 2,
+      'nhì': 2,
+      'ba': 3,
+      'bốn': 4,
+      'tư': 4,
+      'năm': 5,
+      'sáu': 6,
+      'bảy': 7,
+      'bẩy': 7,
+      'tám': 8,
+      'chín': 9,
+      'mười': 10,
+      'mười một': 11,
+      'mười nhất': 11,
+      'mười hai': 12,
+      'mười ba': 13,
+    };
+    const num = accentedMap[accentedMatch[1]];
+    if (num) return num - 1;
+  }
+
+  // 3. Unaccented ASCII fallback ONLY when explicitly qualified by "thu"/"so" (e.g. "pham thu sau")
   const wordMatch = norm.match(
-    /(?:pham|phan|chuong)\s*(?:so\s*|thu\s*)?(muoi ba|muoi hai|muoi mot|muoi nhat|muoi|chin|tam|bay|sau|nam|bon|tu|ba|hai|nhi|nhat|mot)\b/
+    /(?:pham|phan|chuong|bai)\s+(?:so|thu)\s+(muoi ba|muoi hai|muoi mot|muoi nhat|muoi|chin|tam|bay|sau|nam|bon|tu|ba|hai|nhi|nhat|mot)\b/
   );
   if (wordMatch) {
     const map: Record<string, number> = {
@@ -243,20 +520,21 @@ export function isLikelyEchoOfText(userText: string, recitingText: string): bool
   const uNorm = normalizeVietnamese(userText).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const rNorm = normalizeVietnamese(recitingText).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!uNorm || !rNorm || uNorm.length < 4) return false;
-  if (rNorm.includes(uNorm) && uNorm.length >= 8) return true;
+  if (rNorm.includes(uNorm) && uNorm.length >= 10) return true;
   const uWords = uNorm.split(' ').filter((w) => w.length >= 2);
-  if (uWords.length < 3) return false;
+  if (uWords.length < 4) return false;
   const rSet = new Set(rNorm.split(' '));
   let hits = 0;
   for (const w of uWords) {
     if (rSet.has(w)) hits += 1;
   }
-  return hits / uWords.length >= 0.65;
+  return hits / uWords.length >= 0.7;
 }
 
 /**
- * Resolves any recitation request ("đọc hết bộ kinh Địa Tạng", "đọc phẩm thứ 2, 3 kinh Địa Tạng",
- * "đọc phẩm thứ ba", "đọc Kinh Phổ Môn", etc.) into an ordered queue of ALL parts.
+ * Resolves any recitation request ("đọc hết các tài liệu từ đầu đến cuối",
+ * "đọc hết bộ kinh Địa Tạng", "đọc phẩm thứ 2, 3 kinh Địa Tạng", "đọc Kinh Phổ Môn", etc.)
+ * into an ordered queue of ALL parts.
  */
 export async function resolveRecitationQueue(
   query: string,
@@ -271,7 +549,6 @@ export async function resolveRecitationQueue(
     !/(doc|tung)/.test(norm);
   if (askingExistenceOnly) return null;
 
-  // Optional requested starting chapter/phẩm ("phẩm thứ 2", "phẩm thứ hai", "phẩm 2, 3", "phần 3")
   const parsedStart = extractRequestedPartIndex(query);
   const requestedStart = parsedStart ?? 0;
 
@@ -471,7 +748,12 @@ export async function resolveRecitationQueue(
     };
   }
 
-  // 3. Default when user says "đọc kinh" without naming one, respect active focusArea if a sutra exists
+  // 3. Read ALL 7 bookshelves / 33 chapters from start to finish!
+  if (isReadAllDocumentsIntent(query)) {
+    return buildFullLibraryQueue(requestedStart);
+  }
+
+  // 4. Default when user says "đọc kinh" without naming one, respect active focusArea if a sutra exists
   if (focusArea !== 'all') {
     const firstChapter = SCRIPTURES_DATA.find((c) => c.bookId === focusArea);
     if (firstChapter) {
@@ -486,7 +768,7 @@ export async function resolveRecitationQueue(
             chapterId: entry.chapterId,
             editionNote: entry.editionNote,
             parts: entry.parts,
-            startIndex: 0,
+            startIndex: Math.min(requestedStart, entry.parts.length - 1),
           };
         }
       }
@@ -501,7 +783,7 @@ export async function resolveRecitationQueue(
         bookId: firstChapter.bookId,
         chapterId: firstChapter.id,
         parts,
-        startIndex: 0,
+        startIndex: Math.min(requestedStart, parts.length - 1),
       };
     }
   }
@@ -511,19 +793,28 @@ export async function resolveRecitationQueue(
 
 /**
  * Formats a full sutra/book queue into complete Markdown for display in Vấn Đạo text chat.
+ * For the huge full-library queue (all 33 chapters), shows a clean TOC + first batch to keep mobile rendering crisp.
  */
 export function formatFullRecitationMarkdown(queue: RecitationQueueResult): string {
-  const displayParts = queue.startIndex > 0 ? queue.parts.slice(queue.startIndex) : queue.parts;
+  const isFullLibrary = queue.chapterId === 'full-library';
+  const batchSize = isFullLibrary ? 3 : queue.parts.length;
+  const start = Math.min(Math.max(0, queue.startIndex), Math.max(0, queue.parts.length - 1));
+  const end = Math.min(queue.parts.length, start + batchSize);
+  const displayParts = queue.parts.slice(start, end);
   const sectionsText = displayParts
-    .map((p) => `**${p.title}**\n${p.content}`)
+    .map((p) => `**${p.index}/${queue.parts.length} · ${p.title}**\n${p.content}`)
     .join('\n\n');
   const noteLine = queue.editionNote ? `\n*${queue.editionNote}*\n` : '';
   const startLabel =
-    queue.startIndex > 0
-      ? `từ phần ${queue.startIndex + 1}/${queue.parts.length}`
+    isFullLibrary
+      ? `phần ${start + 1}–${end}/${queue.parts.length}`
+      : start > 0
+      ? `từ phần ${start + 1}/${queue.parts.length}`
       : `(${queue.parts.length} phần)`;
   const bookLabel =
-    queue.bookId === 'kinh_tung'
+    isFullLibrary
+      ? 'Toàn Bộ 7 Tủ Sách (33 Chương)'
+      : queue.bookId === 'kinh_tung'
       ? 'Kinh Tụng Hằng Ngày'
       : queue.bookId === 'khong_tu'
       ? 'Khổng Tử & Nho Học'
@@ -538,15 +829,35 @@ export function formatFullRecitationMarkdown(queue: RecitationQueueResult): stri
       : 'Kinh Điển Phật Pháp';
 
   const citationChapterTitle = SCRIPTURES_DATA.find((c) => c.id === queue.chapterId)?.title || queue.title;
+  const moreHint =
+    isFullLibrary && end < queue.parts.length
+      ? `\n\n*Còn tiếp từ phần ${end + 1}/${queue.parts.length}: gõ **"đọc tiếp chương mới"** để đọc tiếp đúng phần sau (không lặp lại), hoặc bấm **Nói chuyện với Thầy** để nghe đọc liền mạch từ đầu đến cuối.*`
+      : `\n\nCon có thể bấm nút **loa** ở tin nhắn này để nghe đọc liên tục, hoặc vào **Nói chuyện với Thầy** nói *"Thầy đọc hết bộ ${queue.shortTitle}"* để Thầy đọc liền mạch từng phần cho đến hết bằng giọng nam **Charon**.`;
 
   return `**Nam Mô A Di Đà Phật.**
 
-Con hãy ngồi yên, thả lỏng vai và lắng lòng nghe Thầy đọc **trọn bộ ${queue.title}** ${startLabel}:${noteLine}
+Con hãy ngồi yên, thả lỏng vai và lắng lòng nghe Thầy đọc **${queue.title}** ${startLabel}:${noteLine}
 
 ${sectionsText}
 
 *(Trích: ${bookLabel} - ${citationChapterTitle})*
 
-**Lời Nhắn Nhủ Sau Khi Nghe Trọn Bộ:**
-Con có thể bấm nút **loa** ở tin nhắn này để nghe đọc liên tục trọn bộ, hoặc vào **Nói chuyện với Thầy** nói *"Thầy đọc hết bộ ${queue.shortTitle}"* để Thầy đọc liền mạch từng phần cho đến hết bằng giọng nam **Charon**.`;
+**Lời Nhắn Nhủ:**${moreHint}`;
+}
+
+/**
+ * Formats a single part (for "đọc tiếp chương mới", "phần trước", "đọc lại phần này") in text chat.
+ */
+export function formatSinglePartMarkdown(queue: RecitationQueueResult, index: number): string {
+  const safeIdx = Math.min(Math.max(0, index), queue.parts.length - 1);
+  const p = queue.parts[safeIdx];
+  const isLast = safeIdx >= queue.parts.length - 1;
+  return `**Nam Mô A Di Đà Phật.**
+
+Thầy đọc tiếp **${queue.shortTitle} — Phần ${safeIdx + 1}/${queue.parts.length}:**
+
+**${p.title}**
+${p.content}
+
+*(${isLast ? 'Đây là phần cuối cùng.' : `Gõ "đọc tiếp chương mới" để sang phần ${safeIdx + 2}/${queue.parts.length}, hoặc "đọc lại phần này" nếu muốn nghe lại.`})*`;
 }
