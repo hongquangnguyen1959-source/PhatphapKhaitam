@@ -284,14 +284,19 @@ export function isRecitationIntent(query: string): boolean {
   if (isReadNextPartIntent(query) || isReadPrevPartIntent(query) || isRepeatCurrentPartIntent(query)) {
     return true;
   }
+  const isStoryOrExplainQuestion =
+    /(ke (?:cho )?(?:con )?nghe|ke ve|noi ve|giai thich|chia se ve|tim hieu ve|la gi|day gi|nghia la|cho con hoi)/.test(
+      norm
+    ) && !/\b(doc|tung)\b/.test(norm);
+  if (isStoryOrExplainQuestion) return false;
+
   return (
     /(doc het|doc tron bo|doc toan bo|doc tat ca|doc tu dau|doc ca bo|doc nguyen bo|doc het bo|doc het kinh|doc het cuon|doc het sach|doc cho con nghe|doc giup con|doc kinh|tung kinh|doc bai kinh|doc pham|doc phan|doc chuong|tung het|chuyen sang pham|chuyen sang chuong|chuyen sang phan|qua pham|qua chuong|sang chuong|nhay den pham|nhay den chuong|doc lai pham|doc lai chuong)/.test(
       norm
     ) ||
-    (/(doc|tung|nghe|mo|chuyen|qua|sang)/.test(norm) && hasSpecificBookName(norm)) ||
-    (/(?:pham|phan|chuong|bai)\s*(?:thu\s*)?(?:\d{1,3}|nhat|mot|hai|nhi|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\b/.test(
-      norm
-    ) &&
+    (/\b(doc|tung|nghe doc|nghe tung|mo doc|mo tung|mo kinh|chuyen sang|qua|sang)\b/.test(norm) &&
+      hasSpecificBookName(norm)) ||
+    (extractRequestedPartIndex(query) !== null &&
       /(doc|tung|nghe|mo|chuyen|qua|sang|cho con|tiep)/.test(norm))
   );
 }
