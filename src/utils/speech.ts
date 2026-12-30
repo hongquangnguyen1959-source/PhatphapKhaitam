@@ -526,7 +526,9 @@ function speakWithNativeMaleVoice(
   clearKeepAliveTimer();
   window.speechSynthesis.cancel();
 
-  const chunks = splitIntoSpeechChunks(text, 210);
+  // Keep chunks compact (~6-8s each) so neither desktop Chrome nor Android TTS hits the ~15s cutoff
+  // without needing the destructive pause()/resume() hack that restarts chunks on Android.
+  const chunks = splitIntoSpeechChunks(text, 130);
   if (chunks.length === 0) {
     onEnd?.();
     return;
@@ -543,8 +545,7 @@ function speakWithNativeMaleVoice(
     }
   };
 
-  // Chromium/Android bug workaround: long speechSynthesis sessions silently pause after ~15s
-  // unless gently resumed on an interval while speaking.
+  // Only resume if the browser truly entered paused state; never call pause()+resume() mid-utterance.
   activeKeepAliveTimer = window.setInterval(() => {
     if (generation !== playbackGeneration) {
       clearKeepAliveTimer();
@@ -553,14 +554,11 @@ function speakWithNativeMaleVoice(
     try {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
-      } else if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.pause();
-        window.speechSynthesis.resume();
       }
     } catch {
       // ignore
     }
-  }, 10000);
+  }, 8000);
 
   const finishAll = (cb?: () => void) => {
     clearChunkWatchdog();
@@ -588,12 +586,21 @@ function speakWithNativeMaleVoice(
     utterance.rate = 0.96;
     utterance.volume = 1.0;
 
+    let chunkFinished = false;
+    const advanceOnce = () => {
+      if (chunkFinished) return;
+      chunkFinished = true;
+      clearChunkWatchdog();
+      if (generation !== playbackGeneration) return;
+      window.setTimeout(speakNext, 60);
+    };
+
     // Watchdog in case Android TTS silently drops onend for a chunk
     const maxChunkMs = Math.max(12000, chunkText.length * 140);
     chunkWatchdog = window.setTimeout(() => {
-      if (generation !== playbackGeneration) return;
+      if (chunkFinished || generation !== playbackGeneration) return;
       if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-        speakNext();
+        advanceOnce();
       }
     }, maxChunkMs);
 
@@ -605,12 +612,12 @@ function speakWithNativeMaleVoice(
     };
 
     utterance.onend = () => {
-      clearChunkWatchdog();
-      if (generation !== playbackGeneration) return;
-      window.setTimeout(speakNext, 60);
+      advanceOnce();
     };
 
     utterance.onerror = (ev) => {
+      if (chunkFinished) return;
+      chunkFinished = true;
       clearChunkWatchdog();
       if (generation !== playbackGeneration) return;
       if (ev.error === 'canceled' || ev.error === 'interrupted') {
@@ -623,7 +630,10 @@ function speakWithNativeMaleVoice(
     try {
       window.speechSynthesis.speak(utterance);
     } catch {
-      if (generation === playbackGeneration) finishAll(onError);
+      if (!chunkFinished && generation === playbackGeneration) {
+        chunkFinished = true;
+        finishAll(onError);
+      }
     }
   };
 

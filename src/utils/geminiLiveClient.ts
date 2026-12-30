@@ -232,6 +232,7 @@ export async function connectGeminiLiveMonkSession(
   let speakingEndTimer: number | null = null;
   let isAiSpeakingActive = false;
   let aiStartedSpeakingAt = 0;
+  let aiStoppedSpeakingAt = 0;
   let suppressAiAudioUntilTurnEnd = false;
   let suppressSafetyTimer: number | null = null;
   let bargeInHotFrames = 0;
@@ -257,13 +258,17 @@ export async function connectGeminiLiveMonkSession(
   const setAiSpeaking = (speaking: boolean) => {
     if (speaking) {
       clearSpeakingEndTimer();
+      aiStoppedSpeakingAt = 0;
       if (!isAiSpeakingActive) {
         aiStartedSpeakingAt = performance.now();
       }
     }
     if (isAiSpeakingActive === speaking) return;
     isAiSpeakingActive = speaking;
-    if (!speaking) bargeInHotFrames = 0;
+    if (!speaking) {
+      bargeInHotFrames = 0;
+      aiStoppedSpeakingAt = performance.now();
+    }
     onAiSpeaking(speaking);
   };
 
@@ -364,23 +369,28 @@ export async function connectGeminiLiveMonkSession(
     // while still cutting off cleanly on deliberate human speech.
     const bargeThreshold = recitationMode
       ? Math.max(0.085, Math.min(0.145, noiseFloor * 6.0))
-      : Math.max(0.064, Math.min(0.125, noiseFloor * 4.8));
-    const requiredFrames = recitationMode ? 10 : 7; // ~200ms in recitation, ~140ms in normal talk
+      : Math.max(0.068, Math.min(0.135, noiseFloor * 5.0));
+    const requiredFrames = recitationMode ? 10 : 8; // ~200ms in recitation, ~160ms in normal talk
     const graceMs = recitationMode ? 900 : 650;
+    const inPostSpeechTail =
+      !isAiSpeakingActive &&
+      aiStoppedSpeakingAt > 0 &&
+      performance.now() - aiStoppedSpeakingAt < 500;
 
     let allowStreamToServer = true;
-    if (isAiSpeakingActive) {
-      if (recitationMode) {
-        // Gate faint noise/echo away from server-side START_OF_ACTIVITY_INTERRUPTS during reading!
-        allowStreamToServer = false;
-      }
-      if (performance.now() - aiStartedSpeakingAt > graceMs) {
+    if (isAiSpeakingActive || inPostSpeechTail) {
+      // Gate speaker echo & room reverb away from Gemini's server-side VAD in BOTH normal Q&A and recitation!
+      // Deliberate human speech crossing bargeThreshold for requiredFrames immediately re-opens streaming and barges in.
+      allowStreamToServer = false;
+      const elapsedSinceStart = performance.now() - aiStartedSpeakingAt;
+      if (!isAiSpeakingActive || elapsedSinceStart > graceMs) {
         if (rms > bargeThreshold) {
           bargeInHotFrames++;
           if (bargeInHotFrames >= requiredFrames) {
             bargeInHotFrames = 0;
+            aiStoppedSpeakingAt = 0;
             allowStreamToServer = true;
-            interruptAndSuppress();
+            if (isAiSpeakingActive) interruptAndSuppress();
           }
         } else {
           bargeInHotFrames = Math.max(0, bargeInHotFrames - 1);

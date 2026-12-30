@@ -138,7 +138,7 @@ export function startBargeInDetector(options: BargeInOptions): BargeInController
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctx = new AudioCtx();
-      if (ctx.state === 'suspended') {
+      if (ctx.state !== 'closed' && ctx.state !== 'running') {
         await ctx.resume().catch(() => {});
       }
 
@@ -193,8 +193,8 @@ export function startBargeInDetector(options: BargeInOptions): BargeInController
           return;
         }
 
-        // Adaptive threshold: sensitive enough for soft speech, safe against faint echo/hiss
-        const threshold = Math.min(0.18, Math.max(0.036, noiseFloor * 3.6));
+        // Adaptive threshold: sensitive enough for deliberate speech, resistant to speaker echo
+        const threshold = Math.min(0.18, Math.max(0.055, noiseFloor * 4.2));
 
         if (rms > threshold) {
           if (speechStartAt === null) {

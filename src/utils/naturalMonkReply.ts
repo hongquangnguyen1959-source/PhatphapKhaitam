@@ -606,12 +606,36 @@ export function generateNaturalMonkReply(
       .replace(/\s+/g, ' ')
       .trim();
 
+  const seenSentences = new Set<string>();
   const parts: string[] = [opening];
+  const pushUniqueSentences = (rawText: string, prefix = '') => {
+    const clean = rawText.replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    const normClean = normalizeVietnamese(clean).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!normClean) return;
+    const joinedNorm = normalizeVietnamese(parts.join(' ')).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (seenSentences.has(normClean) || (normClean.length >= 24 && joinedNorm.includes(normClean))) {
+      return;
+    }
+    const split = clean.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+    const fresh = split.filter((s) => {
+      const sn = normalizeVietnamese(s).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!sn) return false;
+      if (seenSentences.has(sn)) return false;
+      if (sn.length >= 24 && joinedNorm.includes(sn)) return false;
+      seenSentences.add(sn);
+      return true;
+    });
+    if (fresh.length === 0) return;
+    seenSentences.add(normClean);
+    parts.push(`${prefix}${fresh.join(' ')}`);
+  };
+
   if (bodySentences.length > 0) {
-    parts.push(humanize(bodySentences[0]));
+    pushUniqueSentences(humanize(bodySentences[0]));
   }
   if (quote) {
-    parts.push(`Thầy vẫn hay nhớ ${bookMention}: "${humanize(quote)}"`);
+    pushUniqueSentences(`"${humanize(quote)}"`, `Thầy vẫn hay nhớ ${bookMention}: `);
   }
   if (matchedSec?.originalStory) {
     const storyExcerpt = matchedSec.originalStory
@@ -621,14 +645,20 @@ export function generateNaturalMonkReply(
       .join(' ')
       .trim();
     if (storyExcerpt.length > 20) {
-      parts.push(`Trong kinh sách còn ghi lại lời nhắc thế này: ${cleanForSpokenDialogue(humanize(storyExcerpt))}`);
+      pushUniqueSentences(
+        cleanForSpokenDialogue(humanize(storyExcerpt)),
+        'Trong kinh sách còn ghi lại lời nhắc thế này: '
+      );
     }
   }
   if (bodySentences.length > 1 && parts.join(' ').length < 620) {
-    parts.push(humanize(bodySentences[1]));
+    pushUniqueSentences(humanize(bodySentences[1]));
   }
   if (matchedSec?.practicalLesson && parts.join(' ').length < 780) {
-    parts.push(`Bởi vậy, điều quý nhất để lòng con thật sự nhẹ lại là: ${cleanForSpokenDialogue(humanize(matchedSec.practicalLesson))}`);
+    pushUniqueSentences(
+      cleanForSpokenDialogue(humanize(matchedSec.practicalLesson)),
+      'Bởi vậy, điều quý nhất để lòng con thật sự nhẹ lại là: '
+    );
   }
   parts.push(closing);
 

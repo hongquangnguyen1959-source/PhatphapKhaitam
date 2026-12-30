@@ -318,23 +318,40 @@ export function isStopRecitationIntent(query: string): boolean {
  * Returns false if an explicit chapter number is specified (e.g. "đọc phẩm 5") or a specific book is named.
  */
 export function isReadNextPartIntent(query: string): boolean {
-  const norm = normalizeVietnamese(query);
+  const norm = normalizeVietnamese(query)
+    .replace(/[.!?]+$/g, '')
+    .trim();
   if (!norm || norm.length > 96) return false;
   if (isAskingCurrentPartIntent(query)) return false;
   if (extractRequestedPartIndex(query) !== null) return false;
   if (hasSpecificBookName(norm)) return false;
   if (isReadAllDocumentsIntent(query)) return false;
-  return /(doc tiep|tiep tuc doc|doc tiep di|doc tiep di thay|doc sang|chuyen sang|qua chuong|sang chuong|chuong moi|chuong tiep|chuong sau|qua pham|sang pham|pham moi|pham tiep|pham sau|qua phan|sang phan|phan moi|phan tiep|phan sau|bai moi|bai tiep|bai sau|cuon moi|cuon tiep|sach moi|sach tiep|doc phan tiep|doc pham tiep|doc chuong moi|doc chuong tiep|doc bai tiep|doc bai moi|tiep theo|tiep di|qua tiep|toi phan tiep|toi chuong tiep|toi pham tiep)/.test(
-    norm
+  if (/(cong viec|nghe nghiep|buoc tiep theo|nen lam gi|phai lam sao|moi quan he|tinh cam)/.test(norm)) {
+    return false;
+  }
+  return (
+    /(doc tiep|tiep tuc doc|doc sang|qua chuong|sang chuong|chuong moi|chuong tiep|chuong sau|qua pham|sang pham|pham moi|pham tiep|pham sau|qua phan|sang phan|phan moi|phan tiep|phan sau|bai moi|bai tiep|bai sau|cuon moi|cuon tiep|sach moi|sach tiep|chuyen sang (?:chuong|pham|phan|bai|cuon|sach)|toi (?:phan|chuong|pham|bai) tiep)/.test(
+      norm
+    ) ||
+    /^(?:thay oi\s+)?(?:tiep theo|tiep di|doc tiep di|qua tiep)(?:\s+(?:thay|nhe|di|a|giup con|gium con|di thay))*$/.test(
+      norm
+    )
   );
 }
 
 export function isReadPrevPartIntent(query: string): boolean {
-  const norm = normalizeVietnamese(query);
+  const norm = normalizeVietnamese(query)
+    .replace(/[.!?]+$/g, '')
+    .trim();
   if (!norm || norm.length > 80) return false;
   if (extractRequestedPartIndex(query) !== null) return false;
-  return /(phan truoc|chuong truoc|pham truoc|bai truoc|quay lai|doc lui|tro lai (?:phan|chuong|pham|bai) truoc|ve (?:phan|chuong|pham|bai) truoc|lui lai)/.test(
-    norm
+  return (
+    /(phan truoc|chuong truoc|pham truoc|bai truoc|doc lui|(?:quay lai|tro lai|ve|lui lai)\s+(?:phan|chuong|pham|bai|doan|trang)\b)/.test(
+      norm
+    ) ||
+    /^(?:thay oi\s+)?(?:quay lai|lui lai)(?:\s+(?:thay|nhe|di|a|giup con|gium con|di thay))*$/.test(
+      norm
+    )
   );
 }
 

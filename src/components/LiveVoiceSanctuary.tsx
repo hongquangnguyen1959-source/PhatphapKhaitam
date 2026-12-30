@@ -181,6 +181,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   const lastManualStepAtRef = useRef(0);
   const lastMentionedSutraQueryRef = useRef('');
   const lastUserFinalTextRef = useRef('');
+  const lastAiSpokenTextRef = useRef('');
+  const lastAiSpokenAtRef = useRef(0);
   const isToolHandingOffRef = useRef(false);
   const [activeRecitation, setActiveRecitation] = useState<{
     shortTitle: string;
@@ -398,6 +400,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
     liveAiDraftRef.current = '';
     lastMentionedSutraQueryRef.current = '';
     lastUserFinalTextRef.current = '';
+    lastAiSpokenTextRef.current = '';
+    lastAiSpokenAtRef.current = 0;
     lastRecitationBookmarkRef.current = null;
     lastManualStepAtRef.current = 0;
     setLiveDisconnected(false);
@@ -484,7 +488,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
   }, [isOpen, releaseWakeLock]);
 
   // ===================== TIER 3: LOCAL SCRIPTURE FALLBACK (no GEMINI_API_KEY) =====================
-  const handleLocalQueryRef = useRef<(q: string) => Promise<void>>(async () => {});
+  const handleLocalQueryRef = useRef<(q: string, fromMic?: boolean) => Promise<void>>(async () => {});
   const beginLocalListeningRef = useRef<(fromInterrupt?: boolean) => void>(() => {});
 
   const scheduleLocalListenAfter = useCallback(
@@ -529,8 +533,8 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
       return;
     }
     bargeInRef.current = startBargeInDetector({
-      graceMs: 450,
-      sustainMs: 220,
+      graceMs: 750,
+      sustainMs: 320,
       onLevel: (lvl) => {
         if (isOpenRef.current) setMicLevel(lvl);
       },
@@ -598,7 +602,7 @@ export const LiveVoiceSanctuary: React.FC<LiveVoiceSanctuaryProps> = ({
           silentRetryCountRef.current = 0;
           setWasInterrupted(false);
           setTranscript('');
-          void handleLocalQueryRef.current(finalText);
+          void handleLocalQueryRef.current(finalText, true);
         },
         onError: (code, message) => {
           if (handledTerminal) return;
@@ -858,6 +862,9 @@ ${part.content}`;
       setLastUserText(rawText);
       onAppendTurnRef.current?.('user', rawText);
       onAppendTurnRef.current?.('assistant', phrase);
+      lastAiSpokenTextRef.current = phrase;
+      lastAiSpokenAtRef.current = Date.now();
+      liveAiDraftRef.current = '';
       isFollowingSubtitleRef.current = true;
       setSpokenSubtitle(phrase);
 
@@ -871,7 +878,7 @@ ${part.content}`;
 
       if (!voiceOutRef.current) {
         setVoicePhase('idle');
-        if (mode === 'local') scheduleLocalListenAfter(450);
+        if (mode === 'local') scheduleLocalListenAfter(850);
         return true;
       }
       setVoicePhase('speaking');
@@ -884,15 +891,16 @@ ${part.content}`;
         },
         () => {
           if (!isOpenRef.current) return;
+          lastAiSpokenAtRef.current = Date.now();
           stopBargeIn();
           setVoicePhase(engineRef.current === 'live' ? 'listening' : 'idle');
-          if (engineRef.current === 'local') scheduleLocalListenAfter(450);
+          if (engineRef.current === 'local') scheduleLocalListenAfter(850);
         },
         () => {
           if (!isOpenRef.current) return;
           stopBargeIn();
           setVoicePhase('idle');
-          if (engineRef.current === 'local') scheduleLocalListenAfter(700);
+          if (engineRef.current === 'local') scheduleLocalListenAfter(850);
         },
         {
           alreadySpoken: true,
@@ -999,9 +1007,40 @@ ${part.content}`;
   );
 
   const handleLocalUserQuery = useCallback(
-    async (question: string) => {
+    async (question: string, fromMic = false) => {
       const clean = question.trim();
       if (!clean || !isOpenRef.current) return;
+
+      const explicitPartJump = extractRequestedPartIndex(clean);
+      const isExplicitCommand =
+        isStopRecitationIntent(clean) ||
+        isReadNextPartIntent(clean) ||
+        isReadPrevPartIntent(clean) ||
+        isRepeatCurrentPartIntent(clean) ||
+        isAskingCurrentPartIntent(clean) ||
+        isRestartFromBeginningIntent(clean) ||
+        isReadAllDocumentsIntent(clean) ||
+        explicitPartJump !== null ||
+        extractDirectSayText(clean) !== null;
+
+      // Ignore microphone picking up Thầy's own speaker output during Q&A or recitation
+      if (fromMic && !isExplicitCommand) {
+        const recentReply = lastAiSpokenTextRef.current;
+        const activeSutra = sutraQueueRef.current;
+        const currentPart = activeSutra?.queue.parts[activeSutra.currentIndex];
+        const echoedSutra =
+          currentPart &&
+          isLikelyEchoOfText(clean, `${currentPart.title} ${currentPart.content}`);
+        const echoedReply =
+          recentReply &&
+          Date.now() - lastAiSpokenAtRef.current < 15000 &&
+          isLikelyEchoOfText(clean, recentReply);
+        if (echoedSutra || echoedReply) {
+          scheduleLocalListenAfter(600);
+          return;
+        }
+      }
+
       lastUserFinalTextRef.current = clean;
 
       const currentRef = sutraQueueRef.current
@@ -1025,7 +1064,7 @@ ${part.content}`;
         setLastUserText(clean);
         setSpokenSubtitle('Thầy tạm dừng đọc rồi. Khi nào con muốn nghe tiếp chương mới hoặc tâm sự gì, cứ nói nhé.');
         setVoicePhase('idle');
-        scheduleLocalListenAfter(450);
+        scheduleLocalListenAfter(600);
         return;
       }
 
@@ -1046,7 +1085,6 @@ ${part.content}`;
         return;
       }
 
-      const explicitPartJump = extractRequestedPartIndex(clean);
       if (
         isRecitationIntent(clean) ||
         (explicitPartJump !== null && currentRef)
@@ -1089,10 +1127,12 @@ ${part.content}`;
       }
       if (!isOpenRef.current) return;
 
+      lastAiSpokenTextRef.current = spokenReply;
+      lastAiSpokenAtRef.current = Date.now();
       setSpokenSubtitle(spokenReply);
       if (!voiceOutRef.current) {
         setVoicePhase('idle');
-        scheduleLocalListenAfter(360);
+        scheduleLocalListenAfter(850);
         return;
       }
 
@@ -1106,15 +1146,16 @@ ${part.content}`;
         },
         () => {
           if (!isOpenRef.current) return;
+          lastAiSpokenAtRef.current = Date.now();
           stopBargeIn();
           setVoicePhase('idle');
-          scheduleLocalListenAfter(360);
+          scheduleLocalListenAfter(850);
         },
         () => {
           if (!isOpenRef.current) return;
           stopBargeIn();
           setVoicePhase('idle');
-          scheduleLocalListenAfter(700);
+          scheduleLocalListenAfter(850);
         },
         {
           alreadySpoken: true,
@@ -1325,6 +1366,8 @@ ${part.content}`;
         const replyText = data.spokenReplyVi.trim();
         httpHistoryRef.current.push({ role: 'ai', text: replyText });
         onAppendTurnRef.current?.('assistant', replyText);
+        lastAiSpokenTextRef.current = replyText;
+        lastAiSpokenAtRef.current = Date.now();
         setSpokenSubtitle(replyText);
         isThinkingRef.current = false;
 
@@ -1575,8 +1618,8 @@ ${part.content}`;
             liveUserDraftRef.current = '';
             setTranscript('');
 
-            // Ignore phone speaker echo picked up by the mic while Thầy is reciting a sutra,
-            // but NEVER drop explicit user commands.
+            // Ignore phone speaker echo picked up by the mic during BOTH sutra recitation AND normal Q&A,
+            // while NEVER dropping explicit user commands.
             const activeState = sutraQueueRef.current;
             const explicitPartCheck = extractRequestedPartIndex(text);
             const isExplicitCommand =
@@ -1589,16 +1632,21 @@ ${part.content}`;
               isReadAllDocumentsIntent(text) ||
               explicitPartCheck !== null ||
               extractDirectSayText(text) !== null;
-            if (activeState && !isExplicitCommand) {
-              const currentPart = activeState.queue.parts[activeState.currentIndex];
-              if (
+            if (!isExplicitCommand) {
+              const currentPart = activeState?.queue.parts[activeState.currentIndex];
+              const echoedSutra =
                 currentPart &&
-                isLikelyEchoOfText(text, `${currentPart.title} ${currentPart.content}`)
-              ) {
+                isLikelyEchoOfText(text, `${currentPart.title} ${currentPart.content}`);
+              const echoedReply =
+                lastAiSpokenTextRef.current &&
+                Date.now() - lastAiSpokenAtRef.current < 15000 &&
+                isLikelyEchoOfText(text, lastAiSpokenTextRef.current);
+              if (echoedSutra || echoedReply) {
                 return;
               }
             }
 
+            liveAiDraftRef.current = '';
             lastUserFinalTextRef.current = text;
             setLastUserText(text);
             recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'user', text }];
@@ -1665,15 +1713,28 @@ ${part.content}`;
         onAiTranscript: (chunk, final) => {
           if (!isOpenRef.current) return;
           if (chunk) {
-            if (!liveAiDraftRef.current) {
+            const prevDraft = liveAiDraftRef.current;
+            const prevTrim = prevDraft.trim();
+            const chunkTrim = chunk.trim();
+            if (!prevDraft) {
               isFollowingSubtitleRef.current = true;
             }
-            liveAiDraftRef.current = `${liveAiDraftRef.current}${chunk}`;
-            setSpokenSubtitle(liveAiDraftRef.current.trim());
+            // Handle cumulative snapshot chunks cleanly instead of duplicating the whole paragraph
+            if (prevTrim.length >= 16 && chunkTrim.startsWith(prevTrim)) {
+              liveAiDraftRef.current = chunk;
+            } else {
+              liveAiDraftRef.current = `${prevDraft}${chunk}`;
+            }
+            const nextText = liveAiDraftRef.current.trim();
+            lastAiSpokenTextRef.current = nextText;
+            lastAiSpokenAtRef.current = Date.now();
+            setSpokenSubtitle(nextText);
           }
           if (final && liveAiDraftRef.current.trim()) {
             const reply = liveAiDraftRef.current.trim();
             liveAiDraftRef.current = '';
+            lastAiSpokenTextRef.current = reply;
+            lastAiSpokenAtRef.current = Date.now();
             setSpokenSubtitle(reply);
             recentTurnsRef.current = [...recentTurnsRef.current.slice(-5), { role: 'assistant', text: reply }];
             onAppendTurnRef.current?.('assistant', reply);
@@ -1824,6 +1885,7 @@ ${part.content}`;
         },
         onInterrupted: () => {
           if (!isOpenRef.current) return;
+          liveAiDraftRef.current = '';
           if (sutraQueueRef.current) {
             clearRecitationQueue();
           }
